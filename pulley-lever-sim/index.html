@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>滑車とてこ｜仕事の原理</title>
+<style>
+:root{--ink:#152c40;--blue:#087eaa;--orange:#d45b27;--line:#d7e4eb;--pale:#f0f6f9}*{box-sizing:border-box}body{margin:0;background:var(--pale);color:var(--ink);font:16px/1.65 "BIZ UDPGothic","Hiragino Kaku Gothic ProN",sans-serif}button,input,select{font:inherit}button,select{cursor:pointer}button{border:1px solid var(--line);border-radius:10px;background:white;color:var(--ink);padding:10px 17px}button:hover{border-color:var(--blue)}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #edaa38;outline-offset:3px}header{background:#152c40;color:white;padding:22px max(24px,calc((100vw - 1320px)/2))}header small{color:#a8d9ed;letter-spacing:.12em}h1{font-size:26px;margin:3px 0}header p{margin:0;color:#d0e1eb}main{max-width:1370px;margin:auto;padding:22px}nav{display:flex;gap:9px;margin-bottom:18px;flex-wrap:wrap}nav button[aria-selected=true]{background:var(--blue);color:white;border-color:var(--blue)}.layout{display:grid;grid-template-columns:300px 1fr;gap:20px}.panel,.stage,.below{background:white;border:1px solid var(--line);border-radius:16px}.panel{padding:22px}h2{font-size:20px;margin:0 0 14px}h3{font-size:17px;margin:18px 0 8px}label.control{display:block;margin:17px 0}label.control span{display:flex;justify-content:space-between;gap:10px;margin-bottom:6px}input[type=range]{width:100%;accent-color:var(--blue)}select{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink)}.hint{font-size:14px;color:#4c6678}.badge{display:inline-block;padding:3px 9px;border-radius:6px;background:#e4f3fa;font-size:14px}.stage{overflow:hidden}.stage-head{padding:18px 22px 0;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.stage-head h2{margin:0}.stage svg{display:block;width:100%;height:auto;background:linear-gradient(#fff,#f6fbfd);touch-action:pan-y}.playbar{padding:16px 22px;border-top:1px solid var(--line);display:flex;align-items:center;gap:12px;flex-wrap:wrap}.primary{background:var(--blue);color:white;border:0}.playbar label{flex:1;min-width:160px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:0 22px 20px}.metric{background:var(--pale);border-radius:10px;padding:12px}.metric small{display:block;color:#4c6678;font-size:14px}.metric strong{font-size:23px;white-space:nowrap}.metric em{font-size:14px;font-style:normal}.below{margin-top:20px;padding:22px}.below p{margin:6px 0}.compare{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:15px;white-space:nowrap}th,td{padding:10px;border-bottom:1px solid var(--line)}th{background:var(--pale)}.notice{border-left:4px solid var(--blue);padding-left:12px}.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px}.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px}.blue{background:var(--blue)}.orange{background:var(--orange)}.hidden{display:none!important}svg text{font-family:inherit;fill:var(--ink);font-size:17px}svg .small{font-size:14px}svg .rope{fill:none;stroke:#d78c18;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}svg .fixed{fill:#e1f2f9;stroke:var(--blue);stroke-width:3}svg .moving{fill:#fff0e7;stroke:var(--orange);stroke-width:3}.questions{display:grid;grid-template-columns:1fr 1fr;gap:18px}.question{padding:18px;background:var(--pale);border-radius:10px}.question input{width:110px;padding:7px;border:1px solid #9ab1be;border-radius:6px}.answer{margin-top:10px;color:#0b6488}.checkline{display:block;margin-top:14px}.checkline input{accent-color:var(--blue)}footer{font-size:14px;color:#4c6678;margin:20px 0}ol{padding-left:24px}li{margin:8px 0}@media(max-width:900px){.layout{grid-template-columns:1fr}.panel{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}.panel h2,.panel .wide{grid-column:1/-1}.metrics{grid-template-columns:1fr 1fr}main{padding:12px}.questions{grid-template-columns:1fr}}@media(max-width:500px){h1{font-size:22px}.panel{display:block}.stage-head{padding:14px}.metric strong{font-size:20px}.metrics{padding:0 12px 12px}button{padding:9px 12px}}
+</style>
+<header><small>中学理科 / 運動とエネルギー</small><h1>滑車とてこ｜仕事の原理</h1><p>道具を変えると、力と距離はどう変わる？</p></header>
+<main>
+<nav role="tablist" aria-label="教材"><button role="tab" aria-selected="true" data-tab="pulley">滑車を組み合わせる</button><button role="tab" aria-selected="false" data-tab="lever">てこを動かす</button><button role="tab" aria-selected="false" data-tab="guide">体験ガイド・演習</button></nav>
+<section id="sim"><div class="layout"><aside class="panel"><h2 id="controlTitle">滑車の設定</h2>
+<div id="pulleyControls" class="wide">
+<label class="control"><span>配置</span><select id="preset"><option value="direct">直接持ち上げる</option><option value="fixed">定滑車だけ</option><option value="even" selected>天井にひもを固定</option><option value="odd">動く枠にひもを固定</option></select></label>
+<label class="control"><span>動滑車 <b id="movingOut"></b></span><input id="moving" aria-label="動滑車の数" type="range" min="1" max="3" value="1" step="1"></label>
+<label class="control"><span>定滑車 <b id="fixedOut"></b></span><input id="fixed" aria-label="定滑車の数" type="range" min="0" max="3" value="1" step="1"></label>
+<p class="hint" id="routeNote"></p>
+</div>
+<div id="leverControls" class="wide hidden">
+<label class="control"><span>支点の位置 <b id="pivotOut"></b></span><input id="pivot" aria-label="支点の位置" type="range" min="1" max="5" value="2" step="0.5"></label>
+<label class="control"><span>作用点の位置 <b id="loadPosOut"></b></span><input id="loadPos" aria-label="作用点の位置" type="range" min="0" max="1.5" value="0" step="0.5"></label>
+<label class="control"><span>力点の位置 <b id="effortPosOut"></b></span><input id="effortPos" aria-label="力点の位置" type="range" min="2.5" max="6" value="6" step="0.5"></label>
+<p class="hint">棒の左端を0 mとした位置。作用点は支点の左、力点は右に置きます。</p>
+</div>
+<label class="control wide"><span>おもりの質量 <b id="massOut"></b></span><input id="mass" aria-label="おもりの質量" type="range" min="1" max="24" value="6" step="1"></label>
+<label class="control wide"><span>持ち上げる高さ <b id="heightOut"></b></span><input id="height" aria-label="持ち上げる高さ" type="range" min="0.05" max="0.2" value="0.1" step="0.05"></label>
+<label class="checkline wide"><input id="numbers" type="checkbox"> 数値・計算を表示</label>
+<label class="checkline wide"><input id="supports" type="checkbox"> 支えるひもを色分け（滑車）</label>
+<p class="hint wide">摩擦、ひも・滑車・棒の重さは無視。100 gに働く重力を1 Nとし、ゆっくり動かします。</p>
+</aside><div class="stage"><div class="stage-head"><h2 id="stageTitle">定滑車1個・動滑車1個</h2><span class="badge" id="direction"></span></div><svg id="scene" viewBox="0 0 900 540" role="img" aria-label="滑車とひものつながり、おもりの動き"></svg>
+<div class="playbar"><button class="primary" id="play">持ち上げる</button><button id="reset">元に戻す</button><label>動かす <input id="progress" aria-label="持ち上げる位置" type="range" min="0" max="1" step="0.005" value="0"></label><output id="progressOut">0%</output></div>
+<div class="metrics" id="metrics"></div></div></div>
+<div class="below"><div class="legend"><span><i class="dot blue"></i>定滑車 / 力点</span><span><i class="dot orange"></i>動滑車 / 作用点</span></div><p class="notice" id="prompt"></p><div id="explanation" class="hidden"></div><button id="record">この条件を比較表に残す</button><button id="clear">表を空にする</button><p class="hint">比較表は持ち上げ終わったときの値です。この画面を閉じると消えます。</p><div class="compare"><table><thead><tr><th>条件</th><th>質量</th><th>高さ</th><th>力</th><th>動かす距離</th><th>仕事</th></tr></thead><tbody id="records"></tbody></table></div></div></section>
+<section id="guide" class="hidden"><div class="below" style="margin-top:0"><h2>滑車を体験する｜5〜8分</h2><p>目的は「軽さ」と「引く向き・距離」の違いを感じること。細かな測定はしません。</p><ol><li><b>直接持つ。</b> 軽いおもりを床の近くから、決めた印までゆっくり持ち上げる。</li><li><b>定滑車で引く。</b> 同じおもりを同じ高さまで上げる。「引く向きは？ 軽さは？」を話す。</li><li><b>動滑車で引く。</b> 同じ高さまで上げる。「手応えは？ ひもを引く長さは？」を比べる。</li><li><b>予想を確かめる。</b> シミュレーターで同じ配置を選び、動きを見てから数値を表示する。</li></ol><p class="hint">固定具を確認し、おもりの下に手足を入れない。ひもを急に離さない。動滑車自体の重さや摩擦があるので、手応えは理想値どおりにはなりません。</p></div>
+<div class="below"><h2>演習｜力・距離・仕事をセットで考える</h2><p>摩擦と道具の重さは無視。100 gに働く重力を1 Nとします。</p><div id="questions" class="questions"></div></div></section>
+<footer>位置のスライダーはゆっくり持ち上げる過程を表します。自由落下や加速を計算するシミュレーターではありません。</footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), ns='http://www.w3.org/2000/svg';
+let mode='pulley',p=0,raf=0,previous=0,rows=[];
+const state={preset:'even',moving:1,fixed:1,mass:6,height:.1,pivot:2,loadPos:0,effortPos:6};
+const fmt=n=>Number(n.toFixed(3)).toString();
+function model(s,kind='pulley'){
+ const W=s.mass*10;
+ let ratio=1;
+ if(kind==='lever')ratio=(s.effortPos-s.pivot)/(s.pivot-s.loadPos);
+ else if(s.preset==='even')ratio=2*s.moving;
+ else if(s.preset==='odd')ratio=2*s.moving+1;
+ return {ratio,W,force:W/ratio,distance:s.height*ratio,work:W*s.height};
+}
+function el(tag,a={},parent=$('scene')){let n=document.createElementNS(ns,tag);for(let [k,v]of Object.entries(a))n.setAttribute(k,v);parent.appendChild(n);return n}
+function text(x,y,t,extra={}){let n=el('text',{x,y,...extra});n.textContent=t;return n}
+function line(x1,y1,x2,y2,extra={}){return el('line',{x1,y1,x2,y2,stroke:'#678396','stroke-width':3,...extra})}
+function arrow(x,y,dy,color,label){line(x,y,x,y+dy,{stroke:color,'stroke-width':4,'marker-end':color==='#d45b27'?'url(#orangeArrow)':'url(#blueArrow)'});if(label)text(x+12,y+dy/2,label,{fill:color});}
+function defs(){let d=el('defs');for(const [id,c] of [['blueArrow','#087eaa'],['orangeArrow','#d45b27']]){let m=el('marker',{id,viewBox:'0 0 10 10',refX:8,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'},d);el('path',{d:'M 0 0 L 10 5 L 0 10 z',fill:c},m)}}
+function wheel(x,y,moving){el('circle',{cx:x,cy:y,r:25,class:moving?'moving':'fixed'});el('circle',{cx:x,cy:y,r:5,fill:moving?'#d45b27':'#087eaa'});if(!moving)line(x,65,x,y,{stroke:'#087eaa'});}
+function weight(x,y){el('rect',{x:x-39,y,width:78,height:50,rx:8,fill:'#183b52'});text(x,y+31,fmt(state.mass)+' kg',{'text-anchor':'middle',style:'fill:white;font-size:18px'})}
+function normalize(){let s=state;
+ if(s.preset==='direct'){s.moving=0;s.fixed=0}
+ else if(s.preset==='fixed'){s.moving=0;s.fixed=Math.max(1,Math.min(4,s.fixed))}
+ else{ s.moving=Math.max(1,Math.min(3,s.moving));const min=s.preset==='even'?s.moving-1:s.moving;s.fixed=Math.max(min,Math.min(min+3,s.fixed));}
+ $('moving').disabled=['direct','fixed'].includes(s.preset);$('moving').value=Math.max(1,s.moving);
+ const min=s.preset==='direct'?0:s.preset==='fixed'?1:s.preset==='even'?s.moving-1:s.moving;
+ $('fixed').min=min;$('fixed').max=s.preset==='direct'?0:min+3;$('fixed').value=s.fixed;$('fixed').disabled=s.preset==='direct';
+ s.loadPos=Math.min(s.loadPos,s.pivot-.5);s.effortPos=Math.max(s.effortPos,s.pivot+.5);
+ $('loadPos').max=s.pivot-.5;$('loadPos').value=s.loadPos;$('effortPos').min=s.pivot+.5;$('effortPos').value=s.effortPos;
+ for(const k of ['pivot','loadPos','effortPos'])$(k+'Out').textContent=fmt(s[k])+' m';
+ $('movingOut').textContent=s.moving+'個';$('fixedOut').textContent=s.fixed+'個';$('massOut').textContent=s.mass+' kg';$('heightOut').textContent=fmt(s.height)+' m';
+}
+function drawPulley(){let s=state,m=model(s),r=25,travel=Math.min(65,120/m.ratio),y=360-p*travel,seq=[],moves=[],fixeds=[],odd=s.preset==='odd',isBlock=['even','odd'].includes(s.preset);
+ line(65,60,820,60,{'stroke-width':10,stroke:'#c5d8e4'});
+ if(s.preset==='direct'){
+  const wy=400-p*65;line(260,wy,260,wy-115,{stroke:'#d78c18','stroke-width':5});weight(260,wy);arrow(320,wy-30,-75,'#087eaa','手で上へ');text(460,200,'道具を使わず持ち上げる');
+ }else{
+  let count=0;
+  if(!isBlock){for(let i=0;i<s.fixed;i++)seq.push({x:180+50*i,y:i%2?200:110,m:false});}
+  else{
+   if(odd)seq.push({x:180,y:110,m:false});
+   for(let i=0;i<s.moving;i++){
+    seq.push({x:180+50*seq.length,y,m:true});
+    if(i<s.moving-1)seq.push({x:180+50*seq.length,y:110,m:false});
+   }
+   count=seq.filter(w=>!w.m).length;
+   for(let i=0;i<s.fixed-count;i++)seq.push({x:180+50*seq.length,y:i%2?200:110,m:false});
+  }
+  for(const w of seq){wheel(w.x,w.y,w.m);(w.m?moves:fixeds).push(w)}
+  let startX=seq[0].x-r,startY=isBlock?(odd?y+45:65):400-p*65;
+  let path=`M ${startX} ${startY}`;
+  for(const w of seq){path+=` L ${w.x-r} ${w.y} A ${r} ${r} 0 0 ${w.m||w.y===200?0:1} ${w.x+r} ${w.y}`;}
+  const last=seq.at(-1),down=!last.m&&last.y===110,endY=down?270+p*travel*m.ratio:170-p*travel*m.ratio;
+  path+=` L ${last.x+r} ${endY}`;
+  el('path',{d:path,class:'rope'});
+  if(isBlock){
+   const left=moves[0].x-25,right=moves.at(-1).x+25,cx=(left+right)/2;
+   for(const w of moves)line(w.x,y+25,w.x,y+45,{stroke:'#d45b27'});
+   line(odd?startX:left,y+45,right,y+45,{stroke:'#d45b27','stroke-width':5});line(cx,y+45,cx,y+65);weight(cx,y+65);
+   el('circle',{cx:startX,cy:startY,r:5,fill:'#152c40'});
+   if($('supports').checked){let xs=moves.flatMap(w=>[w.x-25,w.x+25]);if(odd)xs.unshift(startX);xs.forEach((x,i)=>{line(x,240,x,y-32,{stroke:i%2?'#9a4ba8':'#17867c','stroke-width':7,opacity:.8});text(x,224,String(i+1),{'text-anchor':'middle',class:'small'})});text(95,177,'動く部分を上へ支えるひも：'+m.ratio+'本');}
+   arrow(right+65,y+80,-75,'#d45b27');text(right+83,y+52,'おもり');
+  }else weight(startX,startY);
+  arrow(last.x+25+32,endY+(down?-65:65),down?60:-60,'#087eaa');text(last.x+75,endY+(down?-25:35),down?'下へ引く':'上へ引く');
+ }
+ text(65,510,'金色：1本のつながったひも', {class:'small'});
+ $('direction').textContent=s.preset==='direct'?'直接持ち上げる':(seq.at(-1).m||seq.at(-1).y===200?'上向きに引く':'下向きに引く');
+ $('stageTitle').textContent=s.preset==='direct'?'直接持ち上げる':`定滑車${s.fixed}個・動滑車${s.moving}個`;
+ $('routeNote').textContent=isBlock?'動滑車は同じ枠に取り付け、一緒に動きます。定滑車の最小数は配置に合わせて変わります。':'定滑車は固定された場所で回ります。';
+ $('prompt').textContent='おもりを同じ高さまで上げるには、ひもをどれだけ引く？ 力の大きさも予想しよう。';
+ $('explanation').innerHTML=`<p>この配置では、必要な力は <b>${fmt(m.force)} N</b>。ひもを <b>${fmt(m.distance)} m</b> 引くと、おもりが <b>${fmt(s.height)} m</b> 上がります。</p><p>手がする仕事：${fmt(m.force)} N × ${fmt(m.distance)} m ＝ <b>${fmt(m.work)} J</b>。直接持ち上げても ${fmt(m.W)} N × ${fmt(s.height)} m ＝ ${fmt(m.work)} J。</p>`;
+}
+function drawLever(){const s=state,m=model(s,'lever'),a=s.pivot-s.loadPos,b=s.effortPos-s.pivot,angle=Math.asin(s.height*p/a),scale=90,px=125+s.pivot*scale,py=270;
+ const point=q=>({x:px+(q-s.pivot)*scale*Math.cos(angle),y:py+(q-s.pivot)*scale*Math.sin(angle)});
+ const L=point(s.loadPos),E=point(s.effortPos),B=point(0),C=point(6);
+ line(65,480,835,480,{stroke:'#d7e4eb','stroke-width':2});
+ el('path',{d:`M ${px} ${py+6} L ${px-28} ${py+55} L ${px+28} ${py+55} Z`,fill:'#9aafbb'});
+ line(B.x,B.y,C.x,C.y,{stroke:'#8aa0ae','stroke-width':14,'stroke-linecap':'round'});
+ for(let q=0;q<=6;q+=.5){let t=point(q);el('circle',{cx:t.x,cy:t.y,r:q%1?2:3,fill:'#486376'});}
+ el('circle',{cx:px,cy:py,r:7,fill:'#152c40'});el('circle',{cx:L.x,cy:L.y,r:8,fill:'#d45b27'});el('circle',{cx:E.x,cy:E.y,r:8,fill:'#087eaa'});
+ line(L.x,L.y,L.x,L.y+30);weight(L.x,L.y+30);
+ arrow(E.x,E.y-90,65,'#087eaa');text(E.x-15,E.y-112,'力点',{'text-anchor':'middle',style:'fill:#087eaa'});
+ text(L.x,L.y-30,'作用点',{'text-anchor':'middle',style:'fill:#d45b27'});text(px,py+84,'支点',{'text-anchor':'middle'});
+ line(L.x,150,px,150,{stroke:'#d45b27'});text((L.x+px)/2,135,fmt(a)+' m',{'text-anchor':'middle'});line(px,150,E.x,150,{stroke:'#087eaa'});text((px+E.x)/2,135,fmt(b)+' m',{'text-anchor':'middle'});
+ // Labels give arm lengths along the rod, not the projected horizontal lengths.
+ text(65,70,'支点からの距離（棒に沿った長さ）',{class:'small'});
+ if(p>0){line(L.x-58,py,L.x-58,L.y,{stroke:'#d45b27','stroke-width':4});line(E.x+35,py,E.x+35,E.y,{stroke:'#087eaa','stroke-width':4});}
+ text(65,510,'力は鉛直方向。両端の上下移動を比べよう。',{class:'small'});
+ $('stageTitle').textContent='てこ｜支点・力点・作用点';$('direction').textContent='力点を下へ押す';
+ $('prompt').textContent='支点を動かすと、押す力と押し下げる距離はどう変わる？ 同じ高さまで上げて比べよう。';
+ $('explanation').innerHTML=`<p>力のつり合い：${fmt(m.W)} N × ${fmt(a)} m ＝ ${fmt(m.force)} N × ${fmt(b)} m。</p><p>力点を <b>${fmt(m.distance)} m</b> 下げると、おもりが <b>${fmt(s.height)} m</b> 上がります。手がする仕事は ${fmt(m.force)} N × ${fmt(m.distance)} m ＝ <b>${fmt(m.work)} J</b>。</p>`;
+}
+function render(){normalize();$('scene').replaceChildren();defs();mode==='lever'?drawLever():drawPulley();const m=model(state,mode),show=$('numbers').checked;
+ const labels=mode==='lever'?['押す力','力点が下がった距離','おもりが上がった高さ','手がした仕事']:['引く力','ひもを引いた距離','おもりが上がった高さ','手がした仕事'];
+ const values=[m.force,m.distance*p,state.height*p,m.work*p],units=['N','m','m','J'];
+ $('metrics').innerHTML=labels.map((t,i)=>`<div class="metric"><small>${t}</small><strong>${show?fmt(values[i]):'？'} <em>${units[i]}</em></strong></div>`).join('');
+ $('explanation').classList.toggle('hidden',!show);$('progress').value=p;$('progressOut').textContent=Math.round(p*100)+'%';
+ $('scene').setAttribute('aria-label',mode==='lever'?'支点の左の作用点が上がり、右の力点が下がるてこ':'定滑車・動滑車と1本のひもの接続');renderRecords();
+}
+function stop(){cancelAnimationFrame(raf);raf=0;previous=0;$('play').textContent=p>=1?'もう一度':'持ち上げる'}
+function frame(t){if(!previous)previous=t;p=Math.min(1,p+(t-previous)/4500);previous=t;render();if(p<1)raf=requestAnimationFrame(frame);else stop()}
+for(const k of Object.keys(state))$(k).addEventListener('input',()=>{state[k]=$(k).tagName==='SELECT'?$(k).value:Number($(k).value);stop();p=0;render()});
+for(const k of ['numbers','supports'])$(k).addEventListener('change',render);
+ $('play').onclick=()=>{if(raf){stop();return}if(p>=1)p=0;previous=0;$('play').textContent='一時停止';raf=requestAnimationFrame(frame)};
+ $('reset').onclick=()=>{stop();p=0;render()};$('progress').oninput=()=>{stop();p=Number($('progress').value);render()};
+ document.querySelectorAll('[data-tab]').forEach(btn=>btn.onclick=()=>{stop();const tab=btn.dataset.tab;document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b===btn)));$('guide').classList.toggle('hidden',tab!=='guide');$('sim').classList.toggle('hidden',tab==='guide');if(tab!=='guide'){mode=tab;p=0;$('pulleyControls').classList.toggle('hidden',mode!=='pulley');$('leverControls').classList.toggle('hidden',mode!=='lever');$('controlTitle').textContent=mode==='lever'?'てこの設定':'滑車の設定';render()}});
+ $('record').onclick=()=>{const m=model(state,mode);rows.push({name:mode==='lever'?`てこ ${fmt(state.pivot-state.loadPos)}：${fmt(state.effortPos-state.pivot)}`:state.preset==='direct'?'直接':state.preset==='fixed'?`定滑車${state.fixed}個`:`定${state.fixed}・動${state.moving}（${state.preset==='odd'?'動く枠':'天井'}固定）`,mass:state.mass,height:state.height,...m});renderRecords()};
+ function renderRecords(){const show=$('numbers').checked;$('records').innerHTML=rows.map(r=>`<tr><td>${r.name}</td><td>${r.mass} kg</td><td>${fmt(r.height)} m</td><td>${show?fmt(r.force):'？'} N</td><td>${show?fmt(r.distance):'？'} m</td><td>${show?fmt(r.work):'？'} J</td></tr>`).join('')}
+ $('clear').onclick=()=>{rows=[];renderRecords()};
+ const exercises=[
+ ['定滑車だけ','6 kgのおもりを0.1 m上げる。ひもを引く力・距離・仕事は？',[60,.1,6],['N','m','J'],'定滑車で引く向きは変わる。必要な力は60 N、距離は0.1 m。'],
+ ['動滑車1個','天井にひもを固定。定滑車1個・動滑車1個で、6 kgのおもりを0.1 m上げる。',[30,.2,6],['N','m','J'],'動く部分を支えるひもは2本。力は半分、引く距離は2倍。'],
+ ['動滑車2個','天井にひもを固定。定滑車2個・動滑車2個を同じ枠で組み、12 kgを0.2 m上げる。',[30,.8,24],['N','m','J'],'支えるひもは4本。120÷4＝30 N。0.2×4＝0.8 m。'],
+ ['動く枠にひもを固定','定滑車2個・動滑車1個。動く枠にひもの端を固定し、6 kgを0.1 m上げる。',[20,.3,6],['N','m','J'],'ひもの固定端も枠を支えるので3本分。60÷3＝20 N。'],
+ ['てこ｜距離を2倍に','作用点から支点まで2 m、支点から力点まで4 m。6 kgを0.1 m上げる。押す力・力点の上下移動・仕事は？',[30,.2,6],['N','m','J'],'60×2＝力×4。力点の上下移動は作用点の2倍。'],
+ ['てこ｜力点を近づける','作用点から支点まで4 m、支点から力点まで2 m。6 kgを0.1 m上げる。押す力・力点の上下移動・仕事は？',[120,.05,6],['N','m','J'],'60×4＝力×2。必要な力は2倍、上下移動は半分。']];
+ $('questions').innerHTML=exercises.map((q,i)=>`<div class="question"><h3>${q[0]}</h3><p>${q[1]}</p>${q[3].map((u,j)=>`<label>${['力','距離','仕事'][j]} <input type="number" min="0" step="any" id="q${i}-${j}" aria-label="${q[0]}の${['力','距離','仕事'][j]}"> ${u}</label><br>`).join('')}<button data-check="${i}">確かめる</button><div class="answer" aria-live="polite" id="answer${i}"></div></div>`).join('');
+ document.querySelectorAll('[data-check]').forEach(b=>b.onclick=()=>{let i=Number(b.dataset.check),q=exercises[i],vals=q[2].map((v,j)=>$('q'+i+'-'+j).value);if(vals.some(v=>v==='')){$('answer'+i).textContent='力・距離・仕事をすべて入力しよう。';return}const ok=vals.every((v,j)=>Math.abs(Number(v)-q[2][j])<.0001);$('answer'+i).textContent=(ok?'正解。':'もう一度、力と距離をセットで確認しよう。')+' 答え：'+q[2].map((v,j)=>v+' '+q[3][j]).join('、')+'。'+q[4]});
+ window.lab={model,state,get mode(){return mode},get progress(){return p}};render();
+</script>
+</html>
