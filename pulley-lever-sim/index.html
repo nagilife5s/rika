@@ -4,15 +4,15 @@
 <title>滑車とてこ｜仕事の原理</title>
 <style>
 :root{--ink:#152c40;--blue:#087eaa;--orange:#d45b27;--line:#d7e4eb;--pale:#f0f6f9}*{box-sizing:border-box}body{margin:0;background:var(--pale);color:var(--ink);font:16px/1.65 "BIZ UDPGothic","Hiragino Kaku Gothic ProN",sans-serif}button,input,select{font:inherit}button,select{cursor:pointer}button{border:1px solid var(--line);border-radius:10px;background:white;color:var(--ink);padding:10px 17px}button:hover{border-color:var(--blue)}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #edaa38;outline-offset:3px}header{background:#152c40;color:white;padding:22px max(24px,calc((100vw - 1320px)/2))}header small{color:#a8d9ed;letter-spacing:.12em}h1{font-size:26px;margin:3px 0}header p{margin:0;color:#d0e1eb}main{max-width:1370px;margin:auto;padding:22px}nav{display:flex;gap:9px;margin-bottom:18px;flex-wrap:wrap}nav button[aria-selected=true]{background:var(--blue);color:white;border-color:var(--blue)}.layout{display:grid;grid-template-columns:300px 1fr;gap:20px}.panel,.stage,.below{background:white;border:1px solid var(--line);border-radius:16px}.panel{padding:22px}h2{font-size:20px;margin:0 0 14px}h3{font-size:17px;margin:18px 0 8px}label.control{display:block;margin:17px 0}label.control span{display:flex;justify-content:space-between;gap:10px;margin-bottom:6px}input[type=range]{width:100%;accent-color:var(--blue)}select{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink)}.hint{font-size:14px;color:#4c6678}.badge{display:inline-block;padding:3px 9px;border-radius:6px;background:#e4f3fa;font-size:14px}.stage{overflow:hidden}.stage-head{padding:18px 22px 0;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.stage-head h2{margin:0}.stage svg{display:block;width:100%;height:auto;background:linear-gradient(#fff,#f6fbfd);touch-action:pan-y}.playbar{padding:16px 22px;border-top:1px solid var(--line);display:flex;align-items:center;gap:12px;flex-wrap:wrap}.primary{background:var(--blue);color:white;border:0}.playbar label{flex:1;min-width:160px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:0 22px 20px}.metric{background:var(--pale);border-radius:10px;padding:12px}.metric small{display:block;color:#4c6678;font-size:14px}.metric strong{font-size:23px;white-space:nowrap}.metric em{font-size:14px;font-style:normal}.below{margin-top:20px;padding:22px}.below p{margin:6px 0}.compare{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:15px;white-space:nowrap}th,td{padding:10px;border-bottom:1px solid var(--line)}th{background:var(--pale)}.notice{border-left:4px solid var(--blue);padding-left:12px}.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px}.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px}.blue{background:var(--blue)}.orange{background:var(--orange)}.hidden{display:none!important}svg text{font-family:inherit;fill:var(--ink);font-size:17px}svg .small{font-size:14px}svg .rope{fill:none;stroke:#d78c18;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}svg .fixed{fill:#e1f2f9;stroke:var(--blue);stroke-width:3}svg .moving{fill:#fff0e7;stroke:var(--orange);stroke-width:3}.questions{display:grid;grid-template-columns:1fr 1fr;gap:18px}.question{padding:18px;background:var(--pale);border-radius:10px}.question input{width:110px;padding:7px;border:1px solid #9ab1be;border-radius:6px}.answer{margin-top:10px;color:#0b6488}.checkline{display:block;margin-top:14px}.checkline input{accent-color:var(--blue)}footer{font-size:14px;color:#4c6678;margin:20px 0}ol{padding-left:24px}li{margin:8px 0}@media(max-width:900px){.layout{grid-template-columns:1fr}.panel{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}.panel h2,.panel .wide{grid-column:1/-1}.metrics{grid-template-columns:1fr 1fr}main{padding:12px}.questions{grid-template-columns:1fr}}@media(max-width:500px){h1{font-size:22px}.panel{display:block}.stage-head{padding:14px}.metric strong{font-size:20px}.metrics{padding:0 12px 12px}button{padding:9px 12px}}
-</style>
+.count-control{margin:17px 0}.count-control>span{display:block;margin-bottom:6px}.stepper{display:grid;grid-template-columns:52px 1fr 52px;gap:8px;align-items:center}.stepper output{text-align:center;font-size:23px;font-weight:bold}.stepper button{font-size:24px;padding:4px;min-height:48px}.stepper button:disabled{opacity:.3;cursor:default}svg .ruler-label{font-size:14px}svg .start-line{stroke:#78909f;stroke-width:2;stroke-dasharray:6 5}</style>
 <header><small>中学理科 / 運動とエネルギー</small><h1>滑車とてこ｜仕事の原理</h1><p>道具を変えると、力と距離はどう変わる？</p></header>
 <main>
 <nav role="tablist" aria-label="教材"><button role="tab" aria-selected="true" data-tab="pulley">滑車を組み合わせる</button><button role="tab" aria-selected="false" data-tab="lever">てこを動かす</button><button role="tab" aria-selected="false" data-tab="guide">体験ガイド・演習</button></nav>
 <section id="sim"><div class="layout"><aside class="panel"><h2 id="controlTitle">滑車の設定</h2>
 <div id="pulleyControls" class="wide">
 <label class="control"><span>配置</span><select id="preset"><option value="direct">直接持ち上げる</option><option value="fixed">定滑車だけ</option><option value="even" selected>天井にひもを固定</option><option value="odd">動く枠にひもを固定</option></select></label>
-<label class="control"><span>動滑車 <b id="movingOut"></b></span><input id="moving" aria-label="動滑車の数" type="range" min="1" max="3" value="1" step="1"></label>
-<label class="control"><span>定滑車 <b id="fixedOut"></b></span><input id="fixed" aria-label="定滑車の数" type="range" min="0" max="3" value="1" step="1"></label>
+<div class="count-control"><span id="movingLabel">動滑車</span><div class="stepper" role="group" aria-labelledby="movingLabel"><button type="button" id="movingMinus" aria-label="動滑車を１個減らす">−</button><output id="movingOut" aria-live="polite">1個</output><button type="button" id="movingPlus" aria-label="動滑車を１個増やす">＋</button></div></div>
+<div class="count-control"><span id="fixedLabel">定滑車</span><div class="stepper" role="group" aria-labelledby="fixedLabel"><button type="button" id="fixedMinus" aria-label="定滑車を１個減らす">−</button><output id="fixedOut" aria-live="polite">1個</output><button type="button" id="fixedPlus" aria-label="定滑車を１個増やす">＋</button></div></div>
 <p class="hint" id="routeNote"></p>
 </div>
 <div id="leverControls" class="wide hidden">
@@ -59,18 +59,37 @@ function normalize(){let s=state;
  if(s.preset==='direct'){s.moving=0;s.fixed=0}
  else if(s.preset==='fixed'){s.moving=0;s.fixed=Math.max(1,Math.min(4,s.fixed))}
  else{ s.moving=Math.max(1,Math.min(3,s.moving));const min=s.preset==='even'?s.moving-1:s.moving;s.fixed=Math.max(min,Math.min(min+3,s.fixed));}
- $('moving').disabled=['direct','fixed'].includes(s.preset);$('moving').value=Math.max(1,s.moving);
+ const movingDisabled=['direct','fixed'].includes(s.preset);
  const min=s.preset==='direct'?0:s.preset==='fixed'?1:s.preset==='even'?s.moving-1:s.moving;
- $('fixed').min=min;$('fixed').max=s.preset==='direct'?0:min+3;$('fixed').value=s.fixed;$('fixed').disabled=s.preset==='direct';
+ const max=s.preset==='direct'?0:min+3;
+ $('movingMinus').disabled=movingDisabled||s.moving<=1;$('movingPlus').disabled=movingDisabled||s.moving>=3;
+ $('fixedMinus').disabled=s.fixed<=min;$('fixedPlus').disabled=s.fixed>=max;
  s.loadPos=Math.min(s.loadPos,s.pivot-.5);s.effortPos=Math.max(s.effortPos,s.pivot+.5);
  $('loadPos').max=s.pivot-.5;$('loadPos').value=s.loadPos;$('effortPos').min=s.pivot+.5;$('effortPos').value=s.effortPos;
  for(const k of ['pivot','loadPos','effortPos'])$(k+'Out').textContent=fmt(s[k])+' m';
  $('movingOut').textContent=s.moving+'個';$('fixedOut').textContent=s.fixed+'個';$('massOut').textContent=s.mass+' kg';$('heightOut').textContent=fmt(s.height)+' m';
 }
+function rulers(first,second){
+ const max=Math.max(first.distance,second.distance),pixels=240,show=$('numbers').checked;
+ el('rect',{x:690,y:89,width:202,height:440,rx:12,fill:'#edf4f8'});
+ text(791,115,'上下の移動（拡大）',{'text-anchor':'middle',class:'ruler-label'});
+ for(const [i,a] of [first,second].entries()){
+  const x=742+i*102,start=a.down?184:440,sign=a.down?1:-1,current=start+sign*pixels*a.distance*p/max;
+  text(x-4,147,a.label,{'text-anchor':'middle',class:'ruler-label'});
+  line(x,start,x,start+sign*pixels,{stroke:'#8ba2b2','stroke-width':2});
+  for(let j=0;j<=4;j++){const yy=start+sign*pixels*j/4;line(x-7,yy,x+7,yy,{stroke:'#8ba2b2','stroke-width':2});if(show)text(x-12,yy+4,fmt(max*j/4),{'text-anchor':'end',class:'ruler-label'});}
+  line(x-39,start,x+26,start,{class:'start-line'});
+  text(x+11,start+(a.down?-10:18),'開始',{class:'ruler-label'});
+  line(x,start,x,current,{stroke:a.color,'stroke-width':5});
+  el('circle',{cx:x,cy:current,r:7,fill:a.color,stroke:'white','stroke-width':2});
+  text(x-4,489,show?fmt(a.distance*p)+' m':'？ m',{'text-anchor':'middle',style:'font-size:17px;fill:'+a.color});
+ }
+ text(791,518,'左右は同じ縮尺・単位 m',{'text-anchor':'middle',class:'ruler-label'});
+}
 function drawPulley(){let s=state,m=model(s),r=25,travel=Math.min(65,120/m.ratio),y=360-p*travel,seq=[],moves=[],fixeds=[],odd=s.preset==='odd',isBlock=['even','odd'].includes(s.preset);
  line(65,60,820,60,{'stroke-width':10,stroke:'#c5d8e4'});
  if(s.preset==='direct'){
-  const wy=400-p*65;line(260,wy,260,wy-115,{stroke:'#d78c18','stroke-width':5});weight(260,wy);arrow(320,wy-30,-75,'#087eaa','手で上へ');text(460,200,'道具を使わず持ち上げる');
+  const wy=400-p*65;line(260,wy,260,wy-115,{stroke:'#d78c18','stroke-width':5});line(215,400,307,400,{class:'start-line'});weight(260,wy);arrow(320,wy-30,-75,'#087eaa','手で上へ');text(460,200,'道具を使わず持ち上げる');
  }else{
   let count=0;
   if(!isBlock){for(let i=0;i<s.fixed;i++)seq.push({x:180+50*i,y:i%2?200:110,m:false});}
@@ -93,13 +112,14 @@ function drawPulley(){let s=state,m=model(s),r=25,travel=Math.min(65,120/m.ratio
   if(isBlock){
    const left=moves[0].x-25,right=moves.at(-1).x+25,cx=(left+right)/2;
    for(const w of moves)line(w.x,y+25,w.x,y+45,{stroke:'#d45b27'});
-   line(odd?startX:left,y+45,right,y+45,{stroke:'#d45b27','stroke-width':5});line(cx,y+45,cx,y+65);weight(cx,y+65);
+   line(odd?startX:left,y+45,right,y+45,{stroke:'#d45b27','stroke-width':5});line(cx,y+45,cx,y+65);line(cx-42,425,cx+42,425,{class:'start-line'});weight(cx,y+65);
    el('circle',{cx:startX,cy:startY,r:5,fill:'#152c40'});
    if($('supports').checked){let xs=moves.flatMap(w=>[w.x-25,w.x+25]);if(odd)xs.unshift(startX);xs.forEach((x,i)=>{line(x,240,x,y-32,{stroke:i%2?'#9a4ba8':'#17867c','stroke-width':7,opacity:.8});text(x,224,String(i+1),{'text-anchor':'middle',class:'small'})});text(95,177,'動く部分を上へ支えるひも：'+m.ratio+'本');}
    arrow(right+65,y+80,-75,'#d45b27');text(right+83,y+52,'おもり');
-  }else weight(startX,startY);
+  }else{line(startX-42,400,startX+42,400,{class:'start-line'});weight(startX,startY);}
   arrow(last.x+25+32,endY+(down?-65:65),down?60:-60,'#087eaa');text(last.x+75,endY+(down?-25:35),down?'下へ引く':'上へ引く');
  }
+ rulers({label:'おもり',distance:s.height,color:'#d45b27',down:false},{label:s.preset==='direct'?'手':'ひも',distance:m.distance,color:'#087eaa',down:s.preset!=='direct'&&!seq.at(-1).m&&seq.at(-1).y===110});
  text(65,510,'金色：1本のつながったひも', {class:'small'});
  $('direction').textContent=s.preset==='direct'?'直接持ち上げる':(seq.at(-1).m||seq.at(-1).y===200?'上向きに引く':'下向きに引く');
  $('stageTitle').textContent=s.preset==='direct'?'直接持ち上げる':`定滑車${s.fixed}個・動滑車${s.moving}個`;
@@ -115,6 +135,7 @@ function drawLever(){const s=state,m=model(s,'lever'),a=s.pivot-s.loadPos,b=s.ef
  line(B.x,B.y,C.x,C.y,{stroke:'#8aa0ae','stroke-width':14,'stroke-linecap':'round'});
  for(let q=0;q<=6;q+=.5){let t=point(q);el('circle',{cx:t.x,cy:t.y,r:q%1?2:3,fill:'#486376'});}
  el('circle',{cx:px,cy:py,r:7,fill:'#152c40'});el('circle',{cx:L.x,cy:L.y,r:8,fill:'#d45b27'});el('circle',{cx:E.x,cy:E.y,r:8,fill:'#087eaa'});
+ line(95,py,680,py,{class:'start-line'});
  line(L.x,L.y,L.x,L.y+30);weight(L.x,L.y+30);
  arrow(E.x,E.y-90,65,'#087eaa');text(E.x-15,E.y-112,'力点',{'text-anchor':'middle',style:'fill:#087eaa'});
  text(L.x,L.y-30,'作用点',{'text-anchor':'middle',style:'fill:#d45b27'});text(px,py+84,'支点',{'text-anchor':'middle'});
@@ -122,6 +143,7 @@ function drawLever(){const s=state,m=model(s,'lever'),a=s.pivot-s.loadPos,b=s.ef
  // Labels give arm lengths along the rod, not the projected horizontal lengths.
  text(65,70,'支点からの距離（棒に沿った長さ）',{class:'small'});
  if(p>0){line(L.x-58,py,L.x-58,L.y,{stroke:'#d45b27','stroke-width':4});line(E.x+35,py,E.x+35,E.y,{stroke:'#087eaa','stroke-width':4});}
+ rulers({label:'作用点',distance:s.height,color:'#d45b27',down:false},{label:'力点',distance:m.distance,color:'#087eaa',down:true});
  text(65,510,'力は鉛直方向。両端の上下移動を比べよう。',{class:'small'});
  $('stageTitle').textContent='てこ｜支点・力点・作用点';$('direction').textContent='力点を下へ押す';
  $('prompt').textContent='支点を動かすと、押す力と押し下げる距離はどう変わる？ 同じ高さまで上げて比べよう。';
@@ -136,7 +158,8 @@ function render(){normalize();$('scene').replaceChildren();defs();mode==='lever'
 }
 function stop(){cancelAnimationFrame(raf);raf=0;previous=0;$('play').textContent=p>=1?'もう一度':'持ち上げる'}
 function frame(t){if(!previous)previous=t;p=Math.min(1,p+(t-previous)/4500);previous=t;render();if(p<1)raf=requestAnimationFrame(frame);else stop()}
-for(const k of Object.keys(state))$(k).addEventListener('input',()=>{state[k]=$(k).tagName==='SELECT'?$(k).value:Number($(k).value);stop();p=0;render()});
+for(const k of Object.keys(state).filter(k=>!['moving','fixed'].includes(k)))$(k).addEventListener('input',()=>{state[k]=$(k).tagName==='SELECT'?$(k).value:Number($(k).value);stop();p=0;render()});
+for(const k of ['moving','fixed'])for(const [suffix,delta] of [['Minus',-1],['Plus',1]])$(k+suffix).onclick=()=>{state[k]+=delta;stop();p=0;render()};
 for(const k of ['numbers','supports'])$(k).addEventListener('change',render);
  $('play').onclick=()=>{if(raf){stop();return}if(p>=1)p=0;previous=0;$('play').textContent='一時停止';raf=requestAnimationFrame(frame)};
  $('reset').onclick=()=>{stop();p=0;render()};$('progress').oninput=()=>{stop();p=Number($('progress').value);render()};
