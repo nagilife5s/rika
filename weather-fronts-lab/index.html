@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>気団と前線｜動かして比べる</title>
+<style>
+:root{font-family:'BIZ UDPGothic','BIZ UDPゴシック',sans-serif;color:#172c40;background:#edf3f7;font-size:16px}*{box-sizing:border-box}body{margin:0}header{background:#12334b;color:white;padding:22px max(20px,calc((100% - 1200px)/2))}header small{color:#b8d5e4}h1{font-size:clamp(24px,4vw,34px);margin:8px 0}header p{margin:8px 0 0;line-height:1.7}.wrap{max-width:1240px;margin:auto;padding:20px}button,input,textarea{font:inherit}button{cursor:pointer;min-height:46px;border:1px solid #aabcc9;border-radius:10px;background:white;color:#17364e;padding:10px 18px;font-weight:bold}button:hover{background:#e6eff5}button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #986d00;outline-offset:3px}button[aria-pressed=true],.primary{background:#174f70;color:white;border-color:#174f70}nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}nav button{flex:1;min-width:140px}nav button[data-mode=cold][aria-pressed=true]{background:#1257a0}nav button[data-mode=warm][aria-pressed=true]{background:#ad3929}.grid{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:16px}.panel{background:white;border:1px solid #cedae2;border-radius:16px;overflow:hidden}.panel h2{font-size:18px;margin:0;padding:16px 20px;border-bottom:1px solid #e3eaef;display:flex;justify-content:space-between;align-items:center}.panel h2 span{font-size:14px;font-weight:normal;color:#526d7c}.views{display:grid;grid-template-columns:0.8fr 1.35fr;gap:0}.view{padding:14px}.view+.view{border-left:1px solid #dce6ec}.view h3{margin:0 0 8px;font-size:16px}.view p{font-size:14px;color:#526271;margin:8px 0;line-height:1.6}svg{width:100%;height:auto;display:block;background:#f7fbfd;border-radius:8px}svg text{font-family:inherit;font-size:19px;fill:#18394e}.legend{display:flex;gap:18px;flex-wrap:wrap;padding:0 20px 12px;font-size:14px}.legend b{padding-left:14px;border-left:10px solid #2782c1}.legend b:nth-child(2){border-color:#e46750}.controls{padding:16px 20px;background:#f7fafc;border-top:1px solid #dce6ec}.buttons{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.scrub{margin:16px 0;display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center}.scrub input{width:100%;accent-color:#175c7f;min-height:36px}.checks{display:flex;gap:20px;flex-wrap:wrap}label{cursor:pointer;line-height:1.6}input[type=checkbox]{width:19px;height:19px;vertical-align:middle;accent-color:#175c7f}.status{margin:12px 0 0;font-size:14px;min-height:24px;color:#3c5a6d}.task{padding:20px}.task .tag{color:#17678c;font-size:14px;font-weight:bold}.task h2{padding:0;border:0;font-size:20px;margin:10px 0 16px}.task ol{padding-left:24px;line-height:1.9}.task li{margin-bottom:12px}.task p{line-height:1.8}.task strong{color:#a13626}.notes{margin-top:16px;padding:20px}.notes h2{padding:0 0 12px;border:0;font-size:19px}.notes p{line-height:1.7;margin:0 0 12px}textarea{width:100%;min-height:110px;padding:12px;border:1px solid #aabcc9;border-radius:8px;line-height:1.7;resize:vertical}.muted{color:#526d7c;font-size:14px}details{border-top:1px solid #dce6ec;margin-top:16px;padding-top:16px}summary{cursor:pointer;font-weight:bold;line-height:1.7}#explain{background:#e9f3f8;padding:16px;border-radius:10px;line-height:1.9;margin-top:14px}#explain[hidden]{display:none}.bottom{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:12px}footer{font-size:14px;line-height:1.8;color:#506473;padding:20px 0}.motion{stroke-dasharray:9 8;animation:flow 1.4s linear infinite}body.paused .motion{animation-play-state:paused}@keyframes flow{to{stroke-dashoffset:-34}}@media(prefers-reduced-motion:reduce){.motion{animation:none}}@media(max-width:980px){.grid{grid-template-columns:1fr}.task ol{display:flex;gap:24px;flex-wrap:wrap}.task li{flex:1;min-width:170px}.task h2{margin-bottom:8px}}@media(max-width:620px){.wrap{padding:12px}.views{grid-template-columns:1fr}.view+.view{border-left:0;border-top:1px solid #dce6ec}.view svg{max-height:330px}.scrub{gap:8px}.panel h2 span{display:none}.task ol{display:block}nav button{min-width:40%;padding:10px}.controls{padding:14px}}@media print{header,nav,.controls,.task,footer,.bottom{display:none}.grid{display:block}.notes{break-inside:avoid}.wrap{padding:0}.panel{border-color:#999}textarea{border:0}}
+</style></head>
+<body class="paused"><header><small>中学２年 理科 · 天気の変化</small><h1>気団と前線</h1><p>前線の近くでは、なぜ雲ができるのか？</p></header>
+<main class="wrap"><nav aria-label="前線の種類"><button data-mode="cold" aria-pressed="true">寒冷前線</button><button data-mode="warm" aria-pressed="false">温暖前線</button><button data-mode="stationary" aria-pressed="false">停滞前線</button><button data-mode="occluded" aria-pressed="false">閉塞前線</button></nav>
+<div class="grid"><section class="panel"><h2><b id="modeTitle">寒冷前線</b><span>同じ境界を、上と横から見る</span></h2><div class="views"><div class="view"><h3>上から見る · 天気図の模式図</h3><svg id="plan" viewBox="0 0 440 360" role="img" aria-label="前線を上から見た模式図"></svg><p>A―Bの線で切ったようすを、断面図で見よう。</p></div><div class="view"><h3>横から見る · A―Bの断面図</h3><svg id="cross" viewBox="0 0 620 360" role="img" aria-label="前線と空気の動きを横から見た模式図"></svg><p>青＝寒気 ／ 赤＝暖気。地表と境界面の交わりに注目。</p></div></div><div class="legend"><b>寒気</b><b>暖気</b><span>破線＝断面の位置</span></div>
+<div class="controls"><div class="buttons"><button id="play" class="primary">再生</button><button id="step">少し進める</button><button id="reset">はじめに戻す</button></div><div class="scrub"><label for="time">進み具合</label><input id="time" type="range" min="0" max="100" value="0" step="1"><output id="progress" for="time">0%</output></div><div class="checks"><label><input id="air" type="checkbox" checked> 空気の動き</label><label><input id="cloud" type="checkbox"> 雲・雨を表示</label><label><input id="labels" type="checkbox"> 用語を表示</label></div><p id="status" class="status" aria-live="polite">まず予想しよう。どちらの空気が上に動くだろう？</p></div></section>
+<aside class="panel task"><span class="tag">予想 → 操作 → 比較 → 記録</span><h2>ここを見よう</h2><ol id="tasks"></ol><p class="muted">種類を切り替えても進み具合は同じ。止めた状態で比べてみよう。</p><details><summary>操作のヒント</summary><p>スライダーは左右の矢印キーでも動かせます。雲・雨は、空気の動きを予想してから表示しよう。</p></details></aside></div>
+<section class="panel notes"><h2>観察したことを、プリントに残そう</h2><p>動かして見えたことと、その理由を分けて書こう。</p><label for="memo">自分のメモ</label><textarea id="memo" placeholder="例：動かして見えたこと／前の授業とつなげて考えた理由"></textarea><div class="bottom"><span class="muted" id="saveState">メモはこの端末に保存されます。共有はされません。</span><button id="copy">メモをコピー</button></div><button id="reveal" aria-expanded="false" style="margin-top:18px">確かめたあとに解説を見る</button><div id="explain" hidden></div></section>
+<footer>しくみを比べるための模式図です。距離・時間・高度・雲の大きさは実際の縮尺ではありません。雲と雨は、水蒸気を含む暖気が上昇する代表的な場合を表しています。前線があれば必ず雨が降るわけではありません。<br>気団：気温や湿度がほぼ一様な、大きな空気のかたまり。</footer></main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), data={
+cold:{name:'寒冷前線',tasks:['動かす前に、暖気と寒気のどちらが上に動くか予想する。','少しずつ進め、暖気がどこで上昇するか確かめる。','雲・雨を表示し、温暖前線と広がりを比べる。'],explain:'寒気が暖気の下にもぐりこみ、暖気を急に押し上げます。暖気が上昇すると気圧が下がり、膨張して温度が下がります。露点に達すると水蒸気が凝結し、雲ができます。積乱雲などが発達し、狭い範囲で短時間に強い雨が降ることがあります。'},
+warm:{name:'温暖前線',tasks:['寒冷前線と同じ進み具合で、境界面の傾きを比べる。','暖気がどのように上昇するか、矢印をたどる。','雲・雨を表示し、地表の前線から見てどちら側に広がるか確かめる。'],explain:'暖気が寒気の上にはい上がります。ゆるやかな斜面に沿って暖気が広く上昇するため、乱層雲などの層状の雲ができます。地表の前線より進行方向の前方に広く雨が降り、同じ地点で雨が長く続くことがあります。上昇した暖気が冷えて凝結するしくみは、寒冷前線と共通です。'},
+stationary:{name:'停滞前線',tasks:['再生して、地表の前線が動くか確かめる。','暖気の動きと、雲・雨のある場所を確かめる。','同じ場所で雨が長く続く理由を考える。'],explain:'暖気と寒気の勢力がほぼつり合うと、前線はほとんど動きません。水蒸気を含む暖気が供給され続けると、同じ場所付近で雲ができ、雨が長く続くことがあります。梅雨前線・秋雨前線がその例です。実際には前線が南北に移動することもあります。'},
+occluded:{name:'閉塞前線',tasks:['はじめに戻し、２本の前線の間隔を確かめる。','少しずつ進めて、寒冷前線が温暖前線に追いつくようすを見る。','追いついたあと、暖気が地表にあるか確かめる。'],explain:'速く進む寒冷前線が温暖前線に追いつき、暖気が地表から押し上げられます。この図は、後ろの寒気が前方の寒気の下にもぐりこむ場合です。寒気どうしの温度差によって、実際の断面の形は変わります。'}
+};
+let mode='cold',t=0,playing=false,last=0;const blue='#c4e2f6',red='#f8d4cb',bc='#1767ae',rc='#c14933';
+const txt=(x,y,s,extra='')=>`<text x="${x}" y="${y}" ${extra}>${s}</text>`;
+const line=(x1,y1,x2,y2,color,width=3,extra='')=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${width}" ${extra}/>`;
+function mark(x,y,kind,side=1){return kind==='cold'?`<path d="M${x-11},${y} L${x+11},${y} L${x},${y+side*20}Z" fill="${bc}"/>`:`<path d="M${x-11},${y} a11,11 0 0,${side>0?0:1} 22,0 Z" fill="${rc}"/>`;}
+function cloud(x,y,w,h,rain){let s=`<g fill="#fdfefe" stroke="#718b9c" stroke-width="2"><ellipse cx="${x}" cy="${y}" rx="${w/2}" ry="${h/3}"/><ellipse cx="${x-w*.24}" cy="${y-h*.16}" rx="${w*.23}" ry="${h*.36}"/><ellipse cx="${x+w*.05}" cy="${y-h*.32}" rx="${w*.22}" ry="${h*.42}"/></g>`;if(rain)for(let i=0;i<7;i++){const a=x-w*.4+i*w*.13;s+=line(a,y+h*.4,a-8,306,'#4d8bb6',2,'stroke-dasharray="8 12"');}return s;}
+function defs(){return `<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="${rc}"/></marker><marker id="bArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="${bc}"/></marker></defs>`;}
+function render(){
+ const p=t/100,f=mode==='stationary'?285:mode==='warm'?250+p*90:220+p*130;
+ const showCloud=$('#cloud').checked,labels=$('#labels').checked,air=$('#air').checked;
+ let s=defs(),plan=defs();let y=320-(f-20)/580*295;
+ if(mode==='cold'){
+ s+=`<rect x="20" y="25" width="580" height="295" fill="${red}"/><path d="M20 25 L${f-150} 25 Q${f-90} 160 ${f} 320 L20 320Z" fill="${blue}"/>`;
+ s+=`<path d="M${f-150} 25 Q${f-90} 160 ${f} 320" fill="none" stroke="${bc}" stroke-width="4"/>`;
+ if(air)s+=`<path class="motion" d="M${f+110} 280 Q${f-5} 240 ${f-65} 95" fill="none" stroke="${rc}" stroke-width="4" marker-end="url(#arrow)"/>`+line(45,285,f-25,285,bc,3,'marker-end="url(#bArrow)"');
+ if(showCloud)s+=cloud(f-28,142,85,125,true);
+ s+=txt(45,230,'寒気')+txt(f+100,245,'暖気');
+ plan+=`<rect x="20" y="25" width="400" height="${y-25}" fill="${red}"/><rect x="20" y="${y}" width="400" height="${320-y}" fill="${blue}"/>`+line(20,y,420,y,bc,4);
+ for(let x=65;x<410;x+=65)plan+=mark(x,y,'cold',-1);
+ if(showCloud)plan+=`<rect x="20" y="${y-35}" width="400" height="30" fill="#879dac" opacity=".4"/>`;
+ }else if(mode==='warm'||mode==='stationary'){
+ s+=`<rect x="20" y="25" width="580" height="295" fill="${red}"/><path d="M${f} 320 L600 105 L600 320Z" fill="${blue}"/>`+line(f,320,600,105,mode==='warm'?rc:'#775398',4);
+ if(air)s+=`<path class="motion" d="M50 275 Q${f-30} 285 ${f+100} 210 L560 90" fill="none" stroke="${rc}" stroke-width="4" marker-end="url(#arrow)"/>`;
+ if(showCloud)s+=cloud(Math.min(f+115,465),150,235,50,true);
+ s+=txt(60,215,'暖気')+txt(490,285,'寒気');
+ plan+=`<rect x="20" y="25" width="400" height="${y-25}" fill="${blue}"/><rect x="20" y="${y}" width="400" height="${320-y}" fill="${red}"/>`;
+ if(mode==='stationary')y=320-(285-20)/580*295;
+ if(mode==='stationary'){plan=defs()+`<rect x="20" y="25" width="400" height="${y-25}" fill="${blue}"/><rect x="20" y="${y}" width="400" height="${320-y}" fill="${red}"/>`;}
+ plan+=line(20,y,420,y,mode==='warm'?rc:'#775398',4);
+ for(let i=0,x=65;x<410;x+=65,i++)plan+=mark(x,y,mode==='warm'?'warm':i%2?'warm':'cold',mode==='warm'?-1:i%2?1:-1);
+ if(showCloud)plan+=`<rect x="20" y="${y-80}" width="400" height="70" fill="#879dac" opacity=".4"/>`;
+ }else{
+ const cf=90+p*310,wf=350+p*30,joined=cf>=wf,lift=Math.max(0,p-.93)*650;
+ s+=`<rect x="20" y="25" width="580" height="295" fill="${red}"/><path d="M20 25 L${cf-85} 25 L${cf} 320 L20 320Z" fill="${blue}"/><path d="M${wf} 320 L600 145 L600 320Z" fill="#a9cee8"/>`;
+ s+=line(cf-85,25,cf,320,bc,4)+line(wf,320,600,145,rc,4);
+ if(joined){s+=`<path d="M${wf} 320 L${cf} ${320-lift} L600 145 L600 320Z" fill="#a9cee8"/>`+line(cf-85,25,cf,320,bc,4);}
+ if(air)s+=`<path class="motion" d="M${Math.min(cf+50,wf)} ${280-lift} Q450 200 495 85" fill="none" stroke="${rc}" stroke-width="4" marker-end="url(#arrow)"/>`;
+ if(showCloud)s+=cloud(440,125,135,80,true);
+ s+=txt(42,255,'寒気')+txt(500,290,'寒気')+txt(375,65,'暖気');
+ const cy=285-p*160,wy=130-p*10;plan+=`<rect x="20" y="25" width="400" height="295" fill="${blue}"/>`;
+ if(cy>wy)plan+=`<rect x="20" y="${wy}" width="400" height="${cy-wy}" fill="${red}"/>`;
+ if(cy>wy){plan+=line(20,cy,420,cy,bc,4)+line(20,wy,420,wy,rc,4);for(let x=65;x<410;x+=65)plan+=mark(x,cy,'cold',-1)+mark(x,wy,'warm',-1);}
+ else {plan+=line(20,wy,420,wy,'#78529b',4);for(let i=0,x=65;x<410;x+=45,i++)plan+=mark(x,wy,i%2?'warm':'cold',-1).replaceAll(bc,'#78529b').replaceAll(rc,'#78529b');}
+ }
+ let dot=mode==='occluded'?Math.min(400,90+p*310):f;
+ s+=`<rect x="20" y="320" width="580" height="20" fill="#cbd5c5"/>`+line(20,320,600,320,'#52684c',3)+`<circle cx="${dot}" cy="320" r="6" fill="#29394b"/>`+txt(20,355,'A')+txt(580,355,'B')+txt(475,345,'地表','font-size="16"');
+ if(labels){s+=txt(28,52,'前線面＝空気の境界の面','font-size="16"')+txt(50,308,'● 前線＝地表との交わり','font-size="16"');}
+ plan+=line(220,25,220,320,'#213e52',2,'stroke-dasharray="7 6"')+txt(225,20,'B')+txt(225,346,'A');
+ if(air&&mode!=='stationary')plan+=line(380,300,380,255,'#18394e',3,'marker-end="url(#bArrow)"');
+ if(labels)plan+=txt(28,52,'記号は進む向きを示す','font-size="16"');
+ $('#cross').innerHTML=s;$('#plan').innerHTML=plan;$('#modeTitle').textContent=data[mode].name;$('#progress').value=t+'%';$('#time').value=t;
+ $('#tasks').innerHTML=data[mode].tasks.map(x=>`<li>${x}</li>`).join('');$('#explain').textContent=data[mode].explain;
+ $('#status').textContent=mode==='stationary'?'時間を進めても、前線の位置はほとんど変わりません。':mode==='occluded'?(t>=94?'暖気が地表から持ち上がりました。':'２本の前線の間隔に注目しよう。'):showCloud?'雲・雨の広がりを、もう一方の前線と比べよう。':'暖気の動きを確かめてから、雲・雨を表示しよう。';
+}
+function pause(){playing=false;$('#play').textContent='再生';document.body.classList.add('paused');}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{pause();mode=b.dataset.mode;document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('#explain').hidden=true;$('#reveal').setAttribute('aria-expanded','false');$('#reveal').textContent='確かめたあとに解説を見る';render();}));
+$('#time').addEventListener('input',e=>{pause();t=Number(e.target.value);render();});
+$('#play').addEventListener('click',()=>{if(playing){pause();return;}if(t>=100)t=0;playing=true;last=0;$('#play').textContent='一時停止';document.body.classList.remove('paused');requestAnimationFrame(tick);});
+let elapsed=0;function tick(now){if(!playing)return;if(last){elapsed+=now-last;if(elapsed>=150){t=Math.min(100,t+Math.floor(elapsed/150));elapsed%=150;render();}}last=now;if(t>=100){pause();return;}requestAnimationFrame(tick);}
+$('#step').addEventListener('click',()=>{pause();t=Math.min(100,t+5);render();});$('#reset').addEventListener('click',()=>{pause();t=0;render();});['air','cloud','labels'].forEach(id=>$('#'+id).addEventListener('change',render));
+$('#reveal').addEventListener('click',()=>{let open=$('#explain').hidden;$('#explain').hidden=!open;$('#reveal').setAttribute('aria-expanded',String(open));$('#reveal').textContent=open?'解説を閉じる':'確かめたあとに解説を見る';});
+try{$('#memo').value=localStorage.getItem('weather-fronts-memo')||'';}catch{$('#saveState').textContent='この環境では保存できません。プリントに記録しよう。';}
+$('#memo').addEventListener('input',()=>{try{localStorage.setItem('weather-fronts-memo',$('#memo').value);}catch{$('#saveState').textContent='保存できません。プリントに記録しよう。';}});
+$('#copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#memo').value);$('#saveState').textContent='メモをコピーしました。';}catch{$('#memo').select();$('#saveState').textContent='メモを選択しました。端末のコピー操作で保存しよう。';}});document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});render();
+</script></body></html>
