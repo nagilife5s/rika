@@ -1,0 +1,217 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>バネの実験ナビ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* 1画面1ステップ。上にタブ、中央に説明と図、下に「もどる／つぎへ」。光の屈折ナビと同じ型と配色。 */
+:root{
+  --bg:#FAF8F3; --card:#FFFFFF; --ink:#1A2B4C; --sub:#5A6577; --blue:#2E6FB7; --blue-soft:#E6EEF7;
+  --line:#C9D3E0; --mark:#FF9900; --alert:#C2410C; --ok:#1F7A4D; --metal:#8A94A6;
+  --font:"BIZ UDPGothic","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0A1929; --card:#12263B; --ink:#EDEDED; --sub:#A9B7C8; --blue:#4DC4FF; --blue-soft:#15314D;
+  --line:#2C4766; --mark:#FFB84D; --alert:#FF9A5C; --ok:#5FD39A; --metal:#7C8FA8; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0A1929; --card:#12263B; --ink:#EDEDED; --sub:#A9B7C8; --blue:#4DC4FF; --blue-soft:#15314D;
+  --line:#2C4766; --mark:#FFB84D; --alert:#FF9A5C; --ok:#5FD39A; --metal:#7C8FA8; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:18px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 110px}
+.wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+header small{color:var(--sub);font-size:14px}
+h1{margin:0;font-size:26px;line-height:1.25}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+nav button{font:inherit;font-size:15px;font-weight:700;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:10px;padding:8px 2px;min-height:52px;cursor:pointer}
+nav button[aria-selected="true"]{border-color:var(--blue);background:var(--blue-soft)}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+.stepline{display:flex;align-items:center;gap:10px;color:var(--sub);font-size:15px;flex-wrap:wrap}
+.dots{display:flex;gap:4px;flex-wrap:wrap}
+.dot{width:20px;height:20px;border:0;padding:0;background:none;cursor:pointer;display:grid;place-items:center}
+.dot::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--line)}
+.dot.done::before{background:var(--blue);opacity:.45}
+.dot[aria-current="step"]::before{background:var(--blue);opacity:1;width:16px;height:16px}
+.panel{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+@media (min-width:700px){.panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.say{display:flex;flex-direction:column;gap:10px;min-width:0}
+h2{margin:0;font-size:24px;line-height:1.3;color:var(--blue);text-wrap:balance}
+p{margin:0}
+.big{font-size:20px;font-weight:700}
+.key{background:var(--blue-soft);border-radius:10px;padding:10px 12px}
+.warn{border:2px solid var(--alert);border-radius:10px;padding:10px 12px}
+.warn b{color:var(--alert)}
+.fig{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;min-width:0}
+.fig svg{display:block;width:100%;height:auto;max-height:56vh}
+.picks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pick{font:inherit;font-size:22px;font-weight:700;min-height:60px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.pick[aria-pressed="true"]{border-color:var(--blue);background:var(--blue);color:var(--bg)}
+.checks{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.chk{display:flex;align-items:center;gap:12px;width:100%;font:inherit;font-size:18px;text-align:left;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:10px;padding:10px 12px;min-height:52px;cursor:pointer}
+.chk .box{flex:none;width:28px;height:28px;border:2px solid var(--blue);border-radius:6px;display:grid;place-items:center;font-weight:700;color:var(--card)}
+.chk[aria-checked="true"]{border-color:var(--ok)}
+.chk[aria-checked="true"] .box{background:var(--ok);border-color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center}
+details ul{margin:6px 0 4px;padding-left:1.2em}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);
+  padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.bar .in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:1fr 2fr;gap:10px}
+.btn{font:inherit;font-size:20px;font-weight:700;min-height:60px;border-radius:12px;border:2px solid var(--blue);cursor:pointer}
+.btn.back{background:var(--card);color:var(--blue)}
+.btn.next{background:var(--blue);color:var(--bg)}
+.btn[disabled]{opacity:.35;cursor:default}
+</style>
+
+<div class="wrap">
+  <header><small>1年　身のまわりの現象　バネの実験</small><h1>実験ナビ</h1></header>
+  <nav id="tabs" role="tablist" aria-label="場面をえらぶ"></nav>
+  <div class="stepline"><span id="count"></span><div class="dots" id="dots"></div></div>
+  <main class="panel" aria-live="polite">
+    <div class="say" id="say"></div>
+    <div class="fig" id="fig"></div>
+  </main>
+  <details>
+    <summary>こまったときは</summary>
+    <ul>
+      <li>おもりがゆれる：手でそっと止めてから読む。</li>
+      <li>目盛りが読みにくい：目の高さを、ばねの下のはしに合わせる。</li>
+      <li>ばねがのびすぎそう：それ以上つるさず、先生を呼ぶ。</li>
+      <li>のびがわからない：全体の長さから、もとの長さを引く。</li>
+    </ul>
+  </details>
+</div>
+<div class="bar"><div class="in">
+  <button class="btn back" id="back" type="button">もどる</button>
+  <button class="btn next" id="next" type="button">つぎへ</button>
+</div></div>
+
+<script>
+(function(){
+var mass=0, checked={}, state={tab:0,i:0};
+try{var s=JSON.parse(localStorage.getItem('bane-navi')||'{}'); mass=s.mass||0; checked=s.checked||{};
+  if(s.state&&typeof s.state.tab==='number') state=s.state;}catch(e){}
+function save(){try{localStorage.setItem('bane-navi',JSON.stringify({mass:mass,checked:checked,state:state}))}catch(e){}}
+
+/* ---- 図：装置（ばねの形はAもBも同じにして、かたさは見せない） ---- */
+function txt(x,y,t,col,size,anchor){return '<text x="'+x+'" y="'+y+'" font-size="'+(size||16)+'" font-weight="700" fill="'+(col||'var(--ink)')+'" text-anchor="'+(anchor||'start')+'">'+t+'</text>'}
+function ln(x1,y1,x2,y2,col,w,dash){return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+(col||'var(--ink)')+'" stroke-width="'+(w||2)+'"'+(dash?' stroke-dasharray="'+dash+'"':'')+'/>'}
+function setup(o){
+  var n=o.n||0, top=34, x=120, base=100, len=base+n*26, bot=top+len, h=[];
+  h.push('<svg viewBox="0 0 340 380" role="img" aria-label="スタンドにつるしたばねと、ものさし。おもり'+n+'個">');
+  h.push('<rect x="26" y="18" width="10" height="346" fill="var(--metal)"/><rect x="10" y="360" width="110" height="12" rx="3" fill="var(--metal)"/><rect x="26" y="24" width="130" height="10" fill="var(--metal)"/>');
+  h.push('<rect x="170" y="'+top+'" width="34" height="320" fill="none" stroke="var(--sub)" stroke-width="2"/>');
+  for(var k=0;k<=32;k++) h.push(ln(170,top+k*10,170+(k%5?7:14),top+k*10,'var(--sub)',1));
+  h.push(txt(187,374,'ものさし','var(--sub)',13,'middle'));
+  var pts=[[x,top],[x,top+10]], turns=12, st=(len-20)/turns;
+  for(var t=0;t<turns;t++) pts.push([x+(t%2?-18:18), top+10+st*(t+.5)]);
+  pts.push([x,bot-10],[x,bot]);
+  h.push('<polyline points="'+pts.map(function(p){return p.join(',')}).join(' ')+'" fill="none" stroke="var(--ink)" stroke-width="3"/>');
+  for(var w=0;w<n;w++) h.push('<rect x="'+(x-22)+'" y="'+(bot+w*18)+'" width="44" height="16" rx="3" fill="var(--blue)"/>');
+  if(o.label) h.push(txt(x-30,top+60,o.label,'var(--blue)',26,'end'));
+  if(o.zero){h.push(ln(150,top,172,top,'var(--alert)',3)); h.push(txt(212,top+5,'0をここに','var(--alert)',15))}
+  if(o.read){
+    h.push(ln(x,bot,170,bot,'var(--alert)',2.5,'5 4'));
+    h.push(ln(220,top,220,bot,'var(--alert)',3)); h.push(ln(212,top,228,top,'var(--alert)',3)); h.push(ln(212,bot,228,bot,'var(--alert)',3));
+    h.push(txt(232,(top+bot)/2,o.read,'var(--alert)',15));
+  }
+  if(o.eye){h.push('<path d="M262 '+bot+' q18 -14 36 0 q-18 14 -36 0z" fill="none" stroke="var(--ink)" stroke-width="2.5"/><circle cx="280" cy="'+bot+'" r="5" fill="var(--ink)"/>');
+    h.push(ln(256,bot,208,bot,'var(--mark)',3,'6 4')); h.push(txt(280,bot+30,'目の高さ','var(--ink)',14,'middle'))}
+  h.push('</svg>'); return h.join('');
+}
+
+/* ---- 図：グラフ用紙（結果の形と軸の名前は見せない） ---- */
+function graph(mode){
+  var x0=50,y0=290,u=52,h=['<svg viewBox="0 0 340 340" role="img" aria-label="グラフ用紙の使い方">'];
+  for(var k=0;k<=25;k++){var big=(k%5===0);
+    h.push(ln(x0+k*u/5,y0,x0+k*u/5,y0-5*u,'var(--line)',big?2:.6)); h.push(ln(x0,y0-k*u/5,x0+5*u,y0-k*u/5,'var(--line)',big?2:.6));}
+  h.push(ln(x0,y0,x0+5*u,y0,'var(--ink)',4)); h.push(ln(x0,y0,x0,y0-5*u,'var(--ink)',4));
+  h.push(txt(x0-14,y0+18,'0'));
+  if(mode==='axis'){h.push(txt(x0+130,y0+34,'横軸（　　　　）','var(--alert)',17,'middle')); h.push(txt(x0-8,18,'縦軸（　　　　）','var(--alert)',17))}
+  if(mode==='scale'){
+    for(var i=1;i<=5;i++){h.push(txt(x0+i*u,y0+18,'□','var(--alert)',16,'middle')); h.push(txt(x0-8,y0-i*u+5,'□','var(--alert)',16,'end'))}
+    h.push(txt(x0+5*u,y0+40,'［単位］','var(--alert)',15,'end')); h.push(txt(x0-6,18,'［単位］','var(--alert)',15));}
+  if(mode==='point'){var px=x0+3*u, py=y0-1.6*u;
+    h.push(ln(px,y0,px,py,'var(--alert)',2,'5 4')); h.push(ln(x0,py,px,py,'var(--alert)',2,'5 4'));
+    h.push('<circle cx="'+px+'" cy="'+py+'" r="6" fill="var(--ink)"/>');
+    h.push(txt(px+10,py-8,'交わる所に点','var(--alert)',15));}
+  if(mode==='line'){
+    h.push('<circle cx="'+x0+'" cy="'+y0+'" r="9" fill="none" stroke="var(--mark)" stroke-width="4"/>');
+    h.push('<g transform="rotate(-33 '+x0+' '+y0+')"><rect x="'+x0+'" y="'+(y0+2)+'" width="250" height="30" rx="4" fill="var(--blue-soft)" stroke="var(--blue)" stroke-width="2" opacity=".9"/>'+txt(x0+125,y0+23,'定規','var(--blue)',15,'middle')+'</g>');
+    h.push(txt(x0+16,y0-12,'原点','var(--alert)',15));}
+  if(mode==='both'){
+    h.push('<circle cx="120" cy="80" r="8" fill="var(--ink)"/>'+txt(140,87,'ばねA は ●','var(--ink)',20));
+    h.push(ln(112,122,128,138,'var(--ink)',3.5)+ln(128,122,112,138,'var(--ink)',3.5)+txt(140,137,'ばねB は ×','var(--ink)',20));}
+  h.push('</svg>'); return h.join('');
+}
+
+/* ---- ステップ ---- */
+function g(){return mass?mass+'g':'えらんだ重さ'}
+function spring(L){
+  var list=[
+    {t:'ばね'+L+'をつるそう', p:['スタンドに、ばね'+L+'をつるす。','ものさしの0を、ばねの上のはしに合わせる。'], f:{label:L,zero:true}},
+    {t:'もとの長さをはかろう', p:['おもりをつるさないで、ばねの長さを読む。','ワークシート ３ の「もとの長さ '+L+'」に書く。'], key:'ばねの上のはしから、下のはしまでを読む。', f:{label:L,read:'もとの長さ',eye:false}}
+  ];
+  for(var n=1;n<=5;n++){
+    var s={t:'おもり'+n+'個', p:['おもりを'+(n===1?'1個つるす。':'もう1個ふやす。'),'ゆれが止まったら、全体の長さを読む。','表の「'+n+'」の列、「'+L+' 全体の長さ」に書く。'],
+      key:mass?'おもりの合計は '+(mass*n)+'g。力は何Nかな？（100gで1N）':'「じゅんび」で、おもりの重さをえらぼう。', f:{label:L,n:n,read:'全体の長さ'}};
+    if(n===1){s.f.eye=true; s.f.read=''; s.p[1]='目の高さを合わせて、全体の長さを読む。';}
+    if(n>=3) s.warn='ばねがのびすぎそうなら、そこでやめて先生を呼ぶ。';
+    list.push(s);
+  }
+  list.push({t:'のびを計算しよう', p:['のび ＝ 全体の長さ － もとの長さ','表の「'+L+' のび」の行を、全部うめる。'], key:'終わったら、おもりを外す。', f:{label:L,n:3,read:'全体の長さ'}});
+  return list;
+}
+var TABS=['じゅんび','ばねA','ばねB','グラフ'];
+function steps(t){
+  if(t===0) return [{kind:'ready'}];
+  if(t===1) return spring('A');
+  if(t===2) return spring('B');
+  return [
+    {t:'軸を決めよう', p:['横軸には、自分で変化させた量。','縦軸には、それにつれて変化した量。'], key:'何が入るかな？ ワークシート ４ に書こう。', g:'axis'},
+    {t:'目盛りと単位を書こう', p:['いちばん大きい値が、紙に入るようにする。','1目盛りの大きさは、等しくする。','軸の名前と単位も書く。'], g:'scale'},
+    {t:'点を打とう', p:['表の値を見て、1組ずつ点を打つ。'], g:'point'},
+    {t:'AとBを分けてかこう', p:['同じグラフ用紙に、AとBの両方をかく。','どちらの点か、わかる印にする。'], g:'both'},
+    {t:'直線を引こう', p:['原点を通る直線を、定規で引く。','点のなるべく近くを通るようにする。','点を折れ線で結ばない。'], key:'引けたら、グラフから言えることをワークシートに書こう。', g:'line'}
+  ];
+}
+
+/* ---- 画面 ---- */
+var $=function(id){return document.getElementById(id)};
+var ITEMS=['スタンドと、ものさし','ばねA・ばねB','おもり（同じ重さを5個）','ワークシートと定規'];
+function render(){
+  var list=steps(state.tab); if(state.i>=list.length||state.i<0) state.i=0;
+  var st=list[state.i], tabs=$('tabs'); tabs.innerHTML='';
+  TABS.forEach(function(name,k){var b=document.createElement('button'); b.type='button'; b.setAttribute('role','tab'); b.setAttribute('aria-selected',k===state.tab); b.textContent=name; b.onclick=function(){go(k,0)}; tabs.appendChild(b)});
+  $('count').textContent=state.tab===0?'じゅんび':'ステップ '+(state.i+1)+' / '+list.length;
+  var dots=$('dots'); dots.innerHTML='';
+  if(state.tab) list.forEach(function(_,k){var d=document.createElement('button'); d.type='button'; d.className='dot'+(k<state.i?' done':''); d.setAttribute('aria-label','ステップ'+(k+1)); if(k===state.i) d.setAttribute('aria-current','step'); d.onclick=function(){go(state.tab,k)}; dots.appendChild(d)});
+  var h='';
+  if(st.kind==='ready'){
+    h='<h2>おもりをえらぼう</h2><p>班で1種類をえらぶ。AもBも同じおもりを使う。</p><div class="picks">';
+    [10,20,30].forEach(function(m){h+='<button type="button" class="pick" data-m="'+m+'" aria-pressed="'+(mass===m)+'">'+m+'g</button>'});
+    h+='</div>'+(mass?'<div class="key">ワークシート ３ の「おもり1個の質量」に <b>'+mass+'</b> と書こう。</div>':'')+'<ul class="checks">';
+    ITEMS.forEach(function(n,k){var on=!!checked[k]; h+='<li><button type="button" class="chk" role="checkbox" aria-checked="'+on+'" data-k="'+k+'"><span class="box">'+(on?'✓':'')+'</span>'+n+'</button></li>'});
+    h+='</ul><div class="warn"><b>安全の約束</b><br>ばねを引きのばしすぎない。<br>おもりの下に足を置かない。</div>';
+  }else{
+    h='<h2>'+st.t+'</h2>'; st.p.forEach(function(x){h+='<p class="big">'+x+'</p>'});
+    if(st.key) h+='<div class="key">'+st.key+'</div>';
+    if(st.warn) h+='<div class="warn"><b>気をつけよう</b>　'+st.warn+'</div>';
+  }
+  $('say').innerHTML=h;
+  $('fig').innerHTML=st.g?graph(st.g):setup(st.f||{});
+  $('say').querySelectorAll('.pick').forEach(function(b){b.onclick=function(){mass=+b.dataset.m; save(); render()}});
+  $('say').querySelectorAll('.chk').forEach(function(b){b.onclick=function(){checked[b.dataset.k]=!checked[b.dataset.k]; save(); render()}});
+  var last=state.tab===3&&state.i===list.length-1, end=state.i===list.length-1;
+  $('back').disabled=state.tab===0;
+  $('next').disabled=last;
+  $('next').textContent=last?'おわり':end?TABS[state.tab+1]+'へ':'つぎへ';
+}
+function go(t,i){state={tab:t,i:i}; save(); render(); window.scrollTo(0,0)}
+function next(){if(state.i<steps(state.tab).length-1) go(state.tab,state.i+1); else if(state.tab<3) go(state.tab+1,0)}
+function back(){if(state.i>0) go(state.tab,state.i-1); else if(state.tab>0) go(state.tab-1,steps(state.tab-1).length-1)}
+$('next').onclick=next; $('back').onclick=back;
+document.addEventListener('keydown',function(e){if(e.key==='ArrowRight') next(); if(e.key==='ArrowLeft') back()});
+render();
+})();
+</script>
+
+</body></html>
