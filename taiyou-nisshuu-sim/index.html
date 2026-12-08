@@ -41,7 +41,8 @@ input[type=range]{width:100%;height:34px;accent-color:var(--accent)}
 #globeView{display:grid;gap:10px}
 .globeLayout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:10px;align-items:start}
 #globe,#bigDome{height:clamp(320px,calc(100vh - 320px),540px)}
-#bigWrap{position:relative}
+#bigWrap,#globeWrap{position:relative}
+#flow{position:absolute;inset:0;height:100%;pointer-events:none}
 #bigEmpty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--muted);font-weight:700;padding:20px;margin:0;pointer-events:none}
 @media (max-width:760px){.globeLayout{grid-template-columns:1fr}#globe,#bigDome{height:min(60vh,460px)}.layout{grid-template-columns:1fr}#sky,.obs #sky{height:min(58vh,480px);min-height:300px}#earth{max-width:420px;margin:0 auto}}
 </style>
@@ -89,9 +90,13 @@ input[type=range]{width:100%;height:34px;accent-color:var(--accent)}
       <section class="panel">
         <div class="row">
           <h2 style="margin-right:auto">地球についた透明半球（指で回せる）</h2>
+          <button id="rayToggle" aria-pressed="true">太陽光線 オン</button>
           <button id="globeHome">最初の向き</button>
         </div>
-        <canvas id="globe" role="img" aria-label="地球の4か所に透明半球と観測者がついた図"></canvas>
+        <div id="globeWrap">
+          <canvas id="globe" role="img" aria-label="地球の4か所に透明半球と観測者がついた図"></canvas>
+          <canvas id="flow" aria-hidden="true"></canvas>
+        </div>
       </section>
       <section class="panel">
         <h2 id="bigTitle">大きく見る</h2>
@@ -607,7 +612,7 @@ draggable($('earth'),()=>[S.eaz,S.eel],(a,e)=>{S.eaz=a;S.eel=e;S.eview='';},()=>
 const SPOTS=[{k:'ア',name:'北極',phi:90},{k:'イ',name:'日本',phi:35},{k:'ウ',name:'赤道',phi:0},{k:'エ',name:'南半球',phi:-35}];
 const GHOME={az:186,el:6}, FIG={az:68,el:20}, DOME=.27;
 const G={az:GHOME.az,el:GHOME.el,sel:null,open:[false,false,false,false],
-         k:1,baz:FIG.az,bel:FIG.el,t:12,run:null,stand:null};
+         k:1,baz:FIG.az,bel:FIG.el,t:12,run:null,stand:null,rays:true};
 
 const SUN=[-1,0,0];                               // 太陽の方向（春分・秋分。自転軸に垂直）
 const spinAngle=()=>(G.t-12)*15*RAD;              // 12時からの自転の角度
@@ -817,21 +822,17 @@ function drawGlobe(){
     g.globalAlpha=1;
   };
   const seen=v=>dot(v,cam.c)>=0||Math.hypot(dot(v,cam.r),dot(v,cam.u))>1.001;   // 地球にかくれていないか
-  const ray=(end,color,width)=>{
+  const flow={cam,R,cx,cy,seen,lines:[],labels:[]};
+  const ray=(end,color,width,dotR)=>{
     const len=1.64-dot(end,SUN);                         // 太陽の手前の面から
     const from=add(end,mul(SUN,len));
     path3(g,P,range(60,k=>add(from,mul(SUN,-len*k))),v=>seen(v)?[color,width]:null);
-    const tip=add(end,mul(SUN,Math.max(.4,len*.55))), a=P(add(tip,mul(SUN,.1))), b=P(tip);
-    if(!seen(tip)||Math.hypot(b[0]-a[0],b[1]-a[1])<2) return;
-    const ang=Math.atan2(b[1]-a[1],b[0]-a[0]), s=width*3;
-    g.fillStyle=color; g.beginPath();
-    g.moveTo(b[0]+Math.cos(ang)*s*.7,b[1]+Math.sin(ang)*s*.7);
-    g.lineTo(b[0]+Math.cos(ang+2.5)*s,b[1]+Math.sin(ang+2.5)*s);
-    g.lineTo(b[0]+Math.cos(ang-2.5)*s,b[1]+Math.sin(ang-2.5)*s); g.fill();
+    flow.lines.push({from,len,r:dotR});
   };
   const rays=()=>{
-    [.84,.3,-.3,-.86].forEach(z=>ray([-Math.sqrt(1-z*z),0,z],'rgba(240,160,0,.7)',2));
-    domes.forEach(d=>{ if(dot(d.U,SUN)>-.002) ray(d.U,'#ee8400',2.8); });   // 観測者に届く光（昼だけ）
+    if(!G.rays) return;
+    [.84,.3,-.3,-.86].forEach(z=>ray([-Math.sqrt(1-z*z),0,z],'rgba(240,160,0,.28)',1.2,3.2));
+    domes.forEach(d=>{ if(dot(d.U,SUN)>-.002) ray(d.U,'rgba(238,132,0,.55)',1.6,4.2); });   // 観測者に届く光（昼だけ）
   };
 
   if(!sunNear) sunDisk();
@@ -855,10 +856,45 @@ function drawGlobe(){
     let [lx,ly]=q;
     if(d.s.phi===90){const t=P(mul(d.U,1+DOME*.7)); lx=t[0]-R*.42; ly=t[1];}
     if(d.s.phi===0) ly-=22;
+    flow.labels.push([lx,ly]);
     text(g,d.s.k,lx,ly,G.sel===d.i?28:23,G.sel===d.i?'#E55A00':'#111');
   });
   const n=P([0,0,1]); text(g,'北極',n[0]+R*.5,n[1]-R*.08,15);
   g.strokeStyle='#222'; g.lineWidth=1; g.beginPath(); g.moveTo(n[0]+R*.34,n[1]-R*.06); g.lineTo(...n); g.stroke();
+  flow.labels.push([sx,sy+R*.2+18],[n[0]+R*.5,n[1]-R*.08]);
+  flowGeo=flow; drawFlow(); startFlow();
+}
+
+/* 太陽から地球へ流れる光の粒。地球は描き直さず、上に重ねた画面だけを動かす */
+let flowGeo=null, flowTimer=null, flowShift=0, flowLast=null;
+const GAP=.2, SPEED=.42;
+const still=matchMedia('(prefers-reduced-motion: reduce)');
+function drawFlow(){
+  const {g}=fit($('flow'));
+  if(!G.rays||!flowGeo) return;
+  const {cam,R,cx,cy,seen,lines,labels}=flowGeo;
+  g.fillStyle='#f58a00'; g.strokeStyle='rgba(255,255,255,.85)'; g.lineWidth=1;
+  lines.forEach(({from,len,r})=>{
+    for(let d=flowShift;d<len;d+=GAP){
+      const v=add(from,mul(SUN,-d));
+      if(!seen(v)) continue;
+      const x=cx+dot(v,cam.r)*R, y=cy-dot(v,cam.u)*R;
+      if(labels.some(([a,b])=>Math.abs(a-x)<17&&Math.abs(b-y)<13)) continue;
+      g.beginPath(); g.arc(x,y,r,0,7); g.fill(); g.stroke();
+    }
+  });
+}
+function startFlow(){
+  if(flowTimer||!G.rays||still.matches) return;
+  flowLast=null;
+  const step=now=>{
+    if(S.mode!=='globe'||!G.rays){flowTimer=null;return;}
+    flowTimer=requestAnimationFrame(step);
+    if(flowLast!==null&&now-flowLast<30) return;           // 1秒に30コマほど
+    if(flowLast!==null) flowShift=(flowShift+Math.min(now-flowLast,100)/1000*SPEED)%GAP;
+    flowLast=now; drawFlow();
+  };
+  flowTimer=requestAnimationFrame(step);
 }
 
 function drawBig(){
@@ -919,6 +955,7 @@ $('modeGlobe').onclick=()=>{
 };
 document.querySelectorAll('[data-spot]').forEach(b=>b.onclick=()=>pick(+b.dataset.spot));
 $('hidePaths').onclick=()=>{stopSun();cancelAnimationFrame(G.stand);G.t=12;G.sel=null;G.open=[false,false,false,false];renderGlobe();};
+$('rayToggle').onclick=()=>{G.rays=!G.rays;$('rayToggle').setAttribute('aria-pressed',G.rays);$('rayToggle').textContent='太陽光線 '+(G.rays?'オン':'オフ');renderGlobe();};
 $('globeHome').onclick=()=>{G.az=GHOME.az;G.el=GHOME.el;renderGlobe();};
 $('onEarth').onclick=()=>standTo(0);
 $('stand').onclick=()=>{G.baz=FIG.az;G.bel=FIG.el;standTo(1);};
