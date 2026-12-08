@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星の日周運動</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#FAF8F3;--panel:#fff;--ink:#1A2B4C;--muted:#5B6678;--line:#C9CFDA;--blue:#2E6FB7;--accent:#E55A00}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'BIZ UDPGothic','Hiragino Sans','Yu Gothic',sans-serif;line-height:1.5;padding:10px max(12px,env(safe-area-inset-right)) 24px max(12px,env(safe-area-inset-left));-webkit-user-select:none;user-select:none}
+.wrap{max-width:980px;margin:0 auto;display:grid;gap:10px}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+h1{font-size:1.25rem;margin:0}
+h2{font-size:1rem;margin:0}
+button{font:inherit;font-weight:700;min-height:44px;padding:6px 14px;border-radius:10px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer;touch-action:manipulation}
+button[aria-pressed="true"]{background:var(--ink);color:#fff}
+button.main{background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;display:grid;gap:8px;align-content:start}
+canvas{display:block;width:100%;height:clamp(300px,calc(100vh - 300px),620px);border-radius:10px}
+canvas.drag{touch-action:none;cursor:grab}
+.time{font-size:1.7rem;font-weight:700;min-width:5.4em;text-align:center;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:34px;accent-color:var(--accent)}
+.msg{margin:0;min-height:1.5em;font-weight:700;color:var(--accent);text-align:center}
+.hint{margin:0;font-size:.9rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>星の日周運動</h1>
+    <div class="row" role="group" aria-label="画面を選ぶ">
+      <button data-tab="orion">1 オリオン座</button>
+      <button data-tab="south">2 南の空の星</button>
+      <button data-tab="north">3 北の空の星</button>
+      <button data-tab="dome">空全体（立体）</button>
+    </div>
+  </header>
+
+  <section class="panel">
+    <div class="row">
+      <div style="margin-right:auto">
+        <h2 id="title"></h2>
+        <p class="hint" id="hint"></p>
+      </div>
+      <div class="row" id="views" hidden>
+        <button data-view="home">最初の向き</button>
+        <button data-view="top">真上</button>
+        <button data-view="east">東側から</button>
+        <button data-view="south">南側から</button>
+      </div>
+    </div>
+    <canvas id="sky" role="img"></canvas>
+    <p class="msg" id="msg" aria-live="polite"></p>
+    <div class="row" style="justify-content:center">
+      <button id="reset">はじめにもどす</button>
+      <button id="back">◀ 1時間</button>
+      <span class="time" id="time" aria-live="polite"></span>
+      <button id="fwd" class="main">1時間 ▶</button>
+      <button id="play">自動で動かす</button>
+    </div>
+    <input id="slider" type="range" step="1" aria-label="時刻">
+  </section>
+</div>
+
+<script>
+'use strict';
+const RAD = Math.PI/180;
+const $ = id => document.getElementById(id);
+const clock = t => { const h=Math.floor(t+1e-6); return (h>=24?'翌'+(h-24):h)+'時'; };
+const after = t => { const h=Math.floor(t+1e-6); return h===0?'はじめ':h+'時間後'; };
+
+/* 画面ごとの設定。t0 が開いたときの時刻 */
+const TABS = {
+  orion:{title:'南の空のオリオン座', hint:'アとイのどちらに動くか、予想を書いてから時刻を進めよう。', t0:0,  min:0,  max:4,  label:after},
+  south:{title:'11月15日　南の空の星', hint:'21時に南中している。予想を書いてから時刻を動かそう。',      t0:21, min:19, max:27, label:clock},
+  north:{title:'12月25日　北の空のカシオペヤ座', hint:'18時にはAの位置。予想を書いてから時刻を進めよう。', t0:18, min:18, max:42, label:clock},
+  dome: {title:'空全体の星の通り道（指で回せる）', hint:'時刻を進めると、星の通り道がのびていく。',        t0:0,  min:0,  max:24, label:after}
+};
+const HOME = {az:70, el:18};
+const S = {tab:'orion', t:{}, az:HOME.az, el:HOME.el, playing:false};
+for(const k in TABS) S.t[k]=TABS[k].t0;
+const now = () => S.t[S.tab];
+
+/* ---------- 描画の道具 ---------- */
+function fit(cv){
+  const dpr=Math.min(window.devicePixelRatio||1,2), w=cv.clientWidth, h=cv.clientHeight;
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}
+  const g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
+  return {g,w,h};
+}
+function text(g,str,x,y,size,color='#fff',edge=''){
+  g.font=`700 ${size}px 'BIZ UDPGothic','Hiragino Sans',sans-serif`;
+  g.textAlign='center'; g.textBaseline='middle';
+  if(edge){g.lineWidth=size*.25; g.strokeStyle=edge; g.lineJoin='round'; g.strokeText(str,x,y);}
+  g.fillStyle=color; g.fillText(str,x,y);
+}
+function line(g,a,b,color,width,dash=[]){
+  g.strokeStyle=color; g.lineWidth=width; g.setLineDash(dash);
+  g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); g.setLineDash([]);
+}
+function dotAt(g,[x,y],r,fill){g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=fill;g.fill();}
+function star(g,x,y,r,fill,rot=0,edge=''){
+  g.beginPath();
+  for(let i=0;i<10;i++){
+    const a=rot-Math.PI/2+i*Math.PI/5, d=i%2?r*.45:r;
+    i?g.lineTo(x+Math.cos(a)*d,y+Math.sin(a)*d):g.moveTo(x+Math.cos(a)*d,y+Math.sin(a)*d);
+  }
+  g.closePath(); g.fillStyle=fill; g.fill();
+  if(edge){g.strokeStyle=edge; g.lineWidth=2; g.stroke();}
+}
+function arrowHead(g,x,y,ang,s,color){
+  g.fillStyle=color; g.beginPath();
+  g.moveTo(x+Math.cos(ang)*s,y+Math.sin(ang)*s);
+  g.lineTo(x+Math.cos(ang+2.5)*s,y+Math.sin(ang+2.5)*s);
+  g.lineTo(x+Math.cos(ang-2.5)*s,y+Math.sin(ang-2.5)*s); g.fill();
+}
+function night(g,w,h){
+  const gr=g.createLinearGradient(0,0,0,h);
+  gr.addColorStop(0,'#0b1533'); gr.addColorStop(1,'#2b4270');
+  g.fillStyle=gr; g.fillRect(0,0,w,h);
+}
+/* 図は W×H の座標で描き、画面に合わせて拡大する */
+function stage(g,w,h,W,H){
+  const k=Math.min(w/W,h/H);
+  night(g,w,h);
+  g.translate((w-W*k)/2,h-H*k); g.scale(k,k);
+  return k;
+}
+function ground(g,y,W){
+  g.fillStyle='#17281d'; g.fillRect(-2000,y,W+4000,600);
+  line(g,[-2000,y],[W+2000,y],'#8fbf8a',2.5);
+}
+
+/* ---------- 1 オリオン座 ---------- */
+// [x, y, 一等星か]
+const ORION=[[-57,-98,1],[33,-101,0],[-19,-25,0],[2,-32,0],[24,-36,0],[60,20,1],[-30,43,0]];
+const LINKS=[[0,1],[0,2],[1,4],[4,5],[5,6],[6,2]];
+function drawOrion(g,w,h){
+  const W=900,H=540, cx=450, hy=470, R=300;
+  stage(g,w,h,W,H);
+  const a=now()*15*RAD;
+  // はじめの位置からの道すじ
+  if(a>0){
+    g.strokeStyle='#ffd24a'; g.lineWidth=4; g.setLineDash([10,9]);
+    g.beginPath(); g.arc(cx,hy,R,-Math.PI/2,-Math.PI/2+a); g.stroke(); g.setLineDash([]);
+    for(let i=0;i<Math.floor(now()+1e-6);i++){const b=i*15*RAD; dotAt(g,[cx+R*Math.sin(b),hy-R*Math.cos(b)],7,'#ffd24a');}
+  }
+  // ア・イの矢印
+  [[-1,'ア'],[1,'イ']].forEach(([s,name])=>{
+    g.strokeStyle='#cfd8ee'; g.lineWidth=5;
+    g.beginPath(); g.moveTo(cx+s*200,66); g.quadraticCurveTo(cx+s*265,70,cx+s*307,102); g.stroke();
+    arrowHead(g,cx+s*307,102,Math.atan2(32,s*42),18,'#cfd8ee');
+    text(g,name,cx+s*300,146,46);
+  });
+  const x=cx+R*Math.sin(a), y=hy-R*Math.cos(a);
+  g.save(); g.translate(x,y); g.rotate(a);
+  LINKS.forEach(([i,j])=>line(g,ORION[i],ORION[j],'rgba(255,255,255,.6)',2.5));
+  ORION.forEach(([sx,sy,big])=>big?star(g,sx,sy,17,'#fff3b0'):dotAt(g,[sx,sy],7,'#fff'));
+  g.restore();
+  ground(g,hy,W);
+  text(g,'南',cx,hy+34,34);
+}
+
+/* ---------- 2 南の空の星 ---------- */
+function drawSouth(g,w,h){
+  const W=900,H=520, cx=450, hy=455, R=350;
+  stage(g,w,h,W,H);
+  const at=(deg,r)=>[cx+r*Math.sin(deg*RAD), hy-r*Math.cos(deg*RAD)];
+  g.strokeStyle='rgba(255,255,255,.55)'; g.lineWidth=2;
+  g.beginPath(); g.arc(cx,hy,150,Math.PI,2*Math.PI); g.stroke();
+  ground(g,hy,W);
+  for(let d=-75;d<=75;d+=15) line(g,[cx,hy],at(d,R+8),'rgba(255,255,255,.4)',2,[8,7]);
+  line(g,[cx,hy],at(0,R),'rgba(255,255,255,.4)',2,[8,7]);
+  for(let d=-82.5;d<90;d+=15) text(g,'15°',...at(d,196),21,'#fff','#17244a');
+  'ABCDE'.split('').forEach((c,i)=>text(g,c,...at(-75+i*15,R+38),32));
+  'FGHIJ'.split('').forEach((c,i)=>text(g,c,...at(15+i*15,R+38),32));
+  const t=now(), deg=(t-21)*15;
+  // 通ってきた位置と時刻
+  const h0=Math.floor(Math.min(t,21)+1e-6), h1=Math.floor(Math.max(t,21)+1e-6);
+  if(Math.abs(deg)>0.1){
+    g.strokeStyle='#ffd24a'; g.lineWidth=4;
+    g.beginPath(); g.arc(cx,hy,R,(Math.min(deg,0)-90)*RAD,(Math.max(deg,0)-90)*RAD); g.stroke();
+    for(let k=h0;k<=h1;k++){
+      const p=at((k-21)*15,R);
+      if(Math.abs(k-t)>0.1) dotAt(g,p,8,'#ffd24a');
+      const q=at((k-21)*15,R-38);
+      text(g,clock(k),q[0],Math.min(q[1],hy-14),19,'#ffd24a','#17244a');
+    }
+  }
+  const [x,y]=at(deg,R);
+  star(g,x,y,26,'#fff3b0',0,'#b98a00');
+  dotAt(g,[cx,hy],10,'#fff');
+  text(g,'東',cx-R-20,hy+32,32); text(g,'南',cx,hy+32,32); text(g,'西',cx+R+20,hy+32,32);
+}
+
+/* ---------- 3 北の空 ---------- */
+const CAS=[[-65,-12],[-24,-46],[0,0],[39,-4],[67,38]];   // 中央の星からの位置
+function drawNorth(g,w,h){
+  const W=700,H=720, cx=350, cy=330, R=240;
+  stage(g,w,h,W,H);
+  const at=(deg,r)=>[cx+r*Math.sin(deg*RAD), cy-r*Math.cos(deg*RAD)];
+  g.strokeStyle='rgba(255,255,255,.55)'; g.lineWidth=2;
+  g.beginPath(); g.arc(cx,cy,118,0,7); g.stroke();
+  for(let i=0;i<12;i++){
+    line(g,[cx,cy],at(i*30,R),'rgba(255,255,255,.4)',2,[8,7]);
+    text(g,'30°',...at(i*30+15,150),22,'#fff','#17244a');
+    text(g,'ABCDEFGHIJKL'[i],...at(i*30,R+62),34,'#fff','#17244a');
+  }
+  const t=now(), turn=-(t-18)*15;          // 反時計回り
+  if(t>18.001){
+    g.strokeStyle='#ffd24a'; g.lineWidth=4;
+    g.beginPath(); g.arc(cx,cy,R,(turn-90)*RAD,-Math.PI/2); g.stroke();
+    for(let k=18;k<Math.floor(t+1e-6);k++) dotAt(g,at(-(k-18)*15,R),6,'#ffd24a');
+  }
+  const [x,y]=at(turn,R);
+  g.save(); g.translate(x,y); g.rotate(turn*RAD);
+  for(let i=1;i<CAS.length;i++) line(g,CAS[i-1],CAS[i],'#fff',3);
+  CAS.forEach(p=>dotAt(g,p,7,'#fff3b0'));
+  g.restore();
+  dotAt(g,[cx,cy],11,'#fff3b0');
+  text(g,'北極星',cx,cy-34,28,'#fff','#17244a');
+  ground(g,662,W);
+  text(g,'北',cx,692,32);
+}
+
+/* ---------- 空全体（立体） ---------- */
+// 緯度35°。dec＝天の北極からの位置、h0＝はじめの時角
+const STARS=[
+  {dec:-30,h0:-50,color:'#d35400'},
+  {dec:0,  h0:-70,color:'#c0102f'},
+  {dec:32, h0:-95,color:'#7b3fb5'},
+  {dec:72, h0:-90,color:'#1f6fd0'}
+];
+const PHI=35*RAD;
+function starAt(dec,H){   // [東, 北, 上]
+  const d=dec*RAD, a=H*RAD;
+  return [-Math.cos(d)*Math.sin(a),
+          Math.cos(PHI)*Math.sin(d)-Math.sin(PHI)*Math.cos(d)*Math.cos(a),
+          Math.sin(PHI)*Math.sin(d)+Math.cos(PHI)*Math.cos(d)*Math.cos(a)];
+}
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+function camera(az,el){
+  const a=az*RAD, e=el*RAD;
+  return {r:[-Math.cos(a), Math.sin(a), 0],
+          u:[-Math.sin(e)*Math.sin(a), -Math.sin(e)*Math.cos(a), Math.cos(e)],
+          c:[Math.cos(e)*Math.sin(a), Math.cos(e)*Math.cos(a), Math.sin(e)]};
+}
+function drawDome(g,w,h){
+  const cam=camera(S.az,S.el);
+  const R=Math.min(w*.4,h*.43), cx=w/2, cy=h/2;
+  const P=v=>[cx+dot(v,cam.r)*R, cy-dot(v,cam.u)*R];
+  const trace=pts=>{g.beginPath();pts.forEach((v,i)=>i?g.lineTo(...P(v)):g.moveTo(...P(v)));};
+  g.beginPath(); g.arc(cx,cy,R,0,7);
+  g.fillStyle='rgba(170,212,250,.2)'; g.fill(); g.strokeStyle='#33506e'; g.lineWidth=1.6; g.stroke();
+  trace(Array.from({length:121},(_,i)=>[Math.sin(i*3*RAD),Math.cos(i*3*RAD),0]));
+  g.fillStyle='rgba(130,200,100,.28)'; g.fill(); g.strokeStyle='#2f8f45'; g.lineWidth=2; g.stroke();
+  line(g,P([1,0,0]),P([-1,0,0]),'#555',1.2); line(g,P([0,1,0]),P([0,-1,0]),'#555',1.2);
+  // 地軸の延長と北極星
+  const pole=starAt(90,0);
+  const ext=k=>[pole[0]*k,pole[1]*k,pole[2]*k];
+  line(g,P(ext(-1.15)),P(ext(1.15)),'#444',1.5,[7,6]);
+  // 星の通り道（地平線の下は点線）
+  const t=now();
+  STARS.forEach(s=>{
+    const n=Math.round(t*8);
+    for(let i=0;i<n;i++){
+      const a=starAt(s.dec,s.h0+i/8*15), b=starAt(s.dec,s.h0+(i+1)/8*15);
+      const up=a[2]+b[2]>=0;
+      line(g,P(a),P(b),s.color,up?3.5:2,up?[]:[3,4]);
+    }
+    if(t>=1){
+      const H=s.h0+Math.min(t,3)*15*.6, a=P(starAt(s.dec,H-3)), b=P(starAt(s.dec,H+3));
+      arrowHead(g,b[0],b[1],Math.atan2(b[1]-a[1],b[0]-a[0]),11,s.color);
+    }
+    const v=starAt(s.dec,s.h0+t*15), [x,y]=P(v);
+    g.globalAlpha=v[2]>=0?1:.4; star(g,x,y,13,s.color,0,'#fff'); g.globalAlpha=1;
+  });
+  const [px,py]=P(pole);
+  star(g,px,py,11,'#e8a800',0,'#6b4e00');
+  text(g,'北極星',px,py-24,17,'#111','#fff');
+  // 観測者
+  const [ox,oy]=P([0,0,0]), k=R*.0035;
+  g.lineCap='round';
+  line(g,[ox,oy-22*k],[ox,oy-9*k],'#111',3);
+  line(g,[ox-7*k,oy],[ox,oy-9*k],'#111',3); line(g,[ox,oy-9*k],[ox+7*k,oy],'#111',3);
+  line(g,[ox-8*k,oy-17*k],[ox+8*k,oy-17*k],'#111',3);
+  dotAt(g,[ox,oy-27*k],5*k,'#111'); g.lineCap='butt';
+  [['東',[1,0,0]],['西',[-1,0,0]],['南',[0,-1,0]],['北',[0,1,0]]].forEach(([n,v])=>{
+    const [x,y]=P(v), dx=x-cx, dy=y-cy, L=Math.hypot(dx,dy);
+    const d=L<R*.1?0:22;
+    text(g,n,x+(d?dx/L*d:0),y+(d?dy/L*d:(v[1]?-22:22)),24,'#111','#fff');
+  });
+}
+
+/* ---------- 表示の更新 ---------- */
+const DRAW={orion:drawOrion, south:drawSouth, north:drawNorth, dome:drawDome};
+function draw(){
+  const {g,w,h}=fit($('sky'));
+  if(w) DRAW[S.tab](g,w,h);
+}
+function message(){
+  const t=now();
+  if(S.tab==='south'){
+    if(t>=26.999) return '星が西の地平線にしずむ。';
+    if(Math.abs(t-21)<.01) return '南中している。';
+  }
+  if(S.tab==='north'&&t>30&&t<41) return '昼は明るくて見えないが、星は動きつづけている。';
+  return '';
+}
+function render(){
+  const c=TABS[S.tab], t=now();
+  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===S.tab));
+  $('title').textContent=c.title; $('hint').textContent=c.hint;
+  $('sky').setAttribute('aria-label',c.title);
+  $('sky').classList.toggle('drag',S.tab==='dome');
+  $('views').hidden=S.tab!=='dome';
+  $('time').textContent=c.label(t);
+  const s=$('slider'); s.min=c.min; s.max=c.max; s.value=Math.floor(t+1e-6);
+  $('back').disabled=t<=c.min; $('fwd').disabled=t>=c.max;
+  $('play').textContent=S.playing?'止める':'自動で動かす';
+  $('msg').textContent=message();
+  draw();
+}
+
+/* ---------- 操作 ---------- */
+let timer=null;
+function stop(){S.playing=false; if(timer){cancelAnimationFrame(timer);timer=null;}}
+function setTime(t){stop(); const c=TABS[S.tab]; S.t[S.tab]=Math.max(c.min,Math.min(c.max,t)); render();}
+function play(){
+  const c=TABS[S.tab], tab=S.tab;
+  if(S.playing){setTime(Math.round(now())); return;}
+  if(now()>=c.max) S.t[tab]=c.t0;
+  S.playing=true; let last=null;
+  const step=ms=>{
+    if(!S.playing) return;
+    if(last!==null) S.t[tab]=Math.min(c.max,S.t[tab]+Math.min(ms-last,100)/900);
+    last=ms;
+    if(S.t[tab]>=c.max) stop();
+    render();
+    if(S.playing) timer=requestAnimationFrame(step);
+  };
+  render(); timer=requestAnimationFrame(step);
+}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
+  if(S.playing){stop(); S.t[S.tab]=Math.round(now());}
+  S.tab=b.dataset.tab; render();
+});
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{
+  const v={home:[HOME.az,HOME.el],top:[180,90],east:[90,0],south:[180,0]}[b.dataset.view];
+  [S.az,S.el]=v; draw();
+});
+$('reset').onclick=()=>setTime(TABS[S.tab].t0);
+$('back').onclick=()=>setTime(Math.ceil(now()-1e-6)-1);
+$('fwd').onclick=()=>setTime(Math.floor(now()+1e-6)+1);
+$('play').onclick=play;
+$('slider').oninput=e=>setTime(+e.target.value);
+
+let drag=null;
+const cv=$('sky');
+cv.addEventListener('pointerdown',e=>{if(S.tab!=='dome') return; drag=[e.clientX,e.clientY]; cv.setPointerCapture(e.pointerId);});
+cv.addEventListener('pointermove',e=>{
+  if(!drag) return;
+  S.az-=(e.clientX-drag[0])*.4; S.el=Math.max(0,Math.min(90,S.el+(e.clientY-drag[1])*.4));
+  drag=[e.clientX,e.clientY]; draw();
+});
+['pointerup','pointercancel'].forEach(n=>cv.addEventListener(n,()=>drag=null));
+new ResizeObserver(draw).observe(cv);
+document.fonts&&document.fonts.ready.then(draw);
+render();
+</script>
+</body>
+</html>
