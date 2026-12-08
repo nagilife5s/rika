@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>太陽の日周運動</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#FAF8F3;--panel:#fff;--ink:#1A2B4C;--muted:#5B6678;--line:#C9CFDA;--blue:#2E6FB7;--accent:#E55A00;--red:#D0102F}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'BIZ UDPGothic','Hiragino Sans','Yu Gothic',sans-serif;line-height:1.5;padding:10px max(12px,env(safe-area-inset-right)) 24px max(12px,env(safe-area-inset-left));-webkit-user-select:none;user-select:none}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:10px}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+h1{font-size:1.25rem;margin:0}
+h2{font-size:1rem;margin:0}
+button{font:inherit;font-weight:700;min-height:44px;padding:6px 14px;border-radius:10px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer;touch-action:manipulation}
+button[aria-pressed="true"]{background:var(--ink);color:#fff}
+button.main{background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.label{font-weight:700;font-size:.9rem;color:var(--muted);min-width:4.5em}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;display:grid;gap:8px;align-content:start}
+.layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:10px;align-items:start}
+canvas{display:block;width:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+#sky{height:clamp(300px,calc(100vh - 340px),560px)}
+.obs #sky{height:clamp(300px,calc(100vh - 440px),560px)}
+#obsCtl{display:flex;flex-wrap:wrap;gap:8px 24px;padding:8px 10px}
+#obsCtl .label{min-width:0}
+#earth{aspect-ratio:1/.86}
+.side{display:grid;gap:10px}
+.readout{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:baseline;margin:0}
+.readout dt{color:var(--muted);font-size:.9rem}
+.readout dd{margin:0;font-size:1.35rem;font-weight:700}
+.time{font-size:1.8rem;font-weight:700;min-width:4.6em;text-align:center;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:34px;accent-color:var(--accent)}
+.msg{margin:0;min-height:1.5em;font-weight:700;color:var(--accent)}
+.hint{margin:0;font-size:.85rem;color:var(--muted)}
+@media (max-width:760px){.layout{grid-template-columns:1fr}#sky,.obs #sky{height:min(58vh,480px);min-height:300px}#earth{max-width:420px;margin:0 auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>太陽の日周運動</h1>
+    <div class="row" role="group" aria-label="モード">
+      <button id="modeWs" aria-pressed="true">ワークシートの図</button>
+      <button id="modeObs" aria-pressed="false">太陽を観察する</button>
+    </div>
+  </header>
+
+  <div class="panel" id="obsCtl" hidden>
+    <div class="row" role="group" aria-label="場所">
+      <span class="label">場所</span>
+      <button data-place="jp">日本</button>
+      <button data-place="eq">赤道</button>
+      <button data-place="np">北極</button>
+      <button data-place="sh">南半球</button>
+      <span class="hint">予想をプリントに書いてから切りかえよう</span>
+    </div>
+    <div class="row" role="group" aria-label="季節">
+      <span class="label">季節</span>
+      <button data-season="winter">冬（12月）</button>
+      <button data-season="equinox">春分・秋分</button>
+      <span class="hint" id="seasonNote"></span>
+    </div>
+  </div>
+
+  <div class="layout">
+    <section class="panel" aria-label="空の図">
+      <div class="row">
+        <h2 style="margin-right:auto">地上から見た空（指で回せる）</h2>
+        <button data-view="home">最初の向き</button>
+        <button data-view="top">真上</button>
+        <button data-view="south" id="vSouth">南から</button>
+        <button data-view="east" id="vEast">東から</button>
+      </div>
+      <canvas id="sky" role="img" aria-label="透明半球に太陽の通り道をかいた図"></canvas>
+      <div class="row" role="group" aria-label="図に表示するもの">
+        <span class="label">表示する</span>
+        <button data-show="dir" class="wsOnly" aria-pressed="false">方位</button>
+        <button data-show="zen" class="wsOnly" aria-pressed="false">天頂</button>
+        <button data-show="mer" class="wsOnly" aria-pressed="false">子午線</button>
+        <button data-show="alt" id="altBtn" aria-pressed="false">南中高度</button>
+      </div>
+      <div class="row" style="justify-content:center">
+        <button id="reset">6時にもどす</button>
+        <button id="back">◀ 1時間</button>
+        <span class="time" id="time" aria-live="polite">12時</span>
+        <button id="fwd" class="main">1時間 ▶</button>
+        <button id="play">自動で動かす</button>
+      </div>
+      <input id="slider" type="range" min="6" max="30" step="1" value="12" aria-label="時刻">
+      <p class="msg" id="msg" aria-live="polite"></p>
+    </section>
+
+    <div class="side">
+      <section class="panel" id="readPanel">
+        <h2>いまの太陽</h2>
+        <dl class="readout">
+          <dt>方位</dt><dd id="rDir"></dd>
+          <dt>高度</dt><dd id="rAlt"></dd>
+        </dl>
+      </section>
+      <section class="panel">
+        <div class="row">
+          <h2 style="margin-right:auto">宇宙から見た地球</h2>
+          <button id="earthToggle" class="wsOnly">見る</button>
+        </div>
+        <div id="earthBody">
+          <div class="row">
+            <button data-eview="pole">北極側から</button>
+            <button data-eview="side">横から</button>
+          </div>
+          <canvas id="earth" role="img" aria-label="自転する地球と観測者。太陽の光は左から当たる"></canvas>
+          <p class="hint">太陽の光は左から。赤い人が観測者。</p>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const RAD = Math.PI/180;
+const PLACES = {jp:35, eq:0, np:90, sh:-35};
+const DECL = {winter:-23.4, equinox:0};
+const HOME = {ws:{az:83,el:15.3}, obs:{az:68,el:20}};
+const $ = id => document.getElementById(id);
+
+const S = {
+  mode:'ws', place:'jp', season:'winter', t:12,
+  az:HOME.ws.az, el:HOME.ws.el,
+  show:{dir:false,zen:false,mer:false,alt:false},
+  earth:false, eview:'pole', eaz:180, eel:90,
+  playing:false, note:''
+};
+
+/* ---------- 天文 ---------- */
+const lat  = () => PLACES[S.mode==='ws'?'jp':S.place];
+const decl = () => DECL[S.mode==='ws'?'winter':S.season];
+// 地平座標 [東, 北, 上]
+function sunAt(t, phi=lat(), dec=decl()){
+  const H=(t-12)*15*RAD, p=phi*RAD, d=dec*RAD;
+  return [-Math.cos(d)*Math.sin(H),
+          Math.cos(p)*Math.sin(d)-Math.sin(p)*Math.cos(d)*Math.cos(H),
+          Math.sin(p)*Math.sin(d)+Math.cos(p)*Math.cos(d)*Math.cos(H)];
+}
+const altOf = v => Math.asin(Math.max(-1,Math.min(1,v[2])))/RAD;
+const NAMES16 = ['北','北北東','北東','東北東','東','東南東','南東','南南東','南','南南西','南西','西南西','西','西北西','北西','北北西'];
+function dirName(v){
+  if(Math.hypot(v[0],v[1])<0.02) return '真上';
+  const a=(Math.atan2(v[0],v[1])/RAD+360)%360;
+  return NAMES16[Math.round(a/22.5)%16];
+}
+const isNoon = () => Math.abs((((S.t-12)%24)+24)%24)<0.02 || Math.abs((((S.t-12)%24)+24)%24-24)<0.02;
+
+/* ---------- 投影 ---------- */
+function camera(az, el){
+  const a=az*RAD, e=el*RAD;
+  return {r:[-Math.cos(a), Math.sin(a), 0],
+          u:[-Math.sin(e)*Math.sin(a), -Math.sin(e)*Math.cos(a), Math.cos(e)],
+          c:[Math.cos(e)*Math.sin(a), Math.cos(e)*Math.cos(a), Math.sin(e)]};
+}
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
+
+function fit(cv){
+  const dpr=Math.min(window.devicePixelRatio||1,2), w=cv.clientWidth, h=cv.clientHeight;
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}
+  const g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
+  return {g,w,h,dpr};
+}
+
+/* 折れ線。手前と奥、地平線の上と下で描き分ける */
+function path3(g, P, pts, styleFor){
+  let key=null;
+  for(let i=1;i<pts.length;i++){
+    const mid=mul(add(pts[i-1],pts[i]),.5), st=styleFor(mid);
+    const k=st?st.join('|'):'';
+    if(k!==key){
+      if(key) g.stroke();
+      key=k;
+      if(st){g.strokeStyle=st[0];g.lineWidth=st[1];g.setLineDash(st[2]||[]);g.beginPath();g.moveTo(...P(pts[i-1]));}
+    }
+    if(st) g.lineTo(...P(pts[i]));
+  }
+  if(key) g.stroke();
+  g.setLineDash([]);
+}
+const range=(n,f)=>Array.from({length:n+1},(_,i)=>f(i/n));
+function text(g,str,x,y,size=18,color='#111',align='center'){
+  g.font=`700 ${size}px 'BIZ UDPGothic','Hiragino Sans',sans-serif`;
+  g.textAlign=align; g.textBaseline='middle';
+  const w=g.measureText(str).width, cw=g.canvas.clientWidth;
+  if(cw){ const l=align==='center'?x-w/2:align==='right'?x-w:x; x+=Math.max(0,4-l)-Math.max(0,l+w-(cw-4)); }
+  g.lineWidth=4; g.strokeStyle='rgba(255,255,255,.9)'; g.lineJoin='round';
+  g.strokeText(str,x,y); g.fillStyle=color; g.fillText(str,x,y);
+}
+function dotAt(g,[x,y],r,fill){g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=fill;g.fill();}
+
+/* ---------- 天球 ---------- */
+function drawSky(){
+  const {g,w,h}=fit($('sky'));
+  const ws=S.mode==='ws', phi=lat(), pole=phi===90;
+  const cam=camera(S.az,S.el);
+  const R=Math.min(w/2.45, h/(ws?2.42:2.05)), cx=w/2, cy=h*(ws?.5:.58);
+  const P=v=>[cx+dot(v,cam.r)*R, cy-dot(v,cam.u)*R];
+  const front=v=>dot(v,cam.c)>=0;
+  const show={dir:!ws||S.show.dir, zen:!ws||S.show.zen, mer:!ws||S.show.mer, alt:S.show.alt&&!pole};
+  const horizon=range(120,k=>{const a=k*2*Math.PI;return [Math.sin(a),Math.cos(a),0];});
+  const noon=isNoon()&&!pole;
+
+  // 球面
+  const grad=g.createRadialGradient(cx,cy-R*.2,R*.1,cx,cy,R);
+  grad.addColorStop(0,'rgba(255,255,255,.5)'); grad.addColorStop(1,ws?'rgba(190,196,206,.28)':'rgba(120,180,235,.28)');
+  g.beginPath();
+  if(ws) g.arc(cx,cy,R,0,7);
+  else{
+    g.arc(cx,cy,R,Math.PI,2*Math.PI);
+    g.ellipse(cx,cy,R,R*Math.abs(Math.sin(S.el*RAD)),0,0,Math.PI);
+  }
+  g.fillStyle=grad; g.fill();
+  g.strokeStyle=ws?'#222':'#3f9bd8'; g.lineWidth=1.6; g.stroke();
+
+  // 地平面
+  g.beginPath(); horizon.forEach((v,i)=>i?g.lineTo(...P(v)):g.moveTo(...P(v)));
+  g.fillStyle=ws?'rgba(180,185,190,.18)':'rgba(120,180,90,.28)'; g.fill();
+  g.strokeStyle=ws?'#222':'#2f8f45'; g.lineWidth=1.8; g.stroke();
+  g.strokeStyle='#333'; g.lineWidth=1.2;
+  [[[1,0,0],[-1,0,0]],[[0,1,0],[0,-1,0]]].forEach(([a,b])=>{g.beginPath();g.moveTo(...P(a));g.lineTo(...P(b));g.stroke();});
+
+  // 高さの目安の輪
+  if(!ws) [30,60].forEach(al=>{
+    const c=Math.cos(al*RAD), z=Math.sin(al*RAD);
+    path3(g,P,range(90,k=>[c*Math.sin(k*2*Math.PI),c*Math.cos(k*2*Math.PI),z]),m=>[front(m)?'rgba(46,111,183,.30)':'rgba(46,111,183,.14)',1,[3,5]]);
+  });
+
+  // 子午線
+  if(show.mer&&!pole){
+    const mer=range(90,k=>[0,-Math.cos(k*Math.PI),Math.sin(k*Math.PI)]);
+    if(noon){ g.save(); g.shadowColor='#ffb000'; g.shadowBlur=18; path3(g,P,mer,()=>['#ffc21a',8]); g.restore(); }
+    path3(g,P,mer,()=>[noon?'#b86e00':'#c2477a',noon?2.5:2.2]);
+    const q=P([0,(phi<0?-1:1)*Math.cos(50*RAD),Math.sin(50*RAD)]);
+    text(g,'子午線',q[0],q[1]-14,16,'#a12c62');
+  }
+
+  // 天頂への点線
+  const O=P([0,0,0]), Z=P([0,0,1]);
+  g.setLineDash([5,5]); g.strokeStyle='#333'; g.lineWidth=1.3;
+  g.beginPath(); g.moveTo(...O); g.lineTo(...Z); g.stroke(); g.setLineDash([]);
+  dotAt(g,Z,4.5,'#111');
+
+  // 通り道
+  const t0=ws?0:6, t1=ws?24:S.t;
+  if(t1>t0){
+    const n=Math.max(2,Math.round((t1-t0)*8));
+    const track=range(n,k=>sunAt(t0+(t1-t0)*k));
+    path3(g,P,track,m=>m[2]>=-0.003?[ws?'#111':'#d0102f',3.4]:[ws?'#111':'rgba(208,16,47,.5)',ws?2.6:2,[8,7]]);
+  }
+  if(!ws) for(let k=6;k<=Math.min(S.t,29)+1e-6;k++){
+    const v=sunAt(k); dotAt(g,P(v),v[2]>=-0.003?5.5:3.5,v[2]>=-0.003?'#d0102f':'rgba(208,16,47,.4)');
+  }
+
+  const sv=sunAt(S.t), up=sv[2]>=-0.003;
+
+  // 高度の角
+  const angle=(v,color,label)=>{
+    const hl=Math.hypot(v[0],v[1]);
+    const base=hl<1e-6?[0,-1,0]:[v[0]/hl,v[1]/hl,0];
+    const al=Math.asin(Math.max(0,v[2]));
+    g.strokeStyle=color; g.lineWidth=2;
+    g.beginPath(); g.moveTo(...P(base)); g.lineTo(...O); g.lineTo(...P(v)); g.stroke();
+    const arc=r=>range(30,k=>mul(add(mul(base,Math.cos(al*k)),[0,0,Math.sin(al*k)]),r));
+    const pts=arc(.36);
+    g.beginPath(); g.moveTo(...O); pts.forEach(p=>g.lineTo(...P(p))); g.closePath();
+    g.fillStyle=color+'33'; g.fill();
+    path3(g,P,pts,()=>[color,3]);
+    if(label){const m=P(mul(add(mul(base,Math.cos(al/2)),[0,0,Math.sin(al/2)]),.55));text(g,label,m[0],m[1],16,color);}
+  };
+  if(show.alt){
+    const v=sunAt(12);
+    angle(v,'#d35400',(phi<0?'最も高いときの高度 ':'南中高度 ')+Math.round(altOf(v))+'°');
+  }
+  if(!ws&&up&&!pole&&!(show.alt&&noon)) angle(sv,'#2e6fb7','');
+
+  // 観測者
+  const k=R*.0042, [ox,oy]=O;
+  g.strokeStyle='#111'; g.lineWidth=Math.max(2.5,R*.012); g.lineCap='round';
+  g.beginPath();
+  g.moveTo(ox,oy-22*k); g.lineTo(ox,oy-9*k);
+  g.moveTo(ox-7*k,oy); g.lineTo(ox,oy-9*k); g.lineTo(ox+7*k,oy);
+  g.moveTo(ox-8*k,oy-17*k); g.lineTo(ox+8*k,oy-17*k);
+  g.stroke(); dotAt(g,[ox,oy-27*k],5*k,'#111'); g.lineCap='butt';
+
+  // ラベル
+  const outward=(v,d=22)=>{const p=P(v), dx=p[0]-cx, dy=p[1]-cy, L=Math.hypot(dx,dy)||1;return [p[0]+dx/L*d,p[1]+dy/L*d];};
+  const pts=[['A','東',[1,0,0]],['B','南',[0,-1,0]],['C','西',[-1,0,0]],['D','北',[0,1,0]]];
+  const labelOf=([letter,name])=>ws ? letter+(show.dir?' '+name:'') : (pole?'南':name);
+  const centered=v=>Math.hypot(P(v)[0]-cx,P(v)[1]-cy)<R*.06;   // 真横から見て中央に重なる点
+  pts.forEach(p=>{
+    const v=p[2];
+    if(centered(v)){
+      if(!front(v)) return;
+      const back=pts.find(o=>o[2][0]===-v[0]&&o[2][1]===-v[1]);
+      text(g,'手前 '+labelOf(p)+'／奥 '+labelOf(back),cx,cy+24,17);
+      return;
+    }
+    const q=outward(v,ws&&show.dir?28:22);
+    text(g,labelOf(p),q[0],q[1],22);
+  });
+  if(ws){
+    // E は日の出の点
+    const H=Math.acos(-Math.tan(phi*RAD)*Math.tan(decl()*RAD))/RAD;
+    const rise=sunAt(12-H/15);
+    dotAt(g,P(rise),5,'#111');
+    const q=outward(rise,28); text(g,'E',q[0],q[1]+6,22);
+    text(g,show.zen?'F 天頂（観測者の真上）':'F（観測者の真上）',Z[0],Z[1]-22,show.zen?18:19);
+  }else{
+    text(g,'天頂',Z[0],Z[1]-20,18);
+  }
+
+  // 太陽
+  const [sx,sy]=P(sv), sr=Math.max(10,R*.045);
+  g.globalAlpha=up?1:.45;
+  g.strokeStyle=ws?'#666':'#e55a00'; g.lineWidth=2.5;
+  for(let i=0;i<8;i++){const a=i*Math.PI/4;g.beginPath();g.moveTo(sx+Math.cos(a)*sr*1.35,sy+Math.sin(a)*sr*1.35);g.lineTo(sx+Math.cos(a)*sr*1.85,sy+Math.sin(a)*sr*1.85);g.stroke();}
+  dotAt(g,[sx,sy],sr,ws?'#6b6b6b':'#ff7a00');
+  g.globalAlpha=1;
+}
+
+/* ---------- 地球 ---------- */
+let shadeCache={key:'',cv:document.createElement('canvas')};
+function drawEarth(){
+  if($('earthBody').hidden) return;
+  const {g,w,h,dpr}=fit($('earth'));
+  const cam=camera(S.eaz,S.eel);
+  const phi=lat()*RAD, d=decl()*RAD;
+  const sun=[-Math.cos(d),0,Math.sin(d)];        // 太陽は左
+  const R=Math.min(w,h)*.33, cx=w/2+8, cy=h/2;
+  const P=v=>[cx+dot(v,cam.r)*R, cy-dot(v,cam.u)*R];
+  const front=v=>dot(v,cam.c)>=0;
+
+  // 太陽の光
+  const sdx=dot(sun,cam.r), sdy=-dot(sun,cam.u), L=Math.hypot(sdx,sdy);
+  if(L>.05){
+    const ux=-sdx/L, uy=-sdy/L;                    // 光の進む向き
+    g.strokeStyle='#f0a000'; g.fillStyle='#f0a000'; g.lineWidth=2.5;
+    [-.6,0,.6].forEach(o=>{
+      const ex=cx-ux*R*1.12-uy*R*o, ey=cy-uy*R*1.12+ux*R*o;
+      g.beginPath(); g.moveTo(ex-ux*R*.4,ey-uy*R*.4); g.lineTo(ex,ey); g.stroke();
+      g.beginPath(); g.moveTo(ex+ux*3,ey+uy*3); g.lineTo(ex-ux*8-uy*6,ey-uy*8+ux*6); g.lineTo(ex-ux*8+uy*6,ey-uy*8-ux*6); g.fill();
+    });
+  }
+
+  // 昼と夜
+  const N=Math.round(R*2*dpr), key=[N,S.eaz.toFixed(1),S.eel.toFixed(1),decl()].join(',');
+  if(shadeCache.key!==key&&N>0){
+    const o=shadeCache.cv; o.width=o.height=N;
+    const og=o.getContext('2d'), img=og.createImageData(N,N);
+    for(let y=0;y<N;y++) for(let x=0;x<N;x++){
+      const nx=(x+.5)/N*2-1, ny=1-(y+.5)/N*2, q=1-nx*nx-ny*ny;
+      if(q<0) continue;
+      const nz=Math.sqrt(q);
+      const n=add(add(mul(cam.r,nx),mul(cam.u,ny)),mul(cam.c,nz));
+      const m=Math.max(0,Math.min(1,dot(n,sun)*8+.5)), i=(y*N+x)*4;
+      img.data[i]=34+m*(150-34); img.data[i+1]=52+m*(205-52); img.data[i+2]=92+m*(245-92); img.data[i+3]=255;
+    }
+    og.putImageData(img,0,0); shadeCache.key=key;
+  }
+
+  // 地軸（奥側は球の前に描く）
+  const north=[0,0,1.38], south=[0,0,-1.38];
+  const axis=(a,b)=>{g.strokeStyle='#6b4a32';g.lineWidth=4;g.beginPath();g.moveTo(...P(a));g.lineTo(...P(b));g.stroke();};
+  if(!front(north)) axis([0,0,1],north);
+  if(!front(south)) axis([0,0,-1],south);
+  g.drawImage(shadeCache.cv,cx-R,cy-R,R*2,R*2);
+
+  // 経線・緯線（地球といっしょに回る）
+  const lon=Math.PI+(S.t-12)*15*RAD;
+  const onFront=(c,wd)=>m=>front(m)?[c,wd]:null;
+  for(let i=0;i<12;i++){
+    const a=lon+i*Math.PI/6;
+    path3(g,P,range(60,k=>{const p=(k-.5)*Math.PI;return [Math.cos(p)*Math.cos(a),Math.cos(p)*Math.sin(a),Math.sin(p)];}),onFront('rgba(255,255,255,.4)',1));
+  }
+  [-60,-30,0,30,60].forEach(la=>{
+    const p=la*RAD;
+    path3(g,P,range(90,k=>[Math.cos(p)*Math.cos(k*2*Math.PI),Math.cos(p)*Math.sin(k*2*Math.PI),Math.sin(p)]),onFront(la===0?'rgba(255,255,255,.8)':'rgba(255,255,255,.4)',la===0?1.8:1));
+  });
+  // 観測者が通る道
+  path3(g,P,range(120,k=>[Math.cos(phi)*Math.cos(k*2*Math.PI),Math.cos(phi)*Math.sin(k*2*Math.PI),Math.sin(phi)]),onFront('#ffd24a',2));
+
+  if(front(north)) axis([0,0,1],north);
+  if(front(south)) axis([0,0,-1],south);
+
+  // 自転の矢印（北極側から見て反時計回り）
+  const ring=z=>range(50,k=>{const a=(-60+k*270)*RAD;return [.27*Math.cos(a),.27*Math.sin(a),z];});
+  const arr=ring(S.eel>70?1.02:1.2);
+  path3(g,P,arr,()=>['#c0102f',3]);
+  const tip=P(arr[arr.length-1]), pre=P(arr[arr.length-4]);
+  const ang=Math.atan2(tip[1]-pre[1],tip[0]-pre[0]);
+  g.fillStyle='#c0102f'; g.beginPath();
+  g.moveTo(tip[0]+Math.cos(ang)*8,tip[1]+Math.sin(ang)*8);
+  g.lineTo(tip[0]+Math.cos(ang+2.4)*9,tip[1]+Math.sin(ang+2.4)*9);
+  g.lineTo(tip[0]+Math.cos(ang-2.4)*9,tip[1]+Math.sin(ang-2.4)*9); g.fill();
+
+  // 観測者と地平面
+  const n=[Math.cos(phi)*Math.cos(lon),Math.cos(phi)*Math.sin(lon),Math.sin(phi)];
+  const e=[-Math.sin(lon),Math.cos(lon),0];
+  const nn=[-Math.sin(phi)*Math.cos(lon),-Math.sin(phi)*Math.sin(lon),Math.cos(phi)];
+  const disc=range(48,k=>add(n,add(mul(e,.26*Math.cos(k*2*Math.PI)),mul(nn,.26*Math.sin(k*2*Math.PI)))));
+  const hidden=dot(n,cam.c)<-0.15;
+  g.globalAlpha=hidden?.35:1;
+  g.beginPath(); disc.forEach((v,i)=>i?g.lineTo(...P(v)):g.moveTo(...P(v)));
+  g.fillStyle='rgba(130,200,100,.75)'; g.fill(); g.strokeStyle='#1e6b30'; g.lineWidth=1.5; g.stroke();
+  const foot=P(n), head=P(mul(n,1.24));
+  g.strokeStyle='#d0102f'; g.lineWidth=4; g.beginPath(); g.moveTo(...foot); g.lineTo(...head); g.stroke();
+  dotAt(g,head,6.5,'#d0102f'); g.strokeStyle='#fff'; g.lineWidth=1.5; g.stroke();
+  g.globalAlpha=1;
+
+  if(S.eview==='pole'&&S.eel>80) text(g,'北極',cx,cy+R*.45,14);
+  else { const q=P(north); text(g,'北極',q[0]+24,q[1],14); }
+}
+
+/* ---------- 表示の更新 ---------- */
+const timeLabel = t => { const h=Math.floor(t+1e-6); return (h>=24?'翌'+(h-24):h)+'時'; };
+
+function message(){
+  const phi=lat(), v=sunAt(S.t), ws=S.mode==='ws';
+  if(phi===90){
+    if(decl()<0) return '冬の北極では、太陽が一日中出ない。';
+    return '北極ではどの方向も南。南中は1つに決めない。';
+  }
+  if(ws){
+    if(isNoon()&&S.show.mer) return '南中！ 太陽が子午線を通る。';
+    return v[2]<-0.003?'太陽は地平線の下。':'';
+  }
+  if(isNoon()){
+    if(phi<0) return '北の空で最も高くなる！';
+    if(v[2]>.999) return '天頂を通る！ 最も高い。';
+    return '南中！ 太陽が子午線を通る。';
+  }
+  if(v[2]<-0.003) return '太陽は地平線の下（見えない）。';
+  return S.note;
+}
+
+function render(){
+  const ws=S.mode==='ws', pole=lat()===90, v=sunAt(S.t), up=v[2]>=-0.003;
+  $('modeWs').setAttribute('aria-pressed',ws); $('modeObs').setAttribute('aria-pressed',!ws);
+  $('obsCtl').hidden=ws;
+  document.body.classList.toggle('obs',!ws);
+  $('readPanel').hidden=ws;
+  document.querySelectorAll('.wsOnly').forEach(b=>b.hidden=!ws);
+  $('earthBody').hidden=ws&&!S.earth;
+  $('earthToggle').textContent=S.earth?'かくす':'見る';
+  document.querySelectorAll('[data-place]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.place===S.place));
+  document.querySelectorAll('[data-season]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.season===S.season));
+  document.querySelectorAll('[data-show]').forEach(b=>b.setAttribute('aria-pressed',S.show[b.dataset.show]));
+  document.querySelectorAll('[data-eview]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.eview===S.eview));
+  $('altBtn').disabled=pole;
+  $('altBtn').textContent=!ws&&S.place==='sh'?'最も高いときの高度':'南中高度';
+  // 方位を出すまでは、向きのボタンにも方位を書かない
+  const hide=ws&&!S.show.dir;
+  $('vSouth').textContent=hide?'B側から':pole&&!ws?'横から①':'南から';
+  $('vEast').textContent=hide?'A側から':pole&&!ws?'横から②':'東から';
+  $('seasonNote').textContent=S.place==='sh'&&S.season==='winter'?'南半球は12月が夏':'';
+  $('time').textContent=timeLabel(S.t);
+  $('slider').value=Math.floor(S.t+1e-6);
+  $('play').textContent=S.playing?'止める':'自動で動かす';
+  $('back').disabled=S.t<=6; $('fwd').disabled=S.t>=30;
+  $('rDir').textContent=!up?'—':pole?'南':dirName(v);
+  $('rAlt').textContent=!up?'地平線の下':Math.round(Math.abs(altOf(v)))+'°';
+  $('msg').textContent=message();
+  drawSky(); drawEarth();
+}
+
+/* ---------- 操作 ---------- */
+let timer=null, anim=null;
+function stop(){S.playing=false; if(timer){cancelAnimationFrame(timer);timer=null;}}
+function setTime(t){stop(); S.t=Math.max(6,Math.min(30,t)); render();}
+function play(){
+  if(S.playing){stop(); S.t=Math.round(S.t); render(); return;}
+  if(S.t>=30) S.t=6;
+  S.playing=true; let last=null;
+  const step=now=>{
+    if(!S.playing) return;
+    if(last!==null) S.t=Math.min(30,S.t+Math.min(now-last,100)/700);
+    last=now;
+    if(S.t>=30){stop();S.t=30;}
+    render();
+    if(S.playing) timer=requestAnimationFrame(step);
+  };
+  render(); timer=requestAnimationFrame(step);
+}
+function turnTo(az,el){
+  cancelAnimationFrame(anim);
+  const a0=S.az, e0=S.el, da=((az-a0)%360+540)%360-180, t0=performance.now();
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const step=now=>{
+    const k=reduce?1:Math.min(1,(now-t0)/450), s=k*k*(3-2*k);
+    S.az=a0+da*s; S.el=e0+(el-e0)*s; drawSky();
+    if(k<1) anim=requestAnimationFrame(step);
+  };
+  anim=requestAnimationFrame(step);
+}
+function earthView(name){S.eview=name; S.eaz=name==='pole'?180:200; S.eel=name==='pole'?90:18;}
+
+function setMode(mode){
+  stop(); S.mode=mode; S.note='';
+  S.az=HOME[mode].az; S.el=HOME[mode].el;
+  S.t=mode==='ws'?12:6;
+  S.show={dir:false,zen:false,mer:false,alt:false};
+  render();
+}
+$('modeWs').onclick=()=>setMode('ws');
+$('modeObs').onclick=()=>{S.place='jp';S.season='winter';setMode('obs');};
+document.querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>{
+  S.place=b.dataset.place; S.note='';
+  if(S.place!=='jp'&&S.season!=='equinox'){S.season='equinox';S.note='ほかの場所とくらべるため、春分・秋分にしました。';}
+  stop(); S.t=6; render();
+});
+document.querySelectorAll('[data-season]').forEach(b=>b.onclick=()=>{S.season=b.dataset.season;S.note='';stop();S.t=6;render();});
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{
+  const v=b.dataset.view;
+  if(v==='home') turnTo(HOME[S.mode].az,HOME[S.mode].el);
+  else if(v==='top') turnTo(180,90);
+  else if(v==='south') turnTo(180,0);
+  else turnTo(90,0);
+});
+document.querySelectorAll('[data-show]').forEach(b=>b.onclick=()=>{S.show[b.dataset.show]=!S.show[b.dataset.show];render();});
+document.querySelectorAll('[data-eview]').forEach(b=>b.onclick=()=>{earthView(b.dataset.eview);render();});
+$('earthToggle').onclick=()=>{S.earth=!S.earth;render();};
+$('reset').onclick=()=>setTime(6);
+$('back').onclick=()=>setTime(Math.ceil(S.t-1e-6)-1);
+$('fwd').onclick=()=>setTime(Math.floor(S.t+1e-6)+1);
+$('play').onclick=play;
+$('slider').oninput=e=>setTime(+e.target.value);
+
+function draggable(cv,get,set,draw,minEl){
+  let p=null;
+  cv.addEventListener('pointerdown',e=>{p=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId);cancelAnimationFrame(anim);});
+  cv.addEventListener('pointermove',e=>{
+    if(!p) return;
+    const [az,el]=get();
+    set(az-(e.clientX-p[0])*.4, Math.max(minEl,Math.min(90,el+(e.clientY-p[1])*.4)));
+    p=[e.clientX,e.clientY]; draw();
+  });
+  ['pointerup','pointercancel'].forEach(n=>cv.addEventListener(n,()=>p=null));
+}
+draggable($('sky'),()=>[S.az,S.el],(a,e)=>{S.az=a;S.el=e;},drawSky,0);
+draggable($('earth'),()=>[S.eaz,S.eel],(a,e)=>{S.eaz=a;S.eel=e;S.eview='';},()=>{drawEarth();document.querySelectorAll('[data-eview]').forEach(b=>b.setAttribute('aria-pressed',false));},-90);
+
+new ResizeObserver(render).observe($('sky'));
+document.fonts&&document.fonts.ready.then(render);
+render();
+</script>
+</body>
+</html>
