@@ -77,6 +77,14 @@ input[type=range]{width:100%;height:36px;accent-color:var(--accent)}
 .note .n{flex:none;width:1.7em;height:1.7em;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700;font-size:.95rem;margin-top:.1em}
 .note b{color:#B8420A}
 .note .empty{color:var(--muted)}
+.note .cheer{flex:none;height:72px;width:auto;margin:-4px 0 -4px auto;align-self:center}
+/* 小さく出るキャラクター（段階の案内・気づいたとき） */
+.guide{display:flex;align-items:center;gap:8px;margin-left:auto;font-weight:700;font-size:1rem}
+.guide img{display:block;height:76px;width:auto;margin:-6px 0}
+.guide span{background:var(--soft);border:2px solid var(--ink);border-radius:999px;padding:4px 14px}
+.pop{animation:pop .5s ease-out}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.pop{animation:none}}
 </style>
 </head>
 <body>
@@ -86,6 +94,7 @@ input[type=range]{width:100%;height:36px;accent-color:var(--accent)}
       <h1>海陸風（かいりくふう）</h1>
       <p class="sub">夏の晴れた日の目安の数値で動かします。</p>
     </div>
+    <div class="guide" id="guide"><img id="gImg" src="chara/hi.webp" alt=""><span id="gTxt"></span></div>
     <button id="reset">はじめにもどす</button>
   </header>
 
@@ -193,7 +202,8 @@ const S = {stage:1, sub:0, t:7, prog:10, pred:{}, run:null, playing:false, sawCa
 const START = {1:7, 2:14, 3:13};         // 各段階のはじまりの時刻
 const RUN = {1:[7,14,9], 2:[14,28,12]};  // [はじめ, おわり, 秒]
 const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-const CHARA = ['kangaeru','yubisashi','jikken','setsumei','uun','unazuku','yatta'];
+// 吹き出しで話すのは柳楽キャラ。リカリアのキャラ（火・水・風・土の精霊と魔法使い2人）は、わき役で小さく出る
+const CHARA = ['kangaeru','yubisashi','jikken','setsumei','uun','unazuku','hi','mizu','kaze','tsuchi','mahou-megane','mahou-boushi'];
 CHARA.forEach(n=>{const im=new Image(); im.src=`chara/${n}.webp`;});
 
 /* ---------- 描画の道具（画面のピクセルのまま描く） ---------- */
@@ -424,25 +434,14 @@ function drawScene(g,w,h){
   const riseX=dir>0?LP.xr:LP.xl, sinkX=dir>0?LP.xl:LP.xr;
   const ph=reduceMotion?0:S.flow;
 
-  if(S.sub<3){
-    // まず、のぼる空気・おりる空気だけ
-    const y0=LP.bot-h*0.01, y1=LP.top+h*0.02;
-    [[riseX,-1],[sinkX,1]].forEach(([x,dy])=>{
-      g.strokeStyle=col(0.4+0.5*Math.max(0.35,s)); g.lineWidth=3+5*s; g.lineCap='round';
-      g.beginPath(); g.moveTo(x,y0); g.lineTo(x,y1); g.stroke();
-      for(let a=0;a<3;a++){
-        const k=((a+0.5)/3+ph*2)%1, yy=dy<0?lerp(y0,y1,k):lerp(y1,y0,k);
-        arrowHead(g,x,yy,dy*Math.PI/2,13+9*s,col(1));
-      }
-    });
-  } else {
-    // 閉じた輪：地表は太く濃く、上空は細く薄く
+  // 地表の風と、上空のもどりの流れ（閉じた輪）。地表は太く濃く、上空と左右は細く薄く
+  if(S.sub>=3){
     const pts=LP.pts, cum=[0];
     for(let k=1;k<pts.length;k++) cum.push(cum[k-1]+Math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]));
     const L=cum[cum.length-1], lvl=y=>clamp((y-LP.top)/(LP.bot-LP.top),0,1);
     g.lineCap='round';
     for(let k=1;k<pts.length;k++){
-      const l=lvl((pts[k][1]+pts[k-1][1])/2), e=l*l*(3-2*l);
+      const e=Math.pow(lvl((pts[k][1]+pts[k-1][1])/2),5);
       g.strokeStyle=col(lerp(0.3,0.4+0.6*Math.max(0.35,s),e));
       g.lineWidth=Math.max(2,lerp(2.5,4+10*s,e)*(0.7+0.3*s));
       g.beginPath(); g.moveTo(...pts[k-1]); g.lineTo(...pts[k]); g.stroke();
@@ -450,19 +449,48 @@ function drawScene(g,w,h){
     const NA=8;
     for(let a=0;a<NA;a++){
       const p=pointAt(pts,cum,L,(a+0.5)/NA+ph), l=lvl(p.y);
+      if(l>0.1&&l<0.9) continue;          // 左右は、下の「上昇気流・下降気流」の矢印にまかせる
       arrowHead(g,p.x,p.y,p.ang,lerp(8,12+9*s,l)*(0.8+0.2*s),col(lerp(0.4,0.55+0.45*Math.max(0.35,s),l)));
     }
   }
+  // 上昇気流・下降気流：形・線・粒で見分ける（色だけにたよらない）
+  //   上昇＝点線のふちの矢印。大きな白い粒が、まばらに、ゆらゆらのぼる（軽い）
+  //   下降＝太い実線のふちの矢印。小さなこい粒が、ぎっしり、まっすぐおりる（重い）
+  const WARM='#B8321E', COOL='#1F4E8C';
+  const yTop=LP.top+h*0.012, yBot=LP.bot-h*0.012;
+  const column=(x,up)=>{
+    const sw=clamp(w*0.024,13,18), hw=sw*1.9, hh=sw*1.7;
+    const tip=up?yTop:yBot, tail=up?yBot:yTop, neck=tip+(up?hh:-hh);
+    g.beginPath(); g.moveTo(x,tip); g.lineTo(x+hw,neck); g.lineTo(x+sw,neck); g.lineTo(x+sw,tail); g.lineTo(x-sw,tail); g.lineTo(x-sw,neck); g.lineTo(x-hw,neck); g.closePath();
+    g.fillStyle=up?'rgba(255,244,236,0.8)':'rgba(214,230,247,0.88)'; g.fill();
+    g.strokeStyle=up?WARM:COOL; g.lineWidth=up?2.5:4; g.lineJoin='round'; g.setLineDash(up?[7,5]:[]); g.stroke(); g.setLineDash([]);
+    g.save(); g.clip();
+    if(up){
+      for(let i=0;i<4;i++){
+        const k=(i/4+ph*3)%1, yy=lerp(yBot,yTop,k), xx=x+Math.sin(k*TAU*1.5+i*2.1)*sw*0.45;
+        g.beginPath(); g.arc(xx,yy,sw*0.42,0,TAU); g.fillStyle='#fff'; g.fill(); g.strokeStyle=WARM; g.lineWidth=2.5; g.stroke();
+      }
+    } else {
+      for(let i=0;i<10;i++){
+        const k=(i/10+ph*3)%1, yy=lerp(yTop,yBot,k), xx=x+((i*2)%3-1)*sw*0.5;
+        g.beginPath(); g.arc(xx,yy,sw*0.25,0,TAU); g.fillStyle=COOL; g.fill();
+      }
+    }
+    g.restore();
+  };
+  g.save(); g.globalAlpha=clamp(s*2.2,0.18,1);   // 凪に近づくと、うすくなる
+  column(riseX,true); column(sinkX,false);
+  g.restore();
   // ラベル
   const midY=(LP.top+LP.bot)/2, fl=Math.max(16,f*0.9);
   if(!calm){
-    pill(g,'上昇気流',riseX,midY,fl,{bw:2});
-    pill(g,'下降気流',sinkX,midY,fl,{bw:2});
-    if(w>=520){
-      const inner=(x,str)=>{g.font=FONT(16); const tw2=g.measureText(str).width; g.fillStyle='rgba(255,255,255,0.82)'; g.beginPath(); g.roundRect(x-tw2/2-8,midY-h*0.08-13,tw2+16,26,8); g.fill(); text(g,str,x,midY-h*0.08,16);};
-      const dxIn=w*0.135;
-      inner(riseX+(riseX>xc?-dxIn:dxIn),'あたたかい→軽い');
-      inner(sinkX+(sinkX>xc?-dxIn:dxIn),'冷たい→重い');
+    const wide=w>=520, dxIn=wide?w*0.137:0, inX=x=>x+(x>xc?-dxIn:dxIn);
+    pill(g,'↑ 上昇気流',inX(riseX),midY+2,fl,{bw:2.5,border:WARM,color:WARM,dash:[7,5]});
+    pill(g,'↓ 下降気流',inX(sinkX),midY+2,fl,{bw:3.5,border:COOL,color:COOL});
+    if(wide){
+      const inner=(x,str)=>{g.font=FONT(16); const tw2=g.measureText(str).width, yy=midY-h*0.078-2; g.fillStyle='rgba(255,255,255,0.82)'; g.beginPath(); g.roundRect(x-tw2/2-8,yy-13,tw2+16,26,8); g.fill(); text(g,str,x,yy,16);};
+      inner(inX(riseX),'あたたかい→軽い');
+      inner(inX(sinkX),'冷たい→重い');
     }
   }
   if(S.sub>=3){
@@ -552,6 +580,9 @@ function notes(){
 
 /* ---------- 表示の更新 ---------- */
 let talkSig='', noteSig='';
+const GUIDE={1:['hi','まずは、温まり方をくらべよう。'],2:['mizu','つぎは、冷め方をくらべよう。'],3:['kaze','いよいよ風。①と②がヒントだよ。']};
+const CHEER=['mahou-megane','tsuchi','mizu','tsuchi','mahou-boushi'];   // 「わかったこと」が増えたとき、新しい行の横に小さく出る
+const pop = el => { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); };
 function render(){
   const tk=talk();
   const predKeys={1:['p1'],2:['p2'],3:['p3a','p3b','p3c']}[S.stage];
@@ -575,10 +606,12 @@ function render(){
     $('pred').hidden=!last||!!tk.choose||(S.stage===3&&S.sub>=6);
     if(last) $('pred').textContent=`きみの予想：${PRED_LABEL[S.pred[last]]}`;
   }
+  const gd=GUIDE[S.stage];
+  if($('gTxt').textContent!==gd[1]){ $('gImg').src=`chara/${gd[0]}.webp`; $('gTxt').textContent=gd[1]; pop($('guide')); }
   const N=notes(), ns=N.join('|');
   if(ns!==noteSig){
     noteSig=ns;
-    $('note').innerHTML=N.length?N.map((s,i)=>`<li><span class="n">${i+1}</span><span>${s}</span></li>`).join(''):'<li class="empty">たしかめたことが、ここにたまっていきます。</li>';
+    $('note').innerHTML=N.length?N.map((s,i)=>`<li><span class="n">${i+1}</span><span>${s}</span>${i===N.length-1?`<img class="cheer pop" src="chara/${CHEER[i]}.webp" alt="">`:''}</li>`).join(''):'<li class="empty">たしかめたことが、ここにたまっていきます。</li>';
   }
   document.querySelectorAll('#steps button').forEach(b=>{
     const n=+b.dataset.stage;
