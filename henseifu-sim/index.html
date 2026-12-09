@@ -43,6 +43,8 @@ td{font-weight:700;font-variant-numeric:tabular-nums}
 .msg{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1em;color:#fff;text-align:center;padding:1em}
 button.lock::before{content:'🔒 '}
 rt{font-size:.55em;font-weight:400}
+.sw{position:absolute;left:.6em;top:.5em;display:flex;gap:.3em}
+.sw button{font-size:.85em;min-height:2.4em;padding:.3em .7em}
 .key{display:inline-block;width:.8em;height:.8em;border-radius:50%;margin-right:.35em;vertical-align:-.05em}
 </style>
 </head>
@@ -59,7 +61,7 @@ rt{font-size:.55em;font-weight:400}
     <canvas id="side" class="hide"></canvas>
     <div class="labels" id="labels"></div>
     <div class="compass" id="compass">北が上<br>西 ← → 東</div>
-    <div class="msg hide" id="glMsg"><p>この端末では立体の地球を表示できません。</p><p class="small" style="color:#cfd8e8">③「横から見る」は使えます。</p><button onclick="location.reload()">読みこみ直す</button></div>
+    <div class="sw" id="viewSw"><button data-mode="globe" class="on">🌏 地球儀</button><button data-mode="map">🗺 世界地図</button></div>
     <div class="hint" id="hint">指やマウスでなぞると地球が回る／2本指・ホイールで拡大</div>
   </div>
   <aside>
@@ -74,6 +76,7 @@ rt{font-size:.55em;font-weight:400}
           <tr><th>帰り</th><td id="r-wind-back">－</td><td class="calm hide" id="r-calm-back">－</td></tr>
         </tbody>
       </table>
+      <p class="small mapOnly hide">🗺 世界地図（メルカトル図法）は、北や南へ行くほど横に引きのばされる地図。飛行機の道は地図では北へまがって見えるが、地球の上ではいちばん近い道。</p>
       <p class="small">大きな時計は、飛んでいる途中の時間。着いたら、かかった時間が表に入ります。</p>
       <p>同じ道を飛ぶのに、時間がちがうのはなぜだろう？</p>
       <div class="box">
@@ -99,8 +102,10 @@ rt{font-size:.55em;font-weight:400}
         <button data-wind="trade"><span class="key" style="background:#35d6c0"></span><ruby>貿易風<rt>ぼうえきふう</rt></ruby>（低緯度・東→西）</button>
         <button data-wind="polar"><span class="key" style="background:#c9a6ff"></span><ruby>極<rt>きょく</rt></ruby>の東風（高緯度・東→西）</button>
       </div>
-      <div class="row"><button id="allWind">全部出す</button><button id="noWind">全部消す</button><button id="spin" class="on">地球をゆっくり回す</button></div>
-      <div class="row"><button data-view="japan">日本</button><button data-view="north">北極の上</button><button data-view="equator">赤道の正面</button></div>
+      <div class="row"><button id="allWind">全部出す</button><button id="noWind">全部消す</button></div>
+      <div class="globeOnly"><div class="row"><button id="spin" class="on">地球をゆっくり回す</button></div>
+      <div class="row"><button data-view="japan">日本</button><button data-view="north">北極の上</button><button data-view="equator">赤道の正面</button></div></div>
+      <p class="small mapOnly hide">🗺 世界地図（メルカトル図法）は、北や南へ行くほど横に引きのばされる地図。北極・南極のまわりは、実際よりずっと大きく見える。</p>
       <p class="small">偏西風は地表の近くから上空まで吹き、上空ほど強くなり、高さ10km前後でいちばん強い（ジェット気流）。貿易風と極の東風は地表の近くの風。<br>風の道すじと速さは、大まかな向きを表した模型です。実際は季節や日で変わります。</p>
     </section>
 
@@ -189,7 +194,7 @@ function drawTags(){
   const w=stage.clientWidth,h=stage.clientHeight,eye=camera.position;
   for(const t of tags){
     const p=typeof t.pos==='function'?t.pos():t.pos;
-    const vis=screen!=='height'&&t.when()&&p.dot(eye)>p.lengthSq()*.98;
+    const vis=screen!=='height'&&!mapMode&&t.when()&&p.dot(eye)>p.lengthSq()*.98;
     t.el.classList.toggle('hide',!vis);
     if(vis){const s=p.clone().project(camera);t.el.style.left=(s.x+1)/2*w+'px';t.el.style.top=(1-s.y)/2*h+'px';}
   }
@@ -240,13 +245,15 @@ function makeWind({color,count,lat0,lat1,r,speed,drift,wave,hemis=[1,-1],len=9,l
   return group;
 }
 /* speed: 経度/秒（東向きが＋）、drift: 緯度帯の中を高緯度へ向かう割合/秒 */
-const winds={
-  west :makeWind({color:0xffb020,count:130,lat0:33,lat1:57,r:1.013,speed:17,drift:0,wave:4}),
-  trade:makeWind({color:0x35d6c0,count:130,lat0:4,lat1:28,r:1.008,speed:-10,drift:-.2,wave:0}),
-  polar:makeWind({color:0xc9a6ff,count:70,lat0:64,lat1:84,r:1.008,speed:-12,drift:-.16,wave:0})
+const WP={
+  west :{color:0xffb020,count:130,lat0:33,lat1:57,r:1.013,speed:17,drift:0,wave:4},
+  trade:{color:0x35d6c0,count:130,lat0:4,lat1:28,r:1.008,speed:-10,drift:-.2,wave:0},
+  polar:{color:0xc9a6ff,count:70,lat0:64,lat1:84,r:1.008,speed:-12,drift:-.16,wave:0}
 };
 /* ①用: 日本からアメリカへの空の偏西風 */
-const flightWind=makeWind({color:0xffb020,count:90,lat0:30,lat1:58,r:1.012,speed:14,drift:0,wave:2.5,hemis:[1],lonMin:138,lonSpan:105});
+const FWP={color:0xffb020,count:90,lat0:30,lat1:58,r:1.012,speed:14,drift:0,wave:2.5,hemis:[1],lonMin:138,lonSpan:105};
+const winds={west:makeWind(WP.west),trade:makeWind(WP.trade),polar:makeWind(WP.polar)};
+const flightWind=makeWind(FWP);
 const nearLon=()=>view.lon;
 const on={west:true,trade:false,polar:false};
 addTag('偏西風',()=>V(45,nearLon()+24,1.02),()=>screen==='space'&&on.west);
@@ -330,7 +337,7 @@ function reveal(v){
   document.querySelectorAll('.calm').forEach(e=>e.classList.toggle('hide',!v));
   $('thWind').textContent=v?'風あり':'かかった時間';
   $('lockNote').classList.toggle('hide',v);
-  document.querySelectorAll('header .lock,header [data-screen=space],header [data-screen=height]').forEach(b=>{b.disabled=!v&&!!renderer;b.classList.toggle('lock',!v&&!!renderer);});
+  document.querySelectorAll('header .lock,header [data-screen=space],header [data-screen=height]').forEach(b=>{b.disabled=!v;b.classList.toggle('lock',!v);});
   setShow(v);
 }
 $('go').onclick=()=>fly('go');
@@ -343,7 +350,7 @@ $('windOff').onclick=()=>setWindy(false);
 $('reset').onclick=()=>{
   setWindy(true);stopFlight();reveal(false);
   document.querySelectorAll('td[id^="r-"]').forEach(e=>e.textContent='－');
-  Object.assign(view,home.flight);
+  Object.assign(view,home.flight);mapHome('flight');
 };
 const r10=n=>Math.round(n/10)*10;
 $('modelNote').textContent=`この模型の決め方：距離は約${(Math.round(DIST/100)*100).toLocaleString()}km。飛行機はまわりの空気に対して時速約${r10(AIR)}kmで飛び、向かい風・追い風は、道すじ全体でならして時速約${r10(WIND)}kmにそろえて計算しています。ジェット気流の中心は、冬には時速200kmをこえる日もあります。本物の飛行機は、風に合わせて道すじを変えます。`;
@@ -389,16 +396,19 @@ steps.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s.n
 $('hPrev').onclick=()=>setStep(step-1);$('hNext').onclick=()=>setStep(step+1);
 setStep(0);
 
+function fitSide(){
+  const W=stage.clientWidth,H=stage.clientHeight,dpr=Math.min(devicePixelRatio,2);
+  if(side.width!==Math.round(W*dpr)||side.height!==Math.round(H*dpr)){side.width=Math.round(W*dpr);side.height=Math.round(H*dpr);}
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  return [W,H,parseFloat(getComputedStyle(document.body).fontSize)];
+}
 function drawSide(dt,time){
   const s=steps[step],k=1-Math.exp(-dt*2.6);
   const tTop=Math.log(s.globe?490:s.top);
   cam.logTop+=(tTop-cam.logTop)*k;
   cam.mix+=((s.globe?1:0)-cam.mix)*k*1.4;
   if(s.globe)cam.ex+=(s.ex-cam.ex)*k;else if(cam.mix<.02)cam.ex=30;
-  const W=stage.clientWidth,H=stage.clientHeight,dpr=Math.min(devicePixelRatio,2);
-  if(side.width!==Math.round(W*dpr)||side.height!==Math.round(H*dpr)){side.width=Math.round(W*dpr);side.height=Math.round(H*dpr);}
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-  const fs=parseFloat(getComputedStyle(document.body).fontSize);
+  const [W,H,fs]=fitSide();
   if(cam.mix<.5)drawGround(W,H,fs,time);else drawGlobe(W,H,fs);
   const fade=1-Math.min(1,Math.abs(cam.mix-.5)*5);   // 図の切りかえ
   if(fade>0){ctx.fillStyle=`rgba(7,17,31,${fade})`;ctx.fillRect(0,0,W,H);}
@@ -516,6 +526,160 @@ function drawGlobe(W,H,fs){
   text(!(steps[step].ex===1&&ex<1.05)?`高さを${Math.max(1,Math.round(ex))}倍に引きのばした図`:'実際の比率',cx,Math.min(H-fs,cy+R*1.45),fs*1.3,!(steps[step].ex===1&&ex<1.05)?'#ff9d6b':'#8ff0c0');
 }
 
+/* ---------- 世界地図（メルカトル図法） ---------- */
+let mapMode=false,mapS=1,merc=null;
+const my=lat=>Math.log(Math.tan(Math.PI/4+lat*rad/2));   // メルカトルのたて位置
+const YMAX=my(80);                                        // 北緯80°〜南緯80°まで
+const css=n=>'#'+n.toString(16).padStart(6,'0');
+/* 正距円筒の地図を、太平洋が真ん中（経度0〜360）のメルカトルにかきかえる */
+function makeMerc(){
+  const src=drawMap(2048),sw=src.width,sh=src.height,sd=src.getContext('2d').getImageData(0,0,sw,sh).data;
+  const MW=2048,MH=Math.round(MW*YMAX/Math.PI);
+  const c=document.createElement('canvas');c.width=MW;c.height=MH;
+  const g=c.getContext('2d'),out=g.createImageData(MW,MH),us=new Int32Array(MW);
+  for(let i=0;i<MW;i++){let lon=(i+.5)/MW*360;if(lon>=180)lon-=360;us[i]=Math.min(sw-1,Math.floor((lon+180)/360*sw));}
+  for(let j=0;j<MH;j++){
+    const y=YMAX-(j+.5)/MH*2*YMAX,lat=(2*Math.atan(Math.exp(y))-Math.PI/2)/rad,v=Math.min(sh-1,Math.floor((90-lat)/180*sh));
+    for(let i=0;i<MW;i++){const a=(v*sw+us[i])*4,b=(j*MW+i)*4;out.data[b]=sd[a];out.data[b+1]=sd[a+1];out.data[b+2]=sd[a+2];out.data[b+3]=255;}
+  }
+  g.putImageData(out,0,0);return c;
+}
+/* 地図の視点: lon=真ん中の経度, y=真ん中のたて位置, zoom=1で世界全体（0なら①の航路に合わせる） */
+const mv={flight:{},space:{}};
+function mapHome(k){Object.assign(mv[k],k==='flight'?{lon:190,y:my(43),zoom:0}:{lon:150,y:0,zoom:1});}
+mapHome('flight');mapHome('space');
+function clampMap(v,W,H){
+  const s0=Math.min(W/(2*Math.PI),H/(2*YMAX));
+  if(!v.zoom)v.zoom=Math.min(W/(135*rad),H/(my(66)-my(22)))/s0;
+  v.zoom=Math.max(1,Math.min(6,v.zoom));
+  const s=s0*v.zoom,m=YMAX-H/2/s;
+  v.y=m<=0?0:Math.max(-m,Math.min(m,v.y));
+  v.lon=((v.lon%360)+360)%360;
+  return s;
+}
+/* 地図の上の風の粒（地球儀と同じ決め方） */
+function makeWind2D({color,count,lat0,lat1,speed,drift,wave,hemis=[1,-1],len=9,lonMin=0,lonSpan=360}){
+  const newLon=()=>lonMin+Math.random()*lonSpan,col=css(color),seg=len;
+  const parts=Array.from({length:count},(_,i)=>({h:hemis[i%hemis.length],lon:newLon(),u:Math.random()}));
+  const at=(p,back)=>{
+    const lon=p.lon-speed*back,u=Math.max(0,Math.min(1,p.u-drift*back));
+    let lat=p.h*(lat0+(lat1-lat0)*u);
+    if(wave)lat+=p.h*wave*Math.sin((lon*4+p.h*40)*rad);
+    return [lon,lat];
+  };
+  return{
+    update(dt){for(const p of parts){
+      p.lon+=speed*dt;p.u+=drift*dt;
+      if(p.u>1){p.u=0;p.lon=newLon();}else if(p.u<0){p.u=1;p.lon=newLon();}
+      if(lonSpan<360&&(((p.lon-lonMin)%360)+360)%360>lonSpan)p.lon=speed>0?lonMin:lonMin+lonSpan;
+    }},
+    draw(X,Y,s,ww,W,fs){
+      const paths=Array.from({length:seg},()=>new Path2D()),heads=new Path2D(),a=fs*.5;
+      for(const p of parts){
+        const [hl,hla]=at(p,0),xh=X(hl),yh=Y(hla),pts=[[xh,yh]];
+        for(let k=1;k<=seg;k++){const [l,la]=at(p,k*.09);pts.push([xh+(l-hl)*rad*s,Y(la)]);}
+        const [l2,la2]=at(p,.06),ang=Math.atan2(yh-Y(la2),(hl-l2)*rad*s);
+        for(const off of [-ww,0,ww]){
+          const hx=xh+off;if(hx<-W*.25||hx>W*1.25)continue;
+          for(let k=0;k<seg;k++){paths[k].moveTo(pts[k][0]+off,pts[k][1]);paths[k].lineTo(pts[k+1][0]+off,pts[k+1][1]);}
+          heads.moveTo(hx+Math.cos(ang)*a,yh+Math.sin(ang)*a);
+          heads.lineTo(hx+Math.cos(ang+2.5)*a*.75,yh+Math.sin(ang+2.5)*a*.75);
+          heads.lineTo(hx+Math.cos(ang-2.5)*a*.75,yh+Math.sin(ang-2.5)*a*.75);heads.closePath();
+        }
+      }
+      ctx.strokeStyle=col;ctx.lineWidth=Math.max(1.5,fs*.13);ctx.lineCap='round';
+      paths.forEach((pa,k)=>{ctx.globalAlpha=1-k/seg*.85;ctx.stroke(pa);});
+      ctx.globalAlpha=1;ctx.fillStyle=col;ctx.fill(heads);
+    }
+  };
+}
+const winds2={west:makeWind2D(WP.west),trade:makeWind2D(WP.trade),polar:makeWind2D(WP.polar)};
+const flightWind2=makeWind2D(FWP);
+/* 地球儀と同じ最短の道（大圏航路）を緯度・経度にする。経度は0〜360でつなげる */
+const toLL=v=>{const r=v.length();let lon=Math.atan2(-v.z,v.x)/rad;if(lon<0)lon+=360;return [Math.asin(v.y/r)/rad,lon];};
+const routeLL=Array.from({length:121},(_,i)=>toLL(along(i/120)));
+function plane2D(x,y,ang,s){
+  ctx.save();ctx.translate(x,y);ctx.rotate(ang);
+  ctx.lineJoin='round';ctx.lineWidth=Math.max(1.5,s*.08);ctx.strokeStyle='rgba(7,17,31,.85)';
+  const poly=(pts,fill)=>{ctx.beginPath();pts.forEach(([px,py],i)=>i?ctx.lineTo(px*s,py*s):ctx.moveTo(px*s,py*s));ctx.closePath();ctx.fillStyle=fill;ctx.stroke();ctx.fill();};
+  poly([[.15,0],[-.25,.85],[-.45,.85],[-.2,0],[-.45,-.85],[-.25,-.85]],'#ff5252');
+  poly([[-.7,0],[-.95,.38],[-1.05,.38],[-.92,0],[-1.05,-.38],[-.95,-.38]],'#ff5252');
+  ctx.beginPath();ctx.ellipse(-.05*s,0,s*.95,s*.15,0,0,7);ctx.fillStyle='#fff';ctx.stroke();ctx.fill();
+  ctx.restore();
+}
+function drawMapView(){
+  const [W,H,fs]=fitSide(),v=mv[screen==='flight'?'flight':'space'],s=clampMap(v,W,H),cx=v.lon;mapS=s;
+  if(!merc)merc=makeMerc();
+  const X=lon=>W/2+((((lon-cx)%360)+540)%360-180)*rad*s;   // いちばん近い向きの位置
+  const Y=lat=>H/2-(my(Math.max(-85,Math.min(85,lat)))-v.y)*s;
+  const ww=2*Math.PI*s,hh=2*YMAX*s,top=Y(80);
+  ctx.fillStyle='#07111f';ctx.fillRect(0,0,W,H);
+  let x0=W/2-cx*rad*s;x0=((x0%ww)+ww)%ww-ww;
+  for(let x=x0;x<W;x+=ww)ctx.drawImage(merc,x,top,ww,hh);
+  ctx.save();ctx.beginPath();ctx.rect(0,top,W,hh);ctx.clip();
+  /* 緯線・経線 */
+  ctx.strokeStyle='rgba(255,255,255,.22)';ctx.lineWidth=1;ctx.beginPath();
+  for(const lat of [-60,-30,30,60]){const y=Y(lat);ctx.moveTo(0,y);ctx.lineTo(W,y);}
+  for(let lon=0;lon<360;lon+=30)for(let k=-2;k<=2;k++){const x=W/2+((((lon-cx)%360)+360)%360+360*k)*rad*s;if(x>=0&&x<=W){ctx.moveTo(x,top);ctx.lineTo(x,top+hh);}}
+  ctx.stroke();
+  ctx.strokeStyle='rgba(255,230,140,.75)';ctx.lineWidth=2;ctx.setLineDash([8,6]);ctx.beginPath();ctx.moveTo(0,Y(0));ctx.lineTo(W,Y(0));ctx.stroke();ctx.setLineDash([]);
+  for(const lat of [-60,-30,30,60])text(`${lat>0?'北':'南'}緯${Math.abs(lat)}°`,W-fs*.5,Y(lat)-fs*.6,fs*.72,'#d6e4f5','right');
+  text('赤道',W-fs*.5,Y(0)-fs*.7,fs*.85,'#ffe69a','right');
+  if(screen==='flight'){
+    if(flight.show&&flight.windy){flightWind2.draw(X,Y,s,ww,W,fs);text('偏西風（西→東）',X(188),Y(31),fs,'#ffd27a');}
+    /* 航路: 成田の位置からつなげてかく */
+    const x0r=X(routeLL[0][1]),P=([la,lo])=>[x0r+(lo-routeLL[0][1])*rad*s,Y(la)];
+    ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(2,fs*.16);ctx.beginPath();
+    routeLL.forEach((q,i)=>{const [x,y]=P(q);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();
+    for(const q of [routeLL[0],routeLL[routeLL.length-1]]){const [x,y]=P(q);ctx.fillStyle='#ff4d4d';ctx.beginPath();ctx.arc(x,y,fs*.35,0,7);ctx.fill();}
+    {const [x,y]=P(routeLL[0]);text('成田',x,y+fs*1.1,fs);}
+    {const [x,y]=P(routeLL[routeLL.length-1]);text('シアトル',x,y+fs*1.1,fs);}
+    /* 飛行機 */
+    const f=flight.dir?(flight.dir==='go'?flight.t/flight.total:1-flight.t/flight.total):0;
+    const pt=g=>P(toLL(along(Math.max(0,Math.min(1,g)))));
+    const [px,py]=pt(f),[ax,ay]=pt(f-.004),[bx,by]=pt(f+.004);
+    const ang=flight.dir==='back'?Math.atan2(ay-by,ax-bx):Math.atan2(by-ay,bx-ax);
+    plane2D(px,py,ang,fs*1.25);
+  }else{
+    for(const k of ['polar','trade','west'])if(on[k])winds2[k].draw(X,Y,s,ww,W,fs);
+    if(on.west)text('偏西風',X(cx+30),Y(47),fs*1.05,'#ffd27a');
+    if(on.trade)text('貿易風',X(cx-25),Y(17),fs*1.05,'#9ff3e6');
+    if(on.polar)text('極の東風',X(cx-35),Y(72),fs*1.05,'#e0cfff');
+    text('日本',X(138),Y(36)-fs*1.1,fs*.95);
+  }
+  ctx.restore();
+}
+/* 地図をなぞって動かす・拡大 */
+const mp=new Map();let mpinch=0;
+const mapActive=()=>mapMode&&screen!=='height';
+side.addEventListener('pointerdown',e=>{if(!mapActive())return;side.setPointerCapture(e.pointerId);mp.set(e.pointerId,[e.clientX,e.clientY]);mpinch=0;});
+side.addEventListener('pointermove',e=>{
+  const p=mp.get(e.pointerId);if(!p||!mapActive())return;
+  const now=[e.clientX,e.clientY],v=mv[screen];mp.set(e.pointerId,now);
+  if(mp.size===1){v.lon-=(now[0]-p[0])/mapS/rad;v.y+=(now[1]-p[1])/mapS;}
+  else{const [a,b]=[...mp.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(mpinch)v.zoom*=d/mpinch;mpinch=d;}
+});
+for(const n of ['pointerup','pointercancel','lostpointercapture'])side.addEventListener(n,e=>{mp.delete(e.pointerId);mpinch=0;});
+side.addEventListener('wheel',e=>{if(!mapActive())return;e.preventDefault();mv[screen].zoom*=Math.exp(-e.deltaY*.0012);},{passive:false});
+/* 地球儀と地図の切りかえ */
+function applyStage(){
+  const h=screen==='height',m=mapMode&&!h;
+  glc.classList.toggle('hide',h||m);side.classList.toggle('hide',!(h||m));
+  $('compass').classList.toggle('hide',!(screen==='flight'||m));
+  $('hint').classList.toggle('hide',h);$('viewSw').classList.toggle('hide',h);
+  $('hint').textContent=m?'なぞると地図が動く／2本指・ホイールで拡大':'指やマウスでなぞると地球が回る／2本指・ホイールで拡大';
+}
+function setMapMode(v){
+  mapMode=v;
+  document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('on',(b.dataset.mode==='map')===v));
+  document.querySelectorAll('.mapOnly').forEach(e=>e.classList.toggle('hide',!v));
+  document.querySelectorAll('.globeOnly').forEach(e=>e.classList.toggle('hide',v));
+  pointers.clear();pinch=0;mp.clear();mpinch=0;applyStage();
+}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMapMode(b.dataset.mode==='map'));
+/* 立体が使えない端末は地図だけにする */
+function noGlobe(){setMapMode(true);const b=document.querySelector('[data-mode=globe]');b.disabled=true;b.title='この端末では地球儀を表示できません';}
+
 /* ---------- 画面の切りかえ ---------- */
 function setScreen(name){
   if(screen in saved)Object.assign(saved[screen],view);
@@ -524,9 +688,8 @@ function setScreen(name){
   document.querySelectorAll('[data-screen]').forEach(b=>b.classList.toggle('on',b.dataset.screen===name));
   for(const n of ['flight','space','height'])$('p-'+n).classList.toggle('hide',n!==name);
   const h=name==='height';
-  pointers.clear();pinch=0;
-  glc.classList.toggle('hide',h);side.classList.toggle('hide',!h);$('compass').classList.toggle('hide',name!=='flight');$('hint').classList.toggle('hide',h);
-  $('glMsg').classList.toggle('hide',h||(renderer&&!glLost));
+  pointers.clear();pinch=0;mp.clear();mpinch=0;
+  applyStage();
   if(h){setStep(0);cam.logTop=Math.log(steps[0].top);cam.mix=0;cam.ex=30;}
   document.querySelector('aside').scrollTop=0;
 }
@@ -540,7 +703,12 @@ function frame(now){
   const dpr=Math.min(devicePixelRatio,2);
   if(renderer&&(stage.clientWidth!==W||stage.clientHeight!==H||renderer.getPixelRatio()!==dpr)){W=stage.clientWidth;H=stage.clientHeight;renderer.setPixelRatio(dpr);renderer.setSize(W,H,false);camera.aspect=W/H||1;camera.updateProjectionMatrix();}
   if(screen==='height')drawSide(dt,time);
-  else if(!renderer||glLost){$('glMsg').classList.remove('hide');}
+  else if(mapMode||!renderer||glLost){
+    if(!mapMode)noGlobe();
+    if(screen==='flight'){stepFlight(dt);if(flight.show&&flight.windy)flightWind2.update(dt);}
+    else for(const k in winds2)if(on[k])winds2[k].update(dt);
+    drawMapView();
+  }
   else{
     const f=screen==='flight';
     flightGroup.visible=f;
@@ -553,7 +721,7 @@ function frame(now){
   drawTags();
   requestAnimationFrame(frame);
 }
-if(!renderer){reveal(false);setScreen('height');}
+if(!renderer)noGlobe();
 requestAnimationFrame(frame);
 </script>
 </body>
