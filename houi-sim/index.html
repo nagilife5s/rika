@@ -1,0 +1,871 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>神目線と人目線｜東西南北</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#FAF8F3;--panel:#fff;--ink:#1A2B4C;--muted:#5B6678;--line:#C9CFDA;--blue:#2E6FB7;--accent:#E55A00;--red:#D0102F}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'BIZ UDPGothic','Hiragino Sans','Yu Gothic',sans-serif;line-height:1.5;padding:10px max(12px,env(safe-area-inset-right)) 24px max(12px,env(safe-area-inset-left));-webkit-user-select:none;user-select:none}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:10px}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+h1{font-size:1.25rem;margin:0}
+h2{font-size:1rem;margin:0}
+button{font:inherit;font-weight:700;min-height:44px;padding:6px 14px;border-radius:10px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer;touch-action:manipulation}
+button[aria-pressed="true"]{background:var(--ink);color:#fff}
+button.main{background:var(--accent);border-color:var(--accent);color:#fff}
+button.ans{border-color:var(--red);color:var(--red)}
+button.ans[aria-pressed="true"]{background:var(--red);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.label{font-weight:700;font-size:.9rem;color:var(--muted);min-width:4.5em}
+.panel{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;display:grid;gap:8px;align-content:start}
+.layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:10px;align-items:start}
+.side{display:grid;gap:10px}
+canvas{display:block;width:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.big{height:clamp(320px,calc(100vh - 330px),560px)}
+.sq{height:clamp(320px,calc(100vh - 300px),560px)}
+.mini{height:clamp(220px,34vh,300px)}
+.time{font-size:1.5rem;font-weight:700;min-width:4.6em;text-align:center;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:34px;accent-color:var(--accent)}
+.msg{margin:0;min-height:1.5em;font-weight:700;color:var(--accent)}
+.hint{margin:0;font-size:.85rem;color:var(--muted)}
+.def{margin:0;padding-left:1.2em;font-size:.95rem}
+.def li{margin:2px 0}
+.answer{border:2px solid var(--red);background:#FFF5F6}
+.answer h2{color:var(--red)}
+.answer ul{margin:0;padding-left:1.2em}
+.answer li{margin:2px 0;font-weight:700}
+.readout{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:baseline;margin:0}
+.readout dt{color:var(--muted);font-size:.9rem}
+.readout dd{margin:0;font-size:1.3rem;font-weight:700}
+.sl{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center}
+.sl output{font-weight:700;min-width:6em;text-align:right;font-variant-numeric:tabular-nums}
+@media (max-width:760px){.layout{grid-template-columns:minmax(0,1fr)}.big,.sq{height:min(60vh,460px);min-height:300px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>神目線と人目線｜東西南北</h1>
+    <div class="row" role="group" aria-label="タブ">
+      <button id="tabBtn1" data-tab="1" aria-pressed="true">① 視点</button>
+      <button id="tabBtn2" data-tab="2" aria-pressed="false">② 天球</button>
+      <button id="tabBtn3" data-tab="3" aria-pressed="false">③ 地球儀</button>
+      <button id="tabBtn4" data-tab="4" aria-pressed="false">④ 北極上空</button>
+      <button id="tabBtn5" data-tab="5" aria-pressed="false">⑤ 日本の時間帯</button>
+    </div>
+  </header>
+  <p class="hint">先にプリントに答えを書いてから、ここで確かめよう。「答えを見る」を押すと、方位や時間帯が出る。</p>
+
+  <!-- ① 視点 -->
+  <section id="tab1">
+    <div class="layout">
+      <section class="panel">
+        <div class="row">
+          <h2 style="margin-right:auto">同じ地球・同じ人を、2つの目で見る</h2>
+          <button id="vG" aria-pressed="true">神目線</button>
+          <button id="vH" aria-pressed="false">人目線</button>
+        </div>
+        <canvas id="c1" class="big" role="img" aria-label="地球と人。神目線と人目線を切りかえる"></canvas>
+        <div class="row" style="justify-content:center">
+          <button id="a1" class="ans" aria-pressed="false">答えを見る</button>
+          <button id="p1" class="main play" data-idle="地球を自転させる">地球を自転させる</button>
+          <span class="time" id="time1"></span>
+        </div>
+        <div class="sl"><span class="label" style="min-width:0">時刻</span><input id="s1" type="range" min="0" max="24" step="0.25" aria-label="時刻"><span></span></div>
+        <div class="row" id="humanCtl" hidden>
+          <button id="faceSun">太陽の方を向く</button>
+          <button id="look0">最初の向き</button>
+          <button id="net1" aria-pressed="false">天球の線を見る</button>
+          <span class="hint">指でドラッグすると、見まわせる。</span>
+        </div>
+        <p class="msg" id="m1" aria-live="polite"></p>
+      </section>
+      <div class="side">
+        <section class="panel">
+          <h2>ことば</h2>
+          <ul class="def">
+            <li><b>人目線</b>：地球上の、自分がいる場所から見る。</li>
+            <li><b>神目線</b>：地球の外に視点を置いて、位置や動きを見る。</li>
+            <li><b>天球</b>：観察者を中心として、空を表すために考えた見かけの球面。</li>
+          </ul>
+          <p class="hint">星までの実際の距離が、どれも同じという意味ではない。</p>
+        </section>
+        <section class="panel answer" id="b1" hidden>
+          <h2>答え合わせ</h2>
+          <ul>
+            <li>神目線：太陽の光はいつも同じ向き（左）から来る。人は地球ごと回る。</li>
+            <li>人目線：自分は動かないように感じ、太陽のほうが東から南を通って西へ動いて見える。</li>
+            <li>同じ「太陽が昇る」でも、見る位置がちがうと、説明のしかたがちがう。</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- ② 天球 -->
+  <section id="tab2" hidden>
+    <div class="layout">
+      <section class="panel">
+        <div class="row">
+          <h2 style="margin-right:auto">太陽を観測する図（人目線の天球）</h2>
+          <button id="home2">最初の向き</button>
+          <button id="top2">真上から</button>
+        </div>
+        <canvas id="c2" class="big" role="img" aria-label="観測者を中心にした天球。太陽とA〜D、E、F"></canvas>
+        <div class="row" style="justify-content:center">
+          <button id="a2" class="ans" aria-pressed="false">答えを見る</button>
+          <button id="p2" class="main play" data-idle="太陽を動かす">太陽を動かす</button>
+          <span class="time" id="time2"></span>
+        </div>
+        <div class="sl"><span class="label" style="min-width:0">時刻</span><input id="s2" type="range" min="0" max="24" step="0.25" aria-label="時刻"><span></span></div>
+        <p class="hint">天球をドラッグすると向きが変わる。太陽の印をドラッグすると、通り道に沿って動く。</p>
+        <p class="msg" id="m2" aria-live="polite"></p>
+      </section>
+      <div class="side">
+        <section class="panel">
+          <h2>この図の約束</h2>
+          <ul class="def">
+            <li>観測者は天球の中心。場所は日本（北緯約35°）、季節は冬。</li>
+            <li>A〜D：地平線上の4つの方位</li>
+            <li>E：太陽が地平線から出る点</li>
+            <li>F：観測者の真上</li>
+          </ul>
+        </section>
+        <section class="panel answer" id="b2" hidden>
+          <h2>答え合わせ</h2>
+          <ul>
+            <li>A：東　B：南　C：西　D：北　F：真上</li>
+            <li>日本は北半球。太陽は南の空を通り、正午に南（B）でいちばん高くなる。</li>
+            <li>Eは日の出の点。東（A）より少し南寄り。</li>
+            <li>図の見え方：Bの側に太陽の通り道が高く上がっているのが目印。</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- ③ 地球儀 -->
+  <section id="tab3" hidden>
+    <div class="layout">
+      <section class="panel">
+        <div class="row">
+          <h2 style="margin-right:auto">地球儀と人（指で回せる）</h2>
+          <button id="c3btn">人を正面に</button>
+        </div>
+        <canvas id="c3" class="big" role="img" aria-label="地球儀。人から出る矢印ア〜エと真上"></canvas>
+        <div class="row" style="justify-content:center">
+          <button id="a3" class="ans" aria-pressed="false">答えを見る</button>
+          <button id="p3" class="main play" data-idle="地球を自転させる">地球を自転させる</button>
+        </div>
+        <p class="msg" id="m3" aria-live="polite"></p>
+      </section>
+      <div class="side">
+        <section class="panel">
+          <h2>人を置く場所</h2>
+          <div class="row">
+            <button data-spot="ws">ワークシートの場所</button>
+            <button data-spot="jp">日本</button>
+            <button data-spot="eq">赤道</button>
+            <button data-spot="sh">南半球</button>
+          </div>
+          <div class="sl"><span class="label" style="min-width:0">緯度</span><input id="lat3" type="range" min="-85" max="85" step="1" aria-label="緯度"><output id="latO"></output></div>
+          <div class="sl"><span class="label" style="min-width:0">経度</span><input id="lon3" type="range" min="-180" max="180" step="1" aria-label="経度"><output id="lonO"></output></div>
+          <p class="hint">矢印は、人が立つ場所から出ている。地球を回して、ワークシートの図と同じ向きにしてみよう。</p>
+        </section>
+        <section class="panel answer" id="b3" hidden>
+          <h2>答え合わせ</h2>
+          <ul id="l3"></ul>
+          <ul>
+            <li>北：北極の方向</li>
+            <li>東：自転で進む向き（地球が回っていく向き）</li>
+            <li>南・西：北・東の反対</li>
+            <li>真上：地面に垂直で、地球の中心から遠ざかる向き</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- ④ 北極上空 -->
+  <section id="tab4" hidden>
+    <div class="layout">
+      <section class="panel">
+        <div class="row">
+          <h2 style="margin-right:auto">北極の上から見た地球</h2>
+          <button id="r4">ワークシートの位置（Pが上）</button>
+        </div>
+        <canvas id="c4" class="sq" role="img" aria-label="北極上空から見た地球と人P、4本の矢印"></canvas>
+        <div class="row" style="justify-content:center">
+          <button id="a4" class="ans" aria-pressed="false">答えを見る</button>
+          <button id="p4" class="main play" data-idle="地球を自転させる">地球を自転させる</button>
+        </div>
+        <p class="hint">Pをドラッグすると、地球のまわりを動かせる。</p>
+        <p class="msg" id="m4" aria-live="polite"></p>
+      </section>
+      <div class="side">
+        <section class="panel">
+          <h2>この図の約束</h2>
+          <ul class="def">
+            <li>図の中心が北極。</li>
+            <li>北極側から見ると、地球は反時計回りに自転する。</li>
+            <li>矢印の「ア〜エ」は、ワークシートと同じ。</li>
+          </ul>
+        </section>
+        <section class="panel answer" id="b4" hidden>
+          <h2>答え合わせ</h2>
+          <ul>
+            <li>ア：南（中心から遠ざかる向き）</li>
+            <li>イ：東（自転が進む向き）</li>
+            <li>ウ：北（北極＝中心へ向かう向き）</li>
+            <li>エ：西（自転と反対の向き）</li>
+          </ul>
+          <p class="hint">Pを動かしても、矢印の方位は変わらない。</p>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- ⑤ 日本の時間帯 -->
+  <section id="tab5" hidden>
+    <div class="layout">
+      <section class="panel">
+        <div class="row">
+          <h2 style="margin-right:auto">北極側から見た日本の位置（太陽は左）</h2>
+          <button data-pos="90">A</button>
+          <button data-pos="180">B</button>
+          <button data-pos="270">C</button>
+          <button data-pos="0">D</button>
+        </div>
+        <canvas id="c5" class="sq" role="img" aria-label="北極側から見た地球。日本の位置と4つの方位の□"></canvas>
+        <div class="row" style="justify-content:center">
+          <button id="a5" class="ans" aria-pressed="false">答えを見る</button>
+          <button id="p5" class="main play" data-idle="地球を自転させる">地球を自転させる</button>
+        </div>
+        <p class="hint">日本（○）をドラッグして動かせる。A〜Dのボタンはワークシートの位置。</p>
+        <p class="msg" id="m5" aria-live="polite"></p>
+      </section>
+      <div class="side">
+        <section class="panel">
+          <h2>日本にいる人の目線</h2>
+          <canvas id="c6" class="mini" role="img" aria-label="日本にいる人から見た天球と太陽"></canvas>
+          <p class="hint">天球をドラッグすると向きが変わる。</p>
+        </section>
+        <section class="panel answer" id="b5" hidden>
+          <h2>答え合わせ</h2>
+          <dl class="readout">
+            <dt>時間帯</dt><dd id="r5band"></dd>
+            <dt>時刻の目安</dt><dd id="r5time"></dd>
+            <dt>太陽の方位</dt><dd id="r5dir"></dd>
+          </dl>
+          <ul>
+            <li>A：明け方　B：真昼　C：夕方　D：真夜中</li>
+            <li>回る向きは反時計回り。昼の側に入るところが明け方、夜の側に入るところが夕方。</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+
+/* ---------- 共通部品（太陽の日周運動シミュレーターと同じ） ---------- */
+const RAD=Math.PI/180, $=id=>document.getElementById(id);
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
+const range=(n,f)=>Array.from({length:n+1},(_,i)=>f(i/n));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function camera(az,el){
+  const a=az*RAD,e=el*RAD;
+  return {r:[-Math.cos(a),Math.sin(a),0],
+          u:[-Math.sin(e)*Math.sin(a),-Math.sin(e)*Math.cos(a),Math.cos(e)],
+          c:[Math.cos(e)*Math.sin(a),Math.cos(e)*Math.cos(a),Math.sin(e)]};
+}
+function fit(cv){
+  const dpr=Math.min(window.devicePixelRatio||1,2),w=cv.clientWidth,h=cv.clientHeight;
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+  return {g,w,h,dpr};
+}
+function path3(g,P,pts,styleFor){
+  let key=null;
+  for(let i=1;i<pts.length;i++){
+    const mid=mul(add(pts[i-1],pts[i]),.5),st=styleFor(mid);
+    const k=st?st.join('|'):'';
+    if(k!==key){
+      if(key) g.stroke();
+      key=k;
+      if(st){g.strokeStyle=st[0];g.lineWidth=st[1];g.setLineDash(st[2]||[]);g.beginPath();g.moveTo(...P(pts[i-1]));}
+    }
+    if(st) g.lineTo(...P(pts[i]));
+  }
+  if(key) g.stroke();
+  g.setLineDash([]);
+}
+function text(g,str,x,y,size=18,color='#111',align='center'){
+  g.font=`700 ${size}px 'BIZ UDPGothic','Hiragino Sans',sans-serif`;
+  g.textAlign=align;g.textBaseline='middle';
+  const w=g.measureText(str).width,cw=g.canvas.clientWidth;
+  if(cw){const l=align==='center'?x-w/2:align==='right'?x-w:x;x+=Math.max(0,4-l)-Math.max(0,l+w-(cw-4));}
+  g.lineWidth=4;g.strokeStyle='rgba(255,255,255,.9)';g.lineJoin='round';
+  g.strokeText(str,x,y);g.fillStyle=color;g.fillText(str,x,y);
+}
+function dotAt(g,[x,y],r,fill){g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=fill;g.fill();}
+function arrow(g,x0,y0,x1,y1,color,wd=3,head=11){
+  const a=Math.atan2(y1-y0,x1-x0);
+  g.strokeStyle=color;g.fillStyle=color;g.lineWidth=wd;g.lineCap='round';
+  g.beginPath();g.moveTo(x0,y0);g.lineTo(x1-Math.cos(a)*head*.6,y1-Math.sin(a)*head*.6);g.stroke();
+  g.beginPath();g.moveTo(x1,y1);g.lineTo(x1-Math.cos(a-.42)*head,y1-Math.sin(a-.42)*head);g.lineTo(x1-Math.cos(a+.42)*head,y1-Math.sin(a+.42)*head);g.closePath();g.fill();
+  g.lineCap='butt';
+}
+// 地平座標 [東,北,上]。phi=緯度, dec=太陽の赤緯, t=時刻
+function sunAt(t,phi,dec){
+  const H=(t-12)*15*RAD,p=phi*RAD,d=dec*RAD;
+  return [-Math.cos(d)*Math.sin(H),
+          Math.cos(p)*Math.sin(d)-Math.sin(p)*Math.cos(d)*Math.cos(H),
+          Math.sin(p)*Math.sin(d)+Math.cos(p)*Math.cos(d)*Math.cos(H)];
+}
+const altOf=v=>Math.asin(clamp(v[2],-1,1))/RAD;
+const NAMES16=['北','北北東','北東','東北東','東','東南東','南東','南南東','南','南南西','南西','西南西','西','西北西','北西','北北西'];
+function dirName(v){
+  if(Math.hypot(v[0],v[1])<.02) return '真上';
+  const a=(Math.atan2(v[0],v[1])/RAD+360)%360;
+  return NAMES16[Math.round(a/22.5)%16];
+}
+function fmtT(t){t=((t%24)+24)%24;let h=Math.floor(t+1e-6),m=Math.round((t-h)*60);if(m===60){h=(h+1)%24;m=0;}return m?h+'時'+m+'分':h+'時';}
+const mixc=(a,b,k)=>a.map((v,i)=>Math.round(v+(b[i]-v)*k));
+function skyRGB(alt){
+  const night=[24,36,76],day=[120,184,236],dusk=[240,150,90];
+  if(alt>=10) return day; if(alt<=-10) return night;
+  return alt>=0?mixc(dusk,day,alt/10):mixc(night,dusk,(alt+10)/10);
+}
+const rgb=(c,a=1)=>`rgba(${c[0]},${c[1]},${c[2]},${a})`;
+
+/* 観測地の東・北・上（緯度phi, 経度l[rad]）を、地球の座標で表す */
+function loc(phi,l){
+  const p=phi*RAD;
+  return {E:[-Math.sin(l),Math.cos(l),0],
+          N:[-Math.sin(p)*Math.cos(l),-Math.sin(p)*Math.sin(l),Math.cos(p)],
+          U:[Math.cos(p)*Math.cos(l),Math.cos(p)*Math.sin(l),Math.sin(p)]};
+}
+// 太陽を左（-x）に固定した宇宙の座標で、時刻tの日本（北緯35°）
+const frame=(phi,t)=>loc(phi,Math.PI+(t-12)*15*RAD);
+
+/* ---------- 地球の絵（陸地マスク） ---------- */
+/* 地球の陸地（ざっくりした形） [経度,緯度] */
+const LAND=[
+ [[-10,36],[-9,43],[-2,44],[-5,48],[3,51],[8,54],[8,57],[12,56],[5,59],[5,62],[14,68],[25,71],[40,67],[44,68],[60,70],[70,73],[90,76],[105,78],[130,72],[160,70],[180,69],[190,66],[179,62],[163,60],[162,55],[157,51],[156,57],[162,61],[150,59],[135,55],[141,52],[135,44],[130,42],[129,35],[126,34],[125,38],[121,39],[118,39],[122,37],[119,35],[122,31],[120,26],[114,22],[108,21],[106,19],[109,12],[105,9],[100,13],[99,9],[104,1],[100,3],[98,8],[97,17],[94,16],[90,22],[86,20],[80,15],[80,10],[77,8],[73,17],[70,21],[67,25],[57,26],[50,30],[48,30],[56,25],[60,22],[52,16],[43,13],[39,21],[35,28],[35,33],[36,37],[27,37],[26,40],[23,40],[22,37],[19,42],[13,45],[18,40],[16,38],[8,44],[3,43],[-2,37]],
+ [[-17,15],[-16,24],[-6,36],[10,37],[20,31],[32,31],[37,22],[43,12],[51,12],[40,-2],[40,-15],[35,-24],[27,-34],[18,-34],[12,-18],[9,-1],[9,4],[-8,4],[-15,11]],
+ [[130,31],[131,33],[136,34],[140,35],[141,39],[141,41],[140,41],[139,38],[136,37],[133,35.5],[131,34],[129,33]],
+ [[140,42],[141,45],[145,44],[145,43],[143,42]],
+ [[114,-22],[122,-18],[130,-12],[136,-12],[136,-15],[141,-17],[142,-11],[146,-19],[153,-25],[153,-30],[150,-37],[144,-38],[140,-38],[135,-35],[129,-32],[116,-35],[113,-26]],
+ [[131,-1],[135,-3],[141,-2],[147,-6],[150,-10],[143,-9],[138,-8],[132,-3]],
+ [[109,1],[117,7],[119,1],[116,-4],[110,-3]],
+ [[95,5],[104,-1],[106,-6],[102,-4]],
+ [[106,-6],[114,-8],[106,-7.5]],
+ [[120,18],[122,18],[124,13],[126,7],[122,7],[121,14]],
+ [[173,-35],[178,-38],[174,-41]],[[173,-41],[167,-46],[171,-44]],
+ [[192,66],[200,71],[235,70],[265,68],[278,63],[283,52],[295,50],[300,46],[289,43],[284,35],[280,26],[277,30],[262,29],[263,19],[272,21],[277,9],[255,20],[250,30],[236,40],[236,49],[225,59],[208,60],[195,58]],
+ [[282,9],[297,10],[310,0],[325,-6],[320,-23],[302,-35],[295,-52],[286,-52],[290,-30],[290,-18],[279,-5]],
+ [[315,60],[340,70],[340,82],[300,82],[290,77],[308,68]]
+];
+
+let mask=null;
+function landMask(){
+  if(mask) return mask;
+  const c=document.createElement('canvas');c.width=720;c.height=360;
+  const g=c.getContext('2d',{willReadFrequently:true});
+  g.fillStyle='#f00';
+  LAND.forEach(poly=>[-360,0,360].forEach(shift=>{
+    g.beginPath();poly.forEach(([lo,la],i)=>{const x=(lo+shift+180)*2,y=(90-la)*2;i?g.lineTo(x,y):g.moveTo(x,y);});g.fill();
+  }));
+  mask=g.getImageData(0,0,720,360).data;return mask;
+}
+/* 地球の球を1枚の絵にする。cam=地球（または宇宙）の座標のカメラ。
+   turn=地球が回った角度、shade=太陽（左）による昼夜の明暗をつけるか */
+function makeBall(){
+  const st={view:'',key:'',px:null,cv:document.createElement('canvas')};
+  return (cam,N,turn,shade)=>{
+    const f=v=>v.map(x=>x.toFixed(3)).join(',');
+    const view=[N,f(cam.r),f(cam.u),f(cam.c)].join('|');
+    if(st.view!==view){
+      st.view=view;st.key='';
+      const row=new Int32Array(N*N).fill(-1),lon=new Float32Array(N*N),limb=new Float32Array(N*N),day=new Float32Array(N*N);
+      for(let y=0;y<N;y++) for(let x=0;x<N;x++){
+        const nx=(x+.5)/N*2-1,ny=1-(y+.5)/N*2,q=1-nx*nx-ny*ny;
+        if(q<0) continue;
+        const nz=Math.sqrt(q),i=y*N+x;
+        const vx=cam.r[0]*nx+cam.u[0]*ny+cam.c[0]*nz,vy=cam.r[1]*nx+cam.u[1]*ny+cam.c[1]*nz,vz=cam.u[2]*ny+cam.c[2]*nz;
+        row[i]=Math.min(359,Math.floor((90-Math.asin(clamp(vz,-1,1))/RAD)*2));
+        lon[i]=Math.atan2(vy,vx)/RAD;
+        limb[i]=.82+.18*nz;
+        day[i]=clamp(-vx*7+.5,0,1);
+      }
+      st.px={row,lon,limb,day};
+    }
+    const key=view+'|'+turn.toFixed(2)+'|'+shade;
+    if(st.key===key) return st.cv;
+    st.key=key;
+    const m=landMask(),o=st.cv,{row,lon,limb,day}=st.px;
+    if(o.width!==N||o.height!==N){o.width=N;o.height=N;}
+    const og=o.getContext('2d'),img=og.createImageData(N,N),d=img.data;
+    for(let i=0;i<N*N;i++){
+      if(row[i]<0) continue;
+      const lo=(((lon[i]-turn+180)%360)+360)%360-180;
+      const py=row[i],px=Math.min(719,Math.floor((lo+180)*2));
+      const col=(py>315||py<14)?[244,248,252]:m[(py*720+px)*4+3]>127?[104,176,78]:[150,201,240];
+      const k=shade?day[i]:1,sh=limb[i],j=i*4;
+      d[j]=col[0]*sh*(.28+.72*k);d[j+1]=col[1]*sh*(.31+.69*k);d[j+2]=col[2]*sh*(.45+.55*k);d[j+3]=255;
+    }
+    og.putImageData(img,0,0);
+    return st.cv;
+  };
+}
+const ball1=makeBall(),ball3=makeBall(),ball4=makeBall(),ball5=makeBall();
+const ballN=R=>Math.min(300,Math.max(120,Math.round(R*2*Math.min(window.devicePixelRatio||1,2))));
+
+/* ---------- 状態 ---------- */
+const HOME2={az:83,el:15.3};
+const SPOT={ws:[10,45],jp:[35,135],eq:[0,100],sh:[-30,135]};
+const S={tab:1,playing:false,
+  t1:9,view:'god',gaz:180,gel:58,laz:180,lel:12,net:false,
+  t2:10,saz:HOME2.az,sel:HOME2.el,
+  eaz:10,eel:28,lat:10,lon:45,ws3:true,
+  th4:90,th5:90,
+  ans:{1:false,2:false,3:false,4:false,5:false}};
+const JP=35;
+
+/* =========================================================
+   ① 視点
+   ========================================================= */
+function drawGod(g,w,h){
+  const cam=camera(S.gaz,S.gel),R=Math.min(w*.8,h)*.36,cx=w/2+14,cy=h/2+10;
+  const P=v=>[cx+dot(v,cam.r)*R,cy-dot(v,cam.u)*R],front=v=>dot(v,cam.c)>=0;
+  const vis=v=>front(v)||Math.hypot(dot(v,cam.r),dot(v,cam.u))>1;
+  const sun=[-1,0,0];
+  // 太陽の光
+  const sdx=dot(sun,cam.r),sdy=-dot(sun,cam.u),L=Math.hypot(sdx,sdy);
+  if(L>.05){
+    const ux=-sdx/L,uy=-sdy/L;
+    [-.6,0,.6].forEach(o=>{
+      const ex=cx-ux*R*1.12-uy*R*o,ey=cy-uy*R*1.12+ux*R*o;
+      arrow(g,ex-ux*R*.5,ey-uy*R*.5,ex,ey,'#f0a000',2.5,10);
+    });
+    text(g,'太陽の光',cx-ux*R*1.12-ux*R*.35,cy-uy*R*1.12-R*.9,15,'#a86a00');
+  }
+  const north=[0,0,1.38],south=[0,0,-1.38];
+  const axis=(a,b)=>{g.strokeStyle='#6b4a32';g.lineWidth=4;g.beginPath();g.moveTo(...P(a));g.lineTo(...P(b));g.stroke();};
+  if(!front(south)) axis([0,0,-1],south);
+  g.drawImage(ball1(cam,ballN(R),(S.t1-12)*15+45,true),cx-R,cy-R,R*2,R*2);
+  g.strokeStyle='rgba(30,50,90,.55)';g.lineWidth=1.2;g.beginPath();g.arc(cx,cy,R,0,7);g.stroke();
+  if(front(north)) axis([0,0,1],north);
+  if(front(south)) axis([0,0,-1],south);
+  const nq=P(north);text(g,'北極',nq[0]+26,nq[1],14);
+  // 自転の矢印（北極側から見て反時計回り）
+  const ring=range(50,k=>{const a=(-60+k*270)*RAD;return [.27*Math.cos(a),.27*Math.sin(a),1.2];});
+  path3(g,P,ring,()=>['#c0102f',3]);
+  const tip=P(ring[ring.length-1]),pre=P(ring[ring.length-4]);
+  arrow(g,pre[0],pre[1],tip[0],tip[1],'#c0102f',3,10);
+  // 人と天球（人を中心にした見かけの球面）
+  const f=frame(JP,S.t1),n=f.U,rd=.56,hidden=!vis(n);
+  g.globalAlpha=hidden?.35:1;
+  const hz=range(72,k=>{const a=k*2*Math.PI;return add(n,add(mul(f.E,rd*Math.cos(a)),mul(f.N,rd*Math.sin(a))));});
+  g.beginPath();hz.forEach((v,i)=>i?g.lineTo(...P(v)):g.moveTo(...P(v)));
+  g.fillStyle='rgba(120,190,90,.35)';g.fill();g.strokeStyle='#2f8f45';g.lineWidth=1.6;g.stroke();
+  const arcOf=d=>range(36,k=>{const b=k*Math.PI;return add(n,add(mul(d,rd*Math.cos(b)),mul(f.U,rd*Math.sin(b))));});
+  const a1=arcOf(f.E);
+  g.beginPath();a1.forEach((v,i)=>i?g.lineTo(...P(v)):g.moveTo(...P(v)));g.closePath();g.fillStyle='rgba(170,212,250,.28)';g.fill();
+  const s2=Math.SQRT1_2;
+  [f.E,f.N,add(mul(f.E,s2),mul(f.N,s2)),add(mul(f.E,s2),mul(f.N,-s2))].forEach(d=>
+    path3(g,P,arcOf(d),m=>vis(m)?['#2f8fd0',1.5]:null));
+  g.setLineDash([4,4]);g.strokeStyle='#333';g.lineWidth=1.2;
+  g.beginPath();g.moveTo(...P(n));g.lineTo(...P(add(n,mul(f.U,rd))));g.stroke();g.setLineDash([]);
+  const sAlt=dot(sun,f.U);
+  if(sAlt>0){
+    const sp=P(add(n,mul(sun,rd)));
+    g.setLineDash([5,4]);g.strokeStyle='#e55a00';g.lineWidth=1.8;g.beginPath();g.moveTo(...P(n));g.lineTo(...sp);g.stroke();g.setLineDash([]);
+    g.strokeStyle='#e55a00';g.lineWidth=2;
+    for(let i=0;i<8;i++){const a=i*Math.PI/4;g.beginPath();g.moveTo(sp[0]+Math.cos(a)*11,sp[1]+Math.sin(a)*11);g.lineTo(sp[0]+Math.cos(a)*16,sp[1]+Math.sin(a)*16);g.stroke();}
+    dotAt(g,sp,7,'#ff7a00');
+  }
+  // 人
+  const foot=P(n),head=P(mul(n,1.16));
+  g.strokeStyle='#d0102f';g.lineWidth=4;g.lineCap='round';g.beginPath();g.moveTo(...foot);g.lineTo(...head);g.stroke();g.lineCap='butt';
+  dotAt(g,head,6.5,'#d0102f');g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke();
+  g.globalAlpha=1;
+  if(!hidden){
+    const tp=P(add(n,mul(f.U,rd)));
+    text(g,'天球',tp[0],tp[1]-16,16,'#1f6aa8');
+    text(g,'人',head[0]+16,head[1]-8,16,'#d0102f');
+  }
+  text(g,'地球',cx,cy+R+22,16);
+}
+
+let humanCtx=null;
+function drawHuman(g,w,h){
+  const alt0=altOf(sunAt(S.t1,JP,0));
+  const sky=skyRGB(alt0);
+  const az=S.laz*RAD,el=S.lel*RAD;
+  const fw=[Math.cos(el)*Math.sin(az),Math.cos(el)*Math.cos(az),Math.sin(el)];
+  const rt=[Math.cos(az),-Math.sin(az),0];
+  const up=[-Math.sin(el)*Math.sin(az),-Math.sin(el)*Math.cos(az),Math.cos(el)];
+  const F=(w/2)/Math.tan(48*RAD),ox=w/2,oy=h*.58;
+  const proj=v=>{const d=dot(v,fw);return d>.02?[ox+dot(v,rt)/d*F,oy-dot(v,up)/d*F,d]:null;};
+  humanCtx={proj,fw,rt,up};
+  const gr=g.createLinearGradient(0,0,0,h);
+  gr.addColorStop(0,rgb(mixc(sky,[10,20,50],alt0>10?0:.15)));gr.addColorStop(1,rgb(alt0>-8?mixc(sky,[255,235,200],alt0>10?.55:.25):sky));
+  g.fillStyle=gr;g.fillRect(0,0,w,h);
+  // 天球の線（高さの輪・太陽の通り道）
+  if(S.net){
+    [30,60].forEach(a=>{
+      const c=Math.cos(a*RAD),z=Math.sin(a*RAD);
+      g.setLineDash([4,6]);g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=1.2;g.beginPath();
+      let pen=false;
+      range(120,k=>[c*Math.sin(k*2*Math.PI),c*Math.cos(k*2*Math.PI),z]).forEach(v=>{const p=proj(v);if(p&&Math.abs(p[0]-ox)<w*3){pen?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]);pen=true;}else pen=false;});
+      g.stroke();g.setLineDash([]);
+      const q=proj([Math.sin(S.laz*RAD)*c,Math.cos(S.laz*RAD)*c,z]);if(q) text(g,a+'°',q[0]+20,q[1],13,'#1A2B4C');
+    });
+    let pen=false;g.setLineDash([8,6]);g.strokeStyle='rgba(255,140,0,.95)';g.lineWidth=2.4;g.beginPath();
+    range(144,k=>sunAt(k*24,JP,0)).forEach(v=>{const p=v[2]>=0?proj(v):null;if(p&&Math.abs(p[0]-ox)<w*3){pen?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]);pen=true;}else pen=false;});
+    g.stroke();g.setLineDash([]);
+    const z=proj([0,0,1]);if(z){dotAt(g,[z[0],z[1]],4.5,'#fff');text(g,'真上',z[0],z[1]-16,15,'#1A2B4C');}
+  }
+  // 地面
+  const gpts=[];
+  for(let d=-88;d<=88;d+=2){const b=S.laz+d;const p=proj([Math.sin(b*RAD),Math.cos(b*RAD),0]);if(p&&Math.abs(p[0]-ox)<w*4) gpts.push(p);}
+  const night=clamp((6-alt0)/16,0,1);
+  const gcol=mixc([92,150,76],[22,34,28],night);
+  if(gpts.length>1){
+    g.beginPath();g.moveTo(gpts[0][0],h+60);gpts.forEach(p=>g.lineTo(p[0],p[1]));g.lineTo(gpts[gpts.length-1][0],h+60);g.closePath();
+    g.fillStyle=rgb(gcol);g.fill();
+    g.beginPath();gpts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.strokeStyle='rgba(20,40,20,.8)';g.lineWidth=2;g.stroke();
+  }
+  // 太陽
+  const sv=sunAt(S.t1,JP,0);let sp=sv[2]>=0?proj(sv):null;
+  if(sp&&(sp[0]<-30||sp[0]>w+30||sp[1]<-30||sp[1]>h+30)) sp=null;
+  if(sp){
+    g.strokeStyle='#ffb000';g.lineWidth=3;
+    for(let i=0;i<12;i++){const a=i*Math.PI/6;g.beginPath();g.moveTo(sp[0]+Math.cos(a)*27,sp[1]+Math.sin(a)*27);g.lineTo(sp[0]+Math.cos(a)*38,sp[1]+Math.sin(a)*38);g.stroke();}
+    dotAt(g,[sp[0],sp[1]],20,'#ffd24a');dotAt(g,[sp[0],sp[1]],13,'#ff8a00');
+  }else if(sv[2]>=0){
+    const side=dot(sv,rt)>=0?1:-1;
+    text(g,side>0?'太陽は右のほう ▶':'◀ 太陽は左のほう',side>0?w-90:90,h*.2,17,'#a35a00');
+  }else{
+    text(g,'太陽は地平線の下（見えない）',w/2,h*.2,17,'#1A2B4C');
+  }
+  // 方位（答え）
+  if(S.ans[1]){
+    [['北',0],['東',90],['南',180],['西',270],['北東',45],['南東',135],['南西',225],['北西',315]].forEach(([n,b])=>{
+      const p=proj([Math.sin(b*RAD),Math.cos(b*RAD),0]);
+      if(p&&p[0]>10&&p[0]<w-10) text(g,n,p[0],Math.min(h-14,p[1]+20),b%90?15:22,b%90?'#1A2B4C':'#7a1030');
+    });
+  }
+  text(g,'人目線',58,22,18,'#1A2B4C');
+}
+
+function draw1(){
+  const {g,w,h}=fit($('c1'));if(!w) return;
+  $('vG').setAttribute('aria-pressed',S.view==='god');$('vH').setAttribute('aria-pressed',S.view==='human');
+  $('humanCtl').hidden=S.view!=='human';
+  $('net1').setAttribute('aria-pressed',S.net);
+  $('time1').textContent=fmtT(S.t1);$('s1').value=S.t1;
+  if(S.view==='god') drawGod(g,w,h); else drawHuman(g,w,h);
+  $('m1').textContent=S.view==='god'
+    ?'神目線：地球の外から見ている。太陽の光はいつも左から。人は地球ごと回っていく。'
+    :'人目線：地面に立って見た空。人は動かないように感じるので、太陽のほうが動いて見える。';
+}
+
+/* =========================================================
+   天球（② と ⑤ の小窓で共用）
+   ========================================================= */
+const skyHit={};
+function drawSky(cv,o){
+  const {g,w,h}=fit(cv);if(!w||!h) return;
+  const phi=o.phi,dec=o.dec,cam=camera(o.az,o.el);
+  const R=Math.min(w/2.45,h/2.42)*(o.scale||1),cx=w/2,cy=h/2;
+  const P=v=>[cx+dot(v,cam.r)*R,cy-dot(v,cam.u)*R],front=v=>dot(v,cam.c)>=0;
+  const at=t=>sunAt(t,phi,dec),sv=at(o.t),upS=sv[2]>=-.003;
+  skyHit[cv.id]={P,at};
+  const horizon=range(120,k=>{const a=k*2*Math.PI;return [Math.sin(a),Math.cos(a),0];});
+  const skyc=skyRGB(altOf(sv));
+  const grad=g.createRadialGradient(cx,cy-R*.2,R*.1,cx,cy,R);
+  grad.addColorStop(0,'rgba(255,255,255,.55)');grad.addColorStop(1,o.tint?rgb(skyc,.55):'rgba(190,196,206,.28)');
+  g.beginPath();g.arc(cx,cy,R,0,7);g.fillStyle=grad;g.fill();
+  g.strokeStyle=o.tint?'#3f6fa0':'#222';g.lineWidth=1.6;g.stroke();
+  g.beginPath();horizon.forEach((v,i)=>i?g.lineTo(...P(v)):g.moveTo(...P(v)));
+  g.fillStyle=o.tint?(upS?'rgba(120,180,90,.38)':'rgba(50,70,50,.5)'):'rgba(180,185,190,.18)';g.fill();
+  g.strokeStyle=o.tint?'#2f8f45':'#222';g.lineWidth=1.8;g.stroke();
+  g.strokeStyle='#333';g.lineWidth=1.2;
+  [[[1,0,0],[-1,0,0]],[[0,1,0],[0,-1,0]]].forEach(([a,b])=>{g.beginPath();g.moveTo(...P(a));g.lineTo(...P(b));g.stroke();});
+  const O=P([0,0,0]),Z=P([0,0,1]);
+  g.setLineDash([5,5]);g.strokeStyle='#333';g.lineWidth=1.3;g.beginPath();g.moveTo(...O);g.lineTo(...Z);g.stroke();g.setLineDash([]);
+  dotAt(g,Z,4.5,'#111');
+  // 通り道（1日ぶん）
+  path3(g,P,range(192,k=>at(k*24)),m=>m[2]>=-.003?['#111',3.2]:['#111',2.4,[8,7]]);
+  // 観測者
+  const k=R*.0042,[ox,oy]=O;
+  g.strokeStyle='#111';g.lineWidth=Math.max(2.5,R*.012);g.lineCap='round';g.beginPath();
+  g.moveTo(ox,oy-22*k);g.lineTo(ox,oy-9*k);g.moveTo(ox-7*k,oy);g.lineTo(ox,oy-9*k);g.lineTo(ox+7*k,oy);g.moveTo(ox-8*k,oy-17*k);g.lineTo(ox+8*k,oy-17*k);g.stroke();
+  dotAt(g,[ox,oy-27*k],5*k,'#111');g.lineCap='butt';
+  // ラベル
+  const outward=(v,d=22)=>{const p=P(v),dx=p[0]-cx,dy=p[1]-cy,L=Math.hypot(dx,dy)||1;return [p[0]+dx/L*d,p[1]+dy/L*d];};
+  const pts=[['A','東',[1,0,0]],['B','南',[0,-1,0]],['C','西',[-1,0,0]],['D','北',[0,1,0]]];
+  const lab=([ch,nm])=>o.letters?ch+(o.reveal?' '+nm:''):(o.reveal?nm:'');
+  const fs=o.small?16:22;
+  pts.forEach(p=>{
+    const v=p[2],s=lab(p);if(!s) return;
+    if(Math.hypot(P(v)[0]-cx,P(v)[1]-cy)<R*.06){
+      if(!front(v)) return;
+      const back=pts.find(q=>q[2][0]===-v[0]&&q[2][1]===-v[1]);
+      text(g,'手前 '+s+'／奥 '+lab(back),cx,cy+24,o.small?13:17);return;
+    }
+    const q=outward(v,o.reveal&&o.letters?28:22);text(g,s,q[0],q[1],fs);
+  });
+  if(o.letters){
+    const H=Math.acos(-Math.tan(phi*RAD)*Math.tan(dec*RAD))/RAD,rise=at(12-H/15);
+    dotAt(g,P(rise),5,'#111');const q=outward(rise,28);text(g,'E',q[0],q[1]+6,22);
+    text(g,'F（観測者の真上）',Z[0],Z[1]-22,19);
+  }
+  // 太陽
+  const [sx,sy]=P(sv),sr=Math.max(9,R*.045);
+  g.globalAlpha=upS?1:.45;g.strokeStyle='#e55a00';g.lineWidth=2.5;
+  for(let i=0;i<8;i++){const a=i*Math.PI/4;g.beginPath();g.moveTo(sx+Math.cos(a)*sr*1.35,sy+Math.sin(a)*sr*1.35);g.lineTo(sx+Math.cos(a)*sr*1.85,sy+Math.sin(a)*sr*1.85);g.stroke();}
+  dotAt(g,[sx,sy],sr,'#ff7a00');g.globalAlpha=1;
+}
+
+/* ② */
+function draw2(){
+  $('time2').textContent=fmtT(S.t2);$('s2').value=S.t2;
+  $('a2').setAttribute('aria-pressed',S.ans[2]);$('b2').hidden=!S.ans[2];
+  drawSky($('c2'),{phi:JP,dec:-23.4,az:S.saz,el:S.sel,t:S.t2,letters:true,reveal:S.ans[2]});
+  const sv=sunAt(S.t2,JP,-23.4);
+  $('m2').textContent=sv[2]<-.003?'太陽は地平線の下。':(S.ans[2]?'いまの太陽は '+dirName(sv)+' の空、高さ '+Math.round(altOf(sv))+'°':'');
+}
+
+/* =========================================================
+   ③ 地球儀
+   ========================================================= */
+const ARR3=[['イ','北'],['ウ','東'],['エ','南'],['ア','西']];
+function draw3(){
+  const {g,w,h}=fit($('c3'));if(!w) return;
+  $('lat3').value=S.lat;$('lon3').value=S.lon;
+  $('latO').textContent=(S.lat>=0?'北緯':'南緯')+Math.abs(S.lat)+'°';
+  $('lonO').textContent=(S.lon>=0?'東経':'西経')+Math.abs(S.lon)+'°';
+  $('a3').setAttribute('aria-pressed',S.ans[3]);$('b3').hidden=!S.ans[3];
+  const cam=camera(S.eaz,S.eel),R=Math.min(w,h)*.34,cx=w/2,cy=h/2;
+  const P=v=>[cx+dot(v,cam.r)*R,cy-dot(v,cam.u)*R],front=v=>dot(v,cam.c)>=0;
+  const north=[0,0,1.4],south=[0,0,-1.4];
+  const axis=(a,b)=>{g.strokeStyle='#6b4a32';g.lineWidth=4;g.beginPath();g.moveTo(...P(a));g.lineTo(...P(b));g.stroke();};
+  if(!front(north)) axis([0,0,1],north);
+  if(!front(south)) axis([0,0,-1],south);
+  g.drawImage(ball3(cam,ballN(R),0,false),cx-R,cy-R,R*2,R*2);
+  g.strokeStyle='rgba(30,50,90,.55)';g.lineWidth=1.2;g.beginPath();g.arc(cx,cy,R,0,7);g.stroke();
+  const gr=(c,wd)=>m=>front(m)?[c,wd]:null;
+  [-60,-30,0,30,60].forEach(la=>{const p=la*RAD;path3(g,P,range(90,k=>[Math.cos(p)*Math.cos(k*2*Math.PI),Math.cos(p)*Math.sin(k*2*Math.PI),Math.sin(p)]),gr(la?'rgba(255,255,255,.4)':'rgba(255,255,255,.85)',la?1:1.8));});
+  for(let i=0;i<12;i++){const a=i*Math.PI/6;path3(g,P,range(60,k=>{const p=(k-.5)*Math.PI;return [Math.cos(p)*Math.cos(a),Math.cos(p)*Math.sin(a),Math.sin(p)];}),gr('rgba(255,255,255,.35)',1));}
+  if(front(north)) axis([0,0,1],north);
+  if(front(south)) axis([0,0,-1],south);
+  const nq=P(north),sq=P(south);
+  text(g,'北極',nq[0]+26,nq[1],15);text(g,'南極',sq[0]+26,sq[1],15);
+  if(S.ans[3]){ // 自転の矢印
+    const ring=range(50,k=>{const a=(-60+k*270)*RAD;return [.27*Math.cos(a),.27*Math.sin(a),1.22];});
+    path3(g,P,ring,()=>['#c0102f',3]);
+    const tip=P(ring[ring.length-1]),pre=P(ring[ring.length-4]);arrow(g,pre[0],pre[1],tip[0],tip[1],'#c0102f',3,10);
+    text(g,'自転の向き',tip[0]-95,tip[1]-14,14,'#c0102f');
+  }
+  // 人と矢印
+  const f=loc(S.lat,S.lon*RAD),n=f.U,hidden=dot(n,cam.c)<-.12;
+  g.globalAlpha=hidden?.3:1;
+  const dirs={北:f.N,東:f.E,南:mul(f.N,-1),西:mul(f.E,-1)};
+  const foot=P(n),L=.62;
+  ARR3.forEach(([k,nm])=>{
+    const t=P(add(n,mul(dirs[nm],L)));
+    arrow(g,foot[0],foot[1],t[0],t[1],S.ans[3]?{北:'#c0102f',東:'#d35400',南:'#1f6aa8',西:'#2f8f45'}[nm]:'#111',3.4,12);
+    const q=P(add(n,mul(dirs[nm],L+.14)));
+    text(g,k+(S.ans[3]?'＝'+nm:''),q[0],q[1],20,S.ans[3]?'#a12c62':'#111');
+  });
+  const tu=P(add(n,mul(f.U,.55)));
+  g.setLineDash([6,5]);arrow(g,foot[0],foot[1],tu[0],tu[1],S.ans[3]?'#7a3fb0':'#555',3,12);g.setLineDash([]);
+  if(S.ans[3]) text(g,'真上',tu[0],tu[1]-14,18,'#7a3fb0');
+  const head=P(mul(n,1.08));dotAt(g,foot,5,'#d0102f');
+  g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.arc(foot[0],foot[1],5,0,7);g.stroke();
+  g.globalAlpha=1;
+  $('m3').textContent=hidden?'人は地球の裏側にいる。地球を回して見つけよう。':'';
+  if(S.ans[3]){
+    $('l3').innerHTML=S.ws3?'<li>ア：西　イ：北　ウ：東　エ：南（ワークシートの図の矢印）</li>':'<li>矢印の名前（ア〜エ）は、ワークシートの図の矢印と同じ向き。</li>';
+  }
+}
+
+/* =========================================================
+   ④ ⑤ 北極上空
+   ========================================================= */
+function poleDisc(g,w,h,ball,turn,shade){
+  const R=Math.min(w,h)*.33,cx=w/2,cy=h/2-2,cam=camera(180,90);
+  g.drawImage(ball(cam,ballN(R),turn,shade),cx-R,cy-R,R*2,R*2);
+  g.strokeStyle='#26406b';g.lineWidth=1.6;g.beginPath();g.arc(cx,cy,R,0,7);g.stroke();
+  // 反時計回りの自転の矢印（地球の下側）
+  const rr=R*1.13,a0=212*RAD,a1=330*RAD;
+  g.strokeStyle='#c0102f';g.lineWidth=4;g.beginPath();
+  for(let k=0;k<=40;k++){const a=a0+(a1-a0)*k/40,x=cx+rr*Math.cos(a),y=cy-rr*Math.sin(a);k?g.lineTo(x,y):g.moveTo(x,y);}
+  g.stroke();
+  const pa=a1-.08;arrow(g,cx+rr*Math.cos(pa),cy-rr*Math.sin(pa),cx+rr*Math.cos(a1),cy-rr*Math.sin(a1),'#c0102f',4,15);
+  text(g,'自転の向き',cx+rr*Math.cos(a0)-44,cy-rr*Math.sin(a0)+10,15,'#c0102f');
+  dotAt(g,[cx,cy],4.5,'#111');text(g,'北極',cx+4,cy+16,14);
+  return {R,cx,cy};
+}
+const polePos=(c,th,k)=>[c.cx+c.R*k*Math.cos(th*RAD),c.cy-c.R*k*Math.sin(th*RAD)];
+
+function draw4(){
+  const {g,w,h}=fit($('c4'));if(!w) return;
+  $('a4').setAttribute('aria-pressed',S.ans[4]);$('b4').hidden=!S.ans[4];
+  const c=poleDisc(g,w,h,ball4,S.th4-135,false);
+  const th=S.th4*RAD,K=Math.cos(JP*RAD),[px,py]=polePos(c,S.th4,K);
+  const out=[Math.cos(th),-Math.sin(th)],ccw=[-Math.sin(th),-Math.cos(th)]; // 画面座標の向き
+  const L=c.R*.32;
+  const A=[['ア','南',out],['イ','東',ccw],['ウ','北',[-out[0],-out[1]]],['エ','西',[-ccw[0],-ccw[1]]]];
+  A.forEach(([k,nm,d])=>{
+    arrow(g,px,py,px+d[0]*L,py+d[1]*L,S.ans[4]?{南:'#1f6aa8',東:'#d35400',北:'#c0102f',西:'#2f8f45'}[nm]:'#111',3.6,13);
+    text(g,k+(S.ans[4]?'＝'+nm:''),px+d[0]*(L+24),py+d[1]*(L+24),20,S.ans[4]?'#a12c62':'#111');
+  });
+  dotAt(g,[px,py],7,'#fff');g.strokeStyle='#111';g.lineWidth=2.4;g.beginPath();g.arc(px,py,7,0,7);g.stroke();
+  text(g,'P',px+16,py-16,22,'#111');
+  $('m4').textContent='';
+}
+
+/* ⑤ */
+const band=t=>{
+  t=((t%24)+24)%24;const d=x=>Math.min(Math.abs(t-x),24-Math.abs(t-x));
+  if(d(12)<=1.5) return '真昼';if(d(0)<=1.5) return '真夜中';if(d(6)<=1.5) return '明け方';if(d(18)<=1.5) return '夕方';
+  if(t>6&&t<12) return '午前';if(t>12&&t<18) return '午後';return t>18?'夜（夕方のあと）':'夜（明け方まえ）';
+};
+const tOfTheta=th=>(((12+(th-180)/15)%24)+24)%24;
+function draw5(){
+  const {g,w,h}=fit($('c5'));if(!w) return;
+  $('a5').setAttribute('aria-pressed',S.ans[5]);$('b5').hidden=!S.ans[5];
+  const c=poleDisc(g,w,h,ball5,S.th5-135,true);
+  // 太陽の光（左から）
+  [-.55,-.18,.18,.55].forEach(o=>{const y=c.cy+o*c.R*1.5;arrow(g,c.cx-c.R*1.5,y,c.cx-c.R*1.12,y,'#f0a000',3,11);});
+  text(g,'太陽の光',c.cx-c.R*1.32,c.cy-c.R*.98,16,'#a86a00');
+  text(g,'昼',c.cx-c.R*.5,c.cy-c.R*1.06,18,'#1A2B4C');text(g,'夜',c.cx+c.R*.5,c.cy-c.R*1.06,18,'#1A2B4C');
+  const th=S.th5*RAD,K=Math.cos(JP*RAD),[px,py]=polePos(c,S.th5,K);
+  const out=[Math.cos(th),-Math.sin(th)],ccw=[-Math.sin(th),-Math.cos(th)];
+  const L=c.R*.26,B=Math.max(34,c.R*.2);
+  const A=[['南',out],['東',ccw],['北',[-out[0],-out[1]]],['西',[-ccw[0],-ccw[1]]]];
+  A.forEach(([nm,d])=>{
+    const tx=px+d[0]*L,ty=py+d[1]*L;
+    arrow(g,px,py,tx,ty,'#111',3.4,12);
+    const bx=tx+d[0]*(B*.6),by=ty+d[1]*(B*.6);
+    g.fillStyle='#fff';g.strokeStyle='#111';g.lineWidth=1.8;g.fillRect(bx-B/2,by-B/2,B,B);g.strokeRect(bx-B/2,by-B/2,B,B);
+    if(S.ans[5]){g.font=`700 ${Math.round(B*.55)}px 'BIZ UDPGothic','Hiragino Sans',sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillStyle='#a12c62';g.fillText(nm,bx,by+1);}
+  });
+  dotAt(g,[px,py],7,'#fff');g.strokeStyle='#111';g.lineWidth=2.4;g.beginPath();g.arc(px,py,7,0,7);g.stroke();
+  const t=tOfTheta(S.th5);
+  if(S.ans[5]) text(g,'時間帯：'+band(t),14,26,26,'#a12c62','left');
+  document.querySelectorAll('[data-pos]').forEach(b=>b.setAttribute('aria-pressed',Math.abs(((+b.dataset.pos-S.th5+540)%360)-180)<1));
+  $('r5band').textContent=band(t);$('r5time').textContent='約'+fmtT(Math.round(t));
+  const sv=sunAt(t,JP,0);$('r5dir').textContent=sv[2]<-.003?'地平線の下（見えない）':dirName(sv)+'の空';
+  $('m5').textContent='';
+  drawSky($('c6'),{phi:JP,dec:0,az:S.saz6,el:S.sel6,t,letters:false,reveal:S.ans[5],tint:true,small:true,scale:1});
+}
+S.saz6=180;S.sel6=22;
+
+/* ---------- 表示と操作 ---------- */
+function render(){
+  for(let i=1;i<=5;i++){$('tab'+i).hidden=S.tab!==i;$('tabBtn'+i).setAttribute('aria-pressed',S.tab===i);}
+  document.querySelectorAll('.play').forEach(b=>b.textContent=S.playing?'止める':b.dataset.idle);
+  $('a1').setAttribute('aria-pressed',S.ans[1]);$('b1').hidden=!S.ans[1];
+  ({1:draw1,2:draw2,3:draw3,4:draw4,5:draw5})[S.tab]();
+}
+let raf=null,last=null;
+function loop(now){
+  if(!S.playing){raf=null;return;}
+  const dt=Math.min(now-(last??now),100);last=now;
+  if(S.tab===1) S.t1=(S.t1+dt/700+24)%24;
+  else if(S.tab===2) S.t2=(S.t2+dt/700+24)%24;
+  else if(S.tab===3) S.eaz+=dt*.02;
+  else if(S.tab===4) S.th4=(S.th4+dt*.02)%360;
+  else if(S.tab===5) S.th5=(S.th5+dt*.02)%360;
+  render();raf=requestAnimationFrame(loop);
+}
+function setPlay(v){S.playing=v;last=null;if(v&&!raf) raf=requestAnimationFrame(loop);render();}
+function setTab(n){S.tab=n;setPlay(false);}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(+b.dataset.tab));
+document.querySelectorAll('.play').forEach(b=>b.onclick=()=>setPlay(!S.playing));
+[1,2,3,4,5].forEach(n=>$('a'+n).onclick=()=>{S.ans[n]=!S.ans[n];$('a'+n).textContent=S.ans[n]?'答えをかくす':'答えを見る';render();});
+
+$('vG').onclick=()=>{S.view='god';render();};
+$('vH').onclick=()=>{S.view='human';render();};
+$('net1').onclick=()=>{S.net=!S.net;render();};
+$('look0').onclick=()=>{S.laz=180;S.lel=12;render();};
+$('faceSun').onclick=()=>{const v=sunAt(S.t1,JP,0);S.laz=(Math.atan2(v[0],v[1])/RAD+360)%360;S.lel=clamp(altOf(v),0,60);render();};
+$('s1').oninput=e=>{S.playing=false;S.t1=+e.target.value;render();};
+$('s2').oninput=e=>{S.playing=false;S.t2=+e.target.value;render();};
+$('home2').onclick=()=>{S.saz=HOME2.az;S.sel=HOME2.el;render();};
+$('top2').onclick=()=>{S.saz=180;S.sel=90;render();};
+$('lat3').oninput=e=>{S.lat=+e.target.value;S.ws3=false;render();};
+$('lon3').oninput=e=>{S.lon=+e.target.value;S.ws3=false;render();};
+function centerPerson(){S.eaz=90-S.lon;S.eel=clamp(S.lat,-70,80);}
+$('c3btn').onclick=()=>{centerPerson();render();};
+document.querySelectorAll('[data-spot]').forEach(b=>b.onclick=()=>{
+  const k=b.dataset.spot;[S.lat,S.lon]=SPOT[k];S.ws3=k==='ws';
+  S.eaz=90-S.lon-(k==='ws'?35:0);S.eel=clamp(S.lat+(k==='ws'?18:0),-70,80);render();
+});
+$('r4').onclick=()=>{S.th4=90;render();};
+document.querySelectorAll('[data-pos]').forEach(b=>b.onclick=()=>{S.th5=+b.dataset.pos;setPlay(false);});
+
+function pointer(cv,onDown,onMove){
+  let p=null;
+  cv.addEventListener('pointerdown',e=>{p={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId);p.mode=onDown?onDown(e):null;render();});
+  cv.addEventListener('pointermove',e=>{
+    if(!p) return;
+    const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+    onMove(dx,dy,e,p.mode);render();
+  });
+  ['pointerup','pointercancel'].forEach(n=>cv.addEventListener(n,()=>p=null));
+}
+const local=(cv,e)=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
+// ① 神目線＝地球を回す／人目線＝見まわす
+pointer($('c1'),null,(dx,dy)=>{
+  if(S.view==='god'){S.gaz+=dx*.4;S.gel=clamp(S.gel+dy*.4,-90,90);}
+  else{S.laz=((S.laz-dx*.3)%360+360)%360;S.lel=clamp(S.lel+dy*.3,0,85);}
+});
+// ② 太陽の印をつかむと通り道に沿って動く。それ以外は天球の向き
+pointer($('c2'),e=>{
+  const [x,y]=local($('c2'),e),H=skyHit.c2;if(!H) return null;
+  const [sx,sy]=H.P(H.at(S.t2));return Math.hypot(x-sx,y-sy)<40?'sun':null;
+},(dx,dy,e,mode)=>{
+  if(mode==='sun'){
+    S.playing=false;
+    const [x,y]=local($('c2'),e),H=skyHit.c2;let best=S.t2,bd=1e9;
+    for(let t=0;t<24;t+=.1){const [sx,sy]=H.P(H.at(t)),d=Math.hypot(x-sx,y-sy);if(d<bd){bd=d;best=t;}}
+    S.t2=Math.round(best*4)/4%24;
+  }else{S.saz-=dx*.4;S.sel=clamp(S.sel+dy*.4,0,90);}
+});
+// ③ 地球をつかんで回す（右へ動かすと、地球は東へ回る）
+pointer($('c3'),null,(dx,dy)=>{S.eaz+=dx*.4;S.eel=clamp(S.eel+dy*.4,-90,90);});
+// ④ ⑤ 人をつかんで地球のまわりを動かす
+function angleFrom(cv,e){
+  const [x,y]=local(cv,e),w=cv.clientWidth,h=cv.clientHeight;
+  return ((Math.atan2(-(y-(h/2-2)),x-w/2)/RAD)+360)%360;
+}
+pointer($('c4'),e=>{S.th4=angleFrom($('c4'),e);S.playing=false;},(dx,dy,e)=>{S.th4=angleFrom($('c4'),e);});
+pointer($('c5'),e=>{S.th5=snap(angleFrom($('c5'),e));S.playing=false;},(dx,dy,e)=>{S.th5=snap(angleFrom($('c5'),e));});
+const snap=a=>{for(const s of [0,90,180,270,360]) if(Math.abs(a-s)<5) return s%360;return a;};
+pointer($('c6'),null,(dx,dy)=>{S.saz6-=dx*.4;S.sel6=clamp(S.sel6+dy*.4,0,90);});
+
+window.addEventListener('resize',render);
+// 動作確認用：#3 や #3a で、そのタブ（a＝答えを見る）を開く
+(()=>{const m=/^#(\d)(a)?(h)?(\d+)?/.exec(location.hash);if(m){S.tab=+m[1];if(m[2]){S.ans[S.tab]=true;$('a'+S.tab).textContent='答えをかくす';}if(m[3]) S.view='human';if(m[4]){const v=+m[4];if(S.tab===1)S.t1=v;if(S.tab===4)S.th4=v;if(S.tab===5)S.th5=v;}}})();
+render();
+if(document.fonts&&document.fonts.ready) document.fonts.ready.then(render);
+</script>
+</body>
+</html>
