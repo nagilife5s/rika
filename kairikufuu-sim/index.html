@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>海陸風</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#FAF8F3;--panel:#fff;--ink:#1A2B4C;--muted:#5B6678;--line:#C9CFDA;--blue:#2E6FB7;--accent:#E55A00;--soft:#EEF2F8}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'BIZ UDPGothic','Hiragino Sans','Yu Gothic',sans-serif;font-size:16px;line-height:1.55;padding:10px max(12px,env(safe-area-inset-right)) 24px max(12px,env(safe-area-inset-left));-webkit-user-select:none;user-select:none}
+.wrap{max-width:1100px;margin:0 auto;display:grid;gap:10px}
+header{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;justify-content:space-between}
+h1{font-size:1.35rem;margin:0}
+h2{font-size:1.05rem;margin:0}
+.sub{margin:0;font-size:1rem;color:var(--muted)}
+button{font:inherit;font-weight:700;min-height:48px;padding:6px 16px;border-radius:10px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer;touch-action:manipulation}
+button[aria-pressed="true"]{background:var(--ink);color:#fff}
+button.main{background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;display:grid;gap:8px;align-content:start}
+.layout{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);grid-template-areas:"scene" "ctrl" "graph" "why"}
+.layout>.panel{min-width:0}
+#scenePanel{grid-area:scene}#ctrlPanel{grid-area:ctrl}#graphPanel{grid-area:graph}#whyPanel{grid-area:why}
+@media (min-width:900px) and (orientation:landscape){.layout{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-areas:"scene ctrl" "scene graph" "scene why";grid-template-rows:auto auto 1fr;align-items:start}}
+.temps{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.temp{border:2px solid var(--ink);border-radius:12px;padding:4px 10px;display:flex;align-items:baseline;justify-content:space-between;gap:6px;background:var(--soft)}
+.temp.land{border-style:solid}
+.temp.sea{border-style:dashed}
+.temp .name{font-weight:700;font-size:1rem}
+.temp .val{font-size:2.3rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+.temp .val small{font-size:1.1rem}
+canvas{display:block;width:100%;border-radius:10px}
+#scene{aspect-ratio:16/10}
+@media (orientation:portrait){#scene{aspect-ratio:6/5}}
+#graph{aspect-ratio:3/2}
+.cap{margin:0;font-size:1rem;color:var(--muted)}
+.cap b{color:var(--ink)}
+.guide{background:var(--soft);border-radius:12px;padding:10px 12px;display:grid;gap:8px}
+.guide p{margin:0;font-size:1.05rem}
+.q{font-weight:700;color:var(--accent)}
+.time{font-size:1.7rem;font-weight:700;min-width:4.2em;text-align:center;font-variant-numeric:tabular-nums}
+.chip{display:inline-block;font-weight:700;font-size:1rem;border:2px solid var(--ink);border-radius:999px;padding:2px 12px;background:#fff}
+input[type=range]{width:100%;height:36px;accent-color:var(--accent)}
+.chain{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.chain li{display:flex;gap:8px;align-items:flex-start;font-size:1.05rem}
+.chain .n{flex:none;width:1.7em;height:1.7em;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700;font-size:.95rem;margin-top:.1em}
+.calm{margin:0;font-weight:700;font-size:1.1rem;border:2px solid var(--ink);border-radius:12px;padding:8px 12px;background:#fff}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>海陸風（かいりくふう）</h1>
+    <p class="sub">夏の晴れた日の目安の数値で動かします。</p>
+  </header>
+
+  <div class="layout">
+      <section class="panel" id="scenePanel">
+        <div class="temps" id="temps" hidden>
+          <div class="temp sea"><span class="name">海の上の気温</span><span class="val"><span id="tSea">--</span><small>℃</small></span></div>
+          <div class="temp land"><span class="name">陸の上の気温</span><span class="val"><span id="tLand">--</span><small>℃</small></span></div>
+        </div>
+        <canvas id="scene" role="img" aria-label="海と陸の断面の模式図"></canvas>
+        <p class="cap">※ 模式図です（縮尺はありません）。左が海、右が陸。<br><b>海風は海から陸へ吹く風</b>、<b>陸風は陸から海へ吹く風</b>。</p>
+      </section>
+
+      <section class="panel" id="ctrlPanel">
+        <div class="guide">
+          <p id="guide"></p>
+          <p class="q" id="ask"></p>
+          <div class="row">
+            <button id="next" class="main"></button>
+            <button id="reset">はじめにもどす</button>
+          </div>
+        </div>
+        <div id="timebox" hidden>
+          <div class="row" style="justify-content:center;margin-bottom:4px">
+            <span class="time" id="time"></span>
+            <span class="chip" id="phase"></span>
+            <button id="play">自動で動かす</button>
+          </div>
+          <input id="slider" type="range" min="0" max="24" step="0.25" value="13" aria-label="時刻（0時から24時）">
+          <div class="row" style="justify-content:space-between;color:var(--muted);font-size:1rem"><span>0時</span><span>6時</span><span>12時</span><span>18時</span><span>24時</span></div>
+          <div class="row" style="margin-top:6px" role="group" aria-label="時刻をえらぶ">
+            <button data-jump="13">昼（13時）</button>
+            <button data-jump="18">夕方（18時）</button>
+            <button data-jump="1">夜（1時）</button>
+            <button data-jump="6">朝（6時）</button>
+          </div>
+        </div>
+      </section>
+      <section class="panel" id="graphPanel" hidden>
+        <h2>陸と海の気温の1日の変化</h2>
+        <canvas id="graph" role="img" aria-label="陸と海の気温の時間変化のグラフ"></canvas>
+        <p class="cap" id="graphCap"></p>
+      </section>
+      <section class="panel" id="whyPanel" hidden>
+        <h2>どうして風が吹くの？</h2>
+        <ul class="chain" id="chain"></ul>
+        <p class="calm" id="calmMsg" hidden></p>
+      </section>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const TAU = Math.PI*2;
+const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
+const lerp = (a,b,k) => a+(b-a)*k;
+
+/* ---------- 気温モデル（夏の晴れた日の目安） ---------- */
+// 陸：昼32〜35℃・夜24〜26℃。海：26〜28℃でほぼ一定
+const LAND_KEYS=[[0,25.0],[3,24.5],[5,24.4],[6,25.8],[7,27.4],[8,28.9],[9,30.2],[11,32.6],[13,33.9],[14,34.0],[15,33.4],[16,32.2],[17,30.6],[18,29.0],[19,27.6],[20,26.3],[21,25.7],[22,25.3]];
+function periodic(keys){
+  const P=[]; for(const o of [-24,0,24]) for(const [x,y] of keys) P.push([x+o,y]);
+  const m=P.map((_,i)=>{
+    if(i===0||i===P.length-1) return 0;
+    const h0=P[i][0]-P[i-1][0], h1=P[i+1][0]-P[i][0];
+    const d0=(P[i][1]-P[i-1][1])/h0, d1=(P[i+1][1]-P[i][1])/h1;
+    if(d0*d1<=0) return 0;
+    const w1=2*h1+h0, w2=h1+2*h0;
+    return (w1+w2)/(w1/d0+w2/d1);
+  });
+  return t=>{
+    t=((t%24)+24)%24; let i=0;
+    while(i<P.length-2&&P[i+1][0]<=t) i++;
+    const h=P[i+1][0]-P[i][0], s=(t-P[i][0])/h, s2=s*s, s3=s2*s;
+    return (2*s3-3*s2+1)*P[i][1]+(s3-2*s2+s)*h*m[i]+(-2*s3+3*s2)*P[i+1][1]+(s3-s2)*h*m[i+1];
+  };
+}
+const landT = periodic(LAND_KEYS);
+const seaT  = t => 27.5+0.5*Math.cos(TAU*(t-15)/24);
+// d：+1に近いほど「陸が低圧・海が高圧」（海風）、−1に近いほど逆（陸風）。気圧差は最大でも約2hPa
+const dOf = t => clamp((landT(t)-seaT(t))/3,-1,1);
+const isCalm = d => Math.abs(d)<0.5;
+const P0 = 1010;
+
+/* ---------- 状態 ---------- */
+// step 0:何も出さない 1:気温 2:気圧の高低 3:矢印 4:時間を動かせる
+const S = {step:0, t:13, playing:false, stopAt:null, visited:new Array(97).fill(false), phase:0};
+const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const binOf = t => clamp(Math.round(t*4),0,96);
+function markVisited(from,to){
+  if(Math.abs(to-from)<=2){
+    const a=Math.min(binOf(from),binOf(to)), b=Math.max(binOf(from),binOf(to));
+    for(let i=a;i<=b;i++) S.visited[i]=true;
+  } else S.visited[binOf(to)]=true;
+}
+
+/* ---------- 描画の道具（画面のピクセルのまま描く） ---------- */
+function fit(cv){
+  const dpr=Math.min(window.devicePixelRatio||1,2), w=cv.clientWidth, h=cv.clientHeight;
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}
+  const g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
+  return {g,w,h};
+}
+const FONT = (px,wt=700) => `${wt} ${px}px 'BIZ UDPGothic','Hiragino Sans',sans-serif`;
+function text(g,str,x,y,px,color='#1A2B4C',align='center'){
+  g.font=FONT(px); g.textAlign=align; g.textBaseline='middle'; g.fillStyle=color; g.fillText(str,x,y);
+}
+function pill(g,str,cx,cy,px,{fill='#fff',color='#1A2B4C',border='#1A2B4C',dash=[],bw=3,padX=12,minW=0}={}){
+  g.font=FONT(px);
+  const tw=g.measureText(str).width, bw2=Math.max(minW,tw+padX*2), bh=px*1.7;
+  const x=cx-bw2/2, y=cy-bh/2;
+  g.beginPath(); g.roundRect(x,y,bw2,bh,bh/2);
+  g.fillStyle=fill; g.fill(); g.lineWidth=bw; g.strokeStyle=border; g.setLineDash(dash); g.stroke(); g.setLineDash([]);
+  text(g,str,cx,cy+1,px,color);
+}
+function arrowHead(g,x,y,ang,s,color){
+  g.fillStyle=color; g.beginPath();
+  g.moveTo(x+Math.cos(ang)*s,y+Math.sin(ang)*s);
+  g.lineTo(x+Math.cos(ang+2.5)*s,y+Math.sin(ang+2.5)*s);
+  g.lineTo(x+Math.cos(ang-2.5)*s,y+Math.sin(ang-2.5)*s); g.fill();
+}
+const mix = (c1,c2,k) => c1.map((v,i)=>Math.round(lerp(v,c2[i],k)));
+const rgb = c => `rgb(${c[0]},${c[1]},${c[2]})`;
+
+/* ---------- 断面図 ---------- */
+// 閉じた循環：下（地表）→ 上昇 → 上（上空）→ 下降。内側ほど小さい輪を3つ重ねて、広がりを出す
+function loopPath(w,h,i,dir){
+  const xl=w*(0.22+0.085*i), xr=w*(0.78-0.085*i);
+  const top=h*(0.20+0.075*i), bot=h*(0.635-0.04*i), r=Math.min((xr-xl),(bot-top))*0.28;
+  const pts=[]; const arc=(cx,cy,a0,a1)=>{for(let k=0;k<=10;k++){const a=lerp(a0,a1,k/10);pts.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r]);}};
+  // 海風の向き：下を左→右、右を上へ、上を右→左、左を下へ
+  pts.push([xl+r,bot]); pts.push([xr-r,bot]);
+  arc(xr-r,bot-r,Math.PI/2,0);
+  pts.push([xr,top+r]);
+  arc(xr-r,top+r,0,-Math.PI/2);
+  pts.push([xl+r,top]);
+  arc(xl+r,top+r,-Math.PI/2,-Math.PI);
+  pts.push([xl,bot-r]);
+  arc(xl+r,bot-r,Math.PI,Math.PI/2);
+  if(dir<0) pts.reverse();
+  return {pts,top,bot,xl,xr};
+}
+function pointAt(pts,cum,L,f){
+  let s=((f%1)+1)%1*L, i=1; while(i<cum.length-1&&cum[i]<s) i++;
+  const a=pts[i-1], b=pts[i], k=(s-cum[i-1])/Math.max(1e-6,cum[i]-cum[i-1]);
+  return {x:lerp(a[0],b[0],k), y:lerp(a[1],b[1],k), ang:Math.atan2(b[1]-a[1],b[0]-a[0])};
+}
+function drawScene(g,w,h,t){
+  const d=dOf(t), calm=isCalm(d);
+  const yg=h*0.70, xc=w*0.5, f=clamp(w*0.03,16,26);
+  // 空：昼はうすい水色、夜は濃い青
+  const sunK=clamp(0.5+0.9*Math.sin(Math.PI*(t-6)/12),0,1);
+  const sky=g.createLinearGradient(0,0,0,yg);
+  sky.addColorStop(0,rgb(mix([84,102,152],[168,208,240],sunK)));
+  sky.addColorStop(1,rgb(mix([120,136,184],[222,238,248],sunK)));
+  g.fillStyle=sky; g.fillRect(0,0,w,yg);
+  // 太陽・月
+  const sx=w*0.07, sy=h*0.10, sr=clamp(w*0.028,16,26);
+  if(sunK>0.5){
+    g.strokeStyle='#E5A100'; g.lineWidth=3; g.lineCap='round';
+    for(let k=0;k<8;k++){const a=k*TAU/8; g.beginPath(); g.moveTo(sx+Math.cos(a)*sr*1.35,sy+Math.sin(a)*sr*1.35); g.lineTo(sx+Math.cos(a)*sr*1.8,sy+Math.sin(a)*sr*1.8); g.stroke();}
+    g.beginPath(); g.arc(sx,sy,sr,0,TAU); g.fillStyle='#FFD24A'; g.fill(); g.lineWidth=3; g.strokeStyle='#E5A100'; g.stroke();
+  } else {
+    g.beginPath(); g.arc(sx,sy,sr,0,TAU); g.fillStyle='#F4EFC8'; g.fill();
+    g.beginPath(); g.arc(sx+sr*0.55,sy-sr*0.2,sr*0.9,0,TAU); g.fillStyle=rgb(mix(mix([84,102,152],[120,136,184],sy/yg),mix([168,208,240],[222,238,248],sy/yg),sunK)); g.fill();
+  }
+  // 海・陸（断面）
+  g.fillStyle='#6FB1D6'; g.fillRect(0,yg,xc,h-yg);
+  g.strokeStyle='#CFE9F6'; g.lineWidth=2.5;
+  for(let r=0;r<2;r++) for(let x=w*0.04+r*w*0.06;x<xc-w*0.05;x+=w*0.12){
+    g.beginPath(); g.moveTo(x,yg+(h-yg)*(0.30+r*0.18)); g.quadraticCurveTo(x+w*0.015,yg+(h-yg)*(0.30+r*0.18)-8,x+w*0.03,yg+(h-yg)*(0.30+r*0.18)); g.quadraticCurveTo(x+w*0.045,yg+(h-yg)*(0.30+r*0.18)+8,x+w*0.06,yg+(h-yg)*(0.30+r*0.18)); g.stroke();
+  }
+  g.fillStyle='#C8A56A'; g.fillRect(xc,yg,w-xc,h-yg);
+  g.fillStyle='#7DAA5A'; g.fillRect(xc,yg,w-xc,Math.max(8,h*0.014));
+  g.fillStyle='#A8864E';
+  for(let k=0;k<5;k++){g.beginPath(); g.arc(xc+w*(0.08+k*0.09),yg+(h-yg)*(0.55+(k%2)*0.15),5,0,TAU); g.fill();}
+  g.strokeStyle='#1A2B4C'; g.lineWidth=2; g.beginPath(); g.moveTo(0,yg); g.lineTo(w,yg); g.stroke();
+  g.beginPath(); g.moveTo(xc,yg); g.lineTo(xc,h); g.stroke();
+  pill(g,'海',w*0.08,h*0.935,f,{fill:'#fff',bw:2,minW:f*2.4});
+  pill(g,'陸',w*0.92,h*0.935,f,{fill:'#fff',bw:2,minW:f*2.4});
+
+  // 温度計（気温）
+  if(S.step>=1) {
+    const thermo=(x,T,solid)=>{
+      const top=h*0.36, bot=yg-h*0.045, bulb=Math.max(9,w*0.014), tw=Math.max(8,w*0.012);
+      g.fillStyle='#fff'; g.strokeStyle='#1A2B4C'; g.lineWidth=2.5;
+      g.beginPath(); g.roundRect(x-tw,top,tw*2,bot-top,tw); g.fill(); g.stroke();
+      g.beginPath(); g.arc(x,bot+bulb*0.4,bulb,0,TAU); g.fill(); g.stroke();
+      const hh=lerp(bot-top-8,6,1-clamp((T-20)/(38-20),0,1));
+      g.fillStyle='#C8321E'; g.beginPath(); g.arc(x,bot+bulb*0.4,bulb-3,0,TAU); g.fill();
+      g.fillRect(x-tw*0.42,bot-hh,tw*0.84,hh+2);
+      g.strokeStyle='#1A2B4C'; g.lineWidth=1.5;
+      for(let v=20;v<=38;v+=3){const y=lerp(bot-2,top+6,(v-20)/18); g.beginPath(); g.moveTo(x+tw,y); g.lineTo(x+tw+6,y); g.stroke();}
+      if(!solid){}
+    };
+    thermo(w*0.055,seaT(t),false); thermo(w*0.945,landT(t),true);
+    text(g,'気温',w*0.055,h*0.31,f*0.9); text(g,'気温',w*0.945,h*0.31,f*0.9);
+  }
+
+  // 気圧の高い・低い（相対表示）
+  if(S.step>=2){
+    const pSea=P0+d, pLand=P0-d;
+    const box=(label,x,y,kind,num)=>{
+      const str=label+(num?`　${num}`:'');
+      if(kind==='hi') pill(g,str,x,y,f,{fill:'#1A2B4C',color:'#fff',border:'#1A2B4C',bw:3,minW:f*4});
+      else if(kind==='lo') pill(g,str,x,y,f,{fill:'#fff',color:'#1A2B4C',border:'#1A2B4C',dash:[7,5],bw:3,minW:f*4});
+      else pill(g,str,x,y,f,{fill:'#E4E8EF',color:'#1A2B4C',border:'#5B6678',bw:2,minW:f*4});
+    };
+    const kSea = calm?'eq':(d>0?'hi':'lo'), kLand = calm?'eq':(d>0?'lo':'hi');
+    const lab=k=>k==='hi'?'高 ▲':k==='lo'?'低 ▼':'ほぼ同じ';
+    // 地表（海は 1010+d、陸は 1010−d）
+    const yS=yg+(h-yg)*0.40;
+    box(lab(kSea),w*0.28,yS,kSea,Math.round(pSea));
+    box(lab(kLand),w*0.72,yS,kLand,Math.round(pLand));
+    text(g,'地表',w*0.5,yS-f*0.55,f,'#1A2B4C'); text(g,'（hPa）',w*0.5,yS+f*0.7,f*0.85,'#1A2B4C');
+    // 上空は地表と逆
+    const kSeaU = calm?'eq':(d>0?'lo':'hi'), kLandU = calm?'eq':(d>0?'hi':'lo');
+    const yU=h*0.095;
+    box(lab(kSeaU),w*0.30,yU,kSeaU,null);
+    box(lab(kLandU),w*0.70,yU,kLandU,null);
+    text(g,'上空',w*0.5,yU,f,'#1A2B4C');
+  }
+
+  // 空気の流れ（閉じた循環）
+  if(S.step>=3){
+    const s=Math.pow(Math.abs(d),1.2), dir=d>=0?1:-1;
+    for(let i=0;i<3;i++){
+      const L0=loopPath(w,h,i,dir), pts=L0.pts, cum=[0];
+      for(let k=1;k<pts.length;k++) cum.push(cum[k-1]+Math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]));
+      const L=cum[cum.length-1];
+      // 高さで太さ・濃さを変える：地表は太く濃く、上空は細く薄く
+      const lvl=y=>clamp((y-L0.top)/(L0.bot-L0.top),0,1);
+      g.lineCap='round';
+      for(let k=1;k<pts.length;k++){
+        const l=lvl((pts[k][1]+pts[k-1][1])/2);
+        const wid=lerp(2,3+8*s,l*l*(3-2*l)) *(0.7+0.3*s);
+        g.strokeStyle=`rgba(229,90,0,${lerp(0.42,0.4+0.6*Math.max(0.35,s),l)})`;
+        g.lineWidth=Math.max(1.5,wid);
+        g.beginPath(); g.moveTo(...pts[k-1]); g.lineTo(...pts[k]); g.stroke();
+      }
+      const NA=4;
+      for(let a=0;a<NA;a++){
+        const p=pointAt(pts,cum,L,(a+0.5)/NA+(reduceMotion?0:S.phase));
+        const l=lvl(p.y), size=lerp(7,10+8*s,l)*(0.8+0.2*s);
+        arrowHead(g,p.x,p.y,p.ang,size,`rgba(229,90,0,${lerp(0.5,0.55+0.45*Math.max(0.35,s),l)})`);
+      }
+    }
+    // 矢印の先のラベル
+    const top0=loopPath(w,h,0,dir);
+    if(calm) pill(g,'凪（風が弱い）',w*0.5,top0.bot-f*1.6,f,{bw:2});
+    else if(dir>0) pill(g,'海風',top0.xr+f*2.2,top0.bot,f*1.1,{minW:f*3.2});
+    else pill(g,'陸風',top0.xl-f*2.2,top0.bot,f*1.1,{minW:f*3.2});
+  }
+}
+
+/* ---------- 気温グラフ ---------- */
+function drawGraph(g,w,h,t,full){
+  const fs=Math.max(16,Math.min(18,w*0.032));
+  const L=fs*2.8, R=fs*1.8, T=fs*1.6, B=fs*2.4, pw=w-L-R, ph=h-T-B;
+  const X=x=>L+x/24*pw, Y=y=>T+(1-(y-22)/(36-22))*ph;
+  g.fillStyle='#fff'; g.fillRect(0,0,w,h);
+  // 凪の時間帯（通った範囲だけ色をつける）
+  for(let i=0;i<96;i++){
+    const tm=(i+0.5)/4;
+    if(S.visited[i]&&isCalm(dOf(tm))){g.fillStyle='rgba(91,102,120,0.16)'; g.fillRect(X(i/4),T,X((i+1)/4)-X(i/4)+0.5,ph);}
+  }
+  g.strokeStyle='#DDE2EB'; g.lineWidth=1; g.fillStyle='#5B6678';
+  for(let v=24;v<=36;v+=4){g.beginPath(); g.moveTo(L,Y(v)); g.lineTo(L+pw,Y(v)); g.stroke(); text(g,String(v),L-8,Y(v),fs,'#5B6678','right');}
+  for(let hr=0;hr<=24;hr+=6){g.beginPath(); g.moveTo(X(hr),T); g.lineTo(X(hr),T+ph); g.stroke(); text(g,String(hr),X(hr),T+ph+fs*0.95,fs,'#5B6678');}
+  text(g,'時',X(24)+fs*0.9,T+ph+fs*0.95,fs,'#5B6678','left');
+  text(g,'気温（℃）',L-fs*1.9,T-fs*0.9,fs,'#1A2B4C','left');
+  g.strokeStyle='#1A2B4C'; g.lineWidth=2; g.beginPath(); g.moveTo(L,T); g.lineTo(L,T+ph); g.lineTo(L+pw,T+ph); g.stroke();
+  // 通った範囲だけ線を引く
+  const curve=(fn,color,wd,dash)=>{
+    g.strokeStyle=color; g.lineWidth=wd; g.setLineDash(dash); g.lineJoin='round';
+    let pen=false; g.beginPath();
+    for(let i=0;i<=96;i++){
+      const ok=full||S.visited[i];
+      if(ok){const x=X(i/4), y=Y(fn(i/4)); pen?g.lineTo(x,y):g.moveTo(x,y); pen=true;} else pen=false;
+    }
+    g.stroke(); g.setLineDash([]);
+  };
+  curve(seaT,'#1F7A8C',4,[9,6]);
+  curve(landT,'#B8420A',4,[]);
+  if(S.visited[binOf(14)]||full) text(g,'陸',X(14),Y(landT(14))-fs*0.95,fs*1.15,'#B8420A');
+  if(S.visited[binOf(3)]||full) text(g,'海',X(3),Y(seaT(3))-fs*0.95,fs*1.15,'#1F7A8C');
+  // いまの時刻
+  g.strokeStyle='#1A2B4C'; g.lineWidth=2; g.setLineDash([4,4]); g.beginPath(); g.moveTo(X(t),T); g.lineTo(X(t),T+ph); g.stroke(); g.setLineDash([]);
+  const dot=(y,c)=>{g.beginPath(); g.arc(X(t),Y(y),7,0,TAU); g.fillStyle=c; g.fill(); g.lineWidth=2.5; g.strokeStyle='#fff'; g.stroke();};
+  dot(seaT(t),'#1F7A8C'); dot(landT(t),'#B8420A');
+  if(full){
+    const calmDay=[[5.9,8.0,'朝凪'],[17.8,20.3,'夕凪']];
+    calmDay.forEach(([a,b,n])=>text(g,n,X((a+b)/2),T+fs*0.8,fs,'#1A2B4C'));
+  }
+}
+
+/* ---------- 文章の更新 ---------- */
+function phaseOf(t){
+  const d=dOf(t);
+  if(isCalm(d)) return t<12?'朝凪':'夕凪';
+  return d>0?'海風が吹く':'陸風が吹く';
+}
+const clockLabel = t => `${Math.floor(t+1e-6)%24}時`;
+const dayName = t => (t>=6&&t<18)?'昼':'夜';
+function guideText(){
+  const st=S.step;
+  const G=[
+    ['海と陸の断面の図です。夏の晴れた日、海と陸でちがうものは何だろう？','気温・気圧・風を、1つずつ予想してから見ていこう。','① 気温を見る'],
+    ['気温が出ました。陸は温まりやすく冷めやすい。海は1日を通してあまり変わりません。','昼、陸の上と海の上で、地表の気圧は「高い」「低い」どちらだろう？ 予想してからボタンを押そう。','② 気圧の高い・低いを見る'],
+    ['気圧の差は、1〜2hPaほどのわずかな差です。上空は地表と高い・低いが逆になっています。','では、地表で風はどちら向きに吹くだろう？ 予想してからボタンを押そう。','③ 空気の動き（矢印）を見る'],
+    ['昼は、気圧の高い海から低い陸へ、地表で風が吹きます。これが海風です。上空では逆向きにもどり、空気は輪になって動きます。','夜になると、風向はどうなるだろう？ 気温を思い出して、ノートに予想を書いてから進もう。','④ 予想できた → 時間を進める'],
+    ['スライダーで時刻を動かして、確かめよう。','陸と海の気温の線が交わるあたりで、風はどうなるだろう？','']
+  ];
+  return G[st];
+}
+function whyItems(t){
+  const d=dOf(t), calm=isCalm(d), items=[];
+  const diff=landT(t)-seaT(t);
+  const cmp = Math.abs(diff)<0.5?'陸と海の気温はほぼ同じ':(diff>0?`陸のほうが ${diff.toFixed(1)}℃ 高い`:`陸のほうが ${(-diff).toFixed(1)}℃ 低い`);
+  if(S.step>=1){
+    if(calm) items.push(`いまは${cmp}。`);
+    else if(d>0) items.push('陸の空気があたためられて膨張し、上昇する。（'+cmp+'）');
+    else items.push('陸の空気は冷え、海の空気のほうがあたたかい。海の上の空気が膨張して上昇する。（'+cmp+'）');
+  }
+  if(S.step>=2 && !calm){
+    items.push(d>0?'陸の地表では空気が減り、気圧が下がる。海の地表は、陸より気圧が高い。':'海の地表では空気が減り、気圧が下がる。陸の地表は、海より気圧が高い。');
+  }
+  if(S.step>=3 && !calm){
+    items.push(d>0?'気圧の高い海から低い陸へ、地表で風が吹く。これが海風。':'気圧の高い陸から低い海へ、地表で風が吹く。これが陸風。');
+  }
+  return items;
+}
+function calmText(t){
+  const base='陸と海の温度差が小さくなり、気圧差も小さくなるので、風が弱まり、向きが入れ替わる。';
+  const nm=t<12?'朝凪':'夕凪';
+  const dir=t<12?'夜の陸風から、昼の海風へ':'昼の海風から、夜の陸風へ';
+  return `${nm}：${base}（${dir}）`;
+}
+
+/* ---------- 表示の更新 ---------- */
+function render(){
+  const t=S.t, d=dOf(t);
+  const gt=guideText();
+  $('guide').textContent=gt[0]; $('ask').textContent=gt[1];
+  $('next').textContent=gt[2]; $('next').hidden=S.step>=4;
+  $('temps').hidden=S.step<1;
+  $('graphPanel').hidden=S.step<1;
+  $('whyPanel').hidden=S.step<1;
+  $('timebox').hidden=S.step<4;
+  $('tSea').textContent=seaT(t).toFixed(1);
+  $('tLand').textContent=landT(t).toFixed(1);
+  $('time').textContent=clockLabel(t);
+  $('phase').textContent=dayName(t)+'｜'+phaseOf(t);
+  $('slider').value=t;
+  $('play').textContent=S.playing?'止める':'自動で動かす';
+  $('graphCap').textContent=S.step>=4?'薄い灰色の帯は、気温の差が小さい時間帯（凪）です。':'時間を進めると、線がのびていきます。';
+  const ul=$('chain'); ul.textContent='';
+  whyItems(t).forEach((s,i)=>{
+    const li=document.createElement('li'), n=document.createElement('span'), p=document.createElement('span');
+    n.className='n'; n.textContent=i+1; p.textContent=s; li.append(n,p); ul.append(li);
+  });
+  const cm=$('calmMsg');
+  const showCalm=S.step>=3&&isCalm(d);
+  cm.hidden=!showCalm; if(showCalm) cm.textContent=calmText(t);
+  $('scene').setAttribute('aria-label',`海と陸の断面の模式図。${clockLabel(t)}、${phaseOf(t)}。`);
+  paint();
+}
+function paint(){
+  const a=fit($('scene')); if(a.w) drawScene(a.g,a.w,a.h,S.t);
+  if(S.step>=1){const b=fit($('graph')); if(b.w) drawGraph(b.g,b.w,b.h,S.t,S.step>=4&&S.visited.every(Boolean));}
+}
+
+/* ---------- 操作 ---------- */
+function setTime(t){
+  const prev=S.t; S.t=((t%24)+24)%24;
+  if(S.step>=4) markVisited(prev,S.t);
+  render();
+}
+function stopPlay(){S.playing=false;S.stopAt=null;}
+$('next').addEventListener('click',()=>{
+  if(S.step>=4) return;
+  S.step++;
+  if(S.step===4){
+    S.visited.fill(false); S.visited[binOf(S.t)]=true;
+    S.playing=true; S.stopAt=22;      // 昼 → 夕凪 → 夜まで、いったん自動で動かす
+    last=performance.now();
+  }
+  render();
+});
+$('reset').addEventListener('click',()=>{
+  stopPlay(); S.step=0; S.t=13; S.visited.fill(false); render();
+});
+$('slider').addEventListener('input',e=>{stopPlay(); setTime(parseFloat(e.target.value));});
+$('play').addEventListener('click',()=>{
+  if(S.playing) stopPlay(); else {S.playing=true; S.stopAt=null; last=performance.now();}
+  render();
+});
+document.querySelectorAll('[data-jump]').forEach(b=>b.addEventListener('click',()=>{stopPlay(); setTime(parseFloat(b.dataset.jump));}));
+
+/* 時間を動かす・矢印を流す */
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(0.1,(now-last)/1000); last=now;
+  if(S.playing){
+    const prev=S.t, step=dt*1.4;       // 1秒で約1.4時間（1日で約17秒）
+    let nt=prev+step;
+    if(S.stopAt!==null && prev<S.stopAt && nt>=S.stopAt){nt=S.stopAt; stopPlay();}
+    S.t=((nt%24)+24)%24;
+    markVisited(prev>S.t?S.t:prev,S.t);
+    render();
+  } else if(S.step>=3 && !reduceMotion){
+    S.phase=(S.phase+dt*0.18*(0.3+Math.abs(dOf(S.t))))%1; paint();
+  }
+  if(S.playing && S.step>=3 && !reduceMotion) S.phase=(S.phase+dt*0.18*(0.3+Math.abs(dOf(S.t))))%1;
+  requestAnimationFrame(frame);
+}
+window.addEventListener('resize',paint);
+if(document.fonts&&document.fonts.ready) document.fonts.ready.then(paint);
+
+/* 確認用：#step=4&t=19 のように開くと、その状態から始まる */
+(function(){
+  const q=new URLSearchParams(location.hash.slice(1));
+  if(q.has('step')) S.step=clamp(parseInt(q.get('step'))||0,0,4);
+  if(q.has('t')) S.t=clamp(parseFloat(q.get('t'))||0,0,24);
+  if(S.step>=4){ if(q.get('full')==='1') S.visited.fill(true); else S.visited[binOf(S.t)]=true; }
+})();
+render();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
