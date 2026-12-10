@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>太陽を観察する</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#FAF8F3;--panel:#fff;--ink:#1A2B4C;--muted:#5B6678;--line:#C9CFDA;--blue:#2E6FB7;--accent:#C24A00}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'BIZ UDPGothic','Hiragino Sans','Yu Gothic',sans-serif;line-height:1.5;padding:10px max(12px,env(safe-area-inset-right)) 24px max(12px,env(safe-area-inset-left));-webkit-user-select:none;user-select:none}
+.wrap{max-width:980px;margin:0 auto;display:grid;gap:10px}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+h1{font-size:1.25rem;margin:0}
+button{font:inherit;font-weight:700;min-height:44px;padding:6px 14px;border-radius:10px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer;touch-action:manipulation}
+button[aria-pressed="true"]{background:var(--ink);color:#fff}
+button.main{background:var(--accent);border-color:var(--accent);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.center{justify-content:center}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;display:grid;gap:8px}
+.stage{position:relative;height:clamp(300px,calc(100vh - 350px),600px);max-height:max(300px,100vw);border-radius:10px;overflow:hidden;background:#05070F}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#over{touch-action:none;cursor:grab}
+.date{font-size:1.6rem;font-weight:700;min-width:7em;text-align:center;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:34px;accent-color:var(--accent)}
+.hint{margin:0;font-weight:700}
+.note{margin:0;font-size:.85rem;color:var(--muted)}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.card{border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center;font-weight:700}
+.card canvas{display:block;width:100%;height:150px;border-radius:8px;background:#FBAF45}
+.answer{border:3px solid var(--accent);border-radius:12px;padding:8px 14px;font-weight:700;margin:0}
+.info{border:2px solid var(--ink);border-radius:12px;padding:8px 14px;min-height:5.2em}
+.info b{font-size:1.35rem;display:block}
+.info p{margin:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>太陽を観察する</h1>
+    <div class="row" role="group" aria-label="画面を選ぶ">
+      <button data-tab="track">1 黒点を追う</button>
+      <button data-tab="study">2 太陽を調べる</button>
+    </div>
+  </header>
+
+  <section class="panel">
+    <p class="hint" id="hint"></p>
+    <div class="row" id="trackTools">
+      <button id="viewEarth">地球から見る</button>
+      <button id="viewTop">北の上から見る</button>
+      <button id="stamp" aria-pressed="false">位置を残す</button>
+      <button id="compare" aria-pressed="false">中央と端をくらべる</button>
+      <button id="flat" aria-pressed="false">平らな円板だったら</button>
+    </div>
+    <div class="row" id="studyTools" hidden>
+      <button data-part="surface">表面</button>
+      <button data-part="spot">黒点</button>
+      <button data-part="inside">切って中を見る</button>
+      <button data-part="prom">プロミネンス</button>
+      <button data-part="eclipse">皆既日食にする</button>
+      <button data-part="earth">地球とくらべる</button>
+    </div>
+
+    <div class="stage">
+      <canvas id="gl" aria-hidden="true"></canvas>
+      <canvas id="over" role="img" aria-label="太陽の立体図。指で回せる"></canvas>
+    </div>
+
+    <div id="trackCtl" style="display:grid;gap:8px">
+      <div class="row center">
+        <button id="reset">はじめにもどす</button>
+        <button id="back">◀ 1日</button>
+        <span class="date" id="date" aria-live="polite"></span>
+        <button id="fwd" class="main">1日 ▶</button>
+        <button id="play">自動で動かす</button>
+      </div>
+      <input id="slider" type="range" min="0" max="28" step="0.25" aria-label="日付">
+      <div class="cards" id="cards" hidden>
+        <div class="card">中央にあるときの黒点<canvas id="cardC"></canvas></div>
+        <div class="card">端の近くにあるときの黒点<canvas id="cardE"></canvas></div>
+      </div>
+      <div class="row center"><button id="reveal" aria-pressed="false">わかったことを確かめる</button></div>
+      <div class="answer" id="answer" hidden>
+        黒点の位置が日ごとに動く　→　太陽は<span style="color:var(--accent)">自転</span>している<br>
+        黒点は、中央では丸く、端では細長く見える　→　太陽は<span style="color:var(--accent)">球形</span>である
+      </div>
+    </div>
+
+    <div class="info" id="info" aria-live="polite" hidden></div>
+    <p class="note">模式図です。黒点群の位置は、2014年10月の観測（国立天文台）に合わせています。太陽を直接見てはいけません。</p>
+  </section>
+</div>
+
+<script>
+'use strict';
+const RAD = Math.PI/180;
+const $ = id => document.getElementById(id);
+const PERIOD = 27.3;          // 地球から見て一周する日数
+const TILT = 5.5;             // 10月は太陽の北極が少し地球側に傾いて見える
+const LON0 = -74;             // 10月18日の黒点群の経度
+/* 黒点群：[緯度, 経度のずれ, 半暗部の半径, 暗部の半径]（度） */
+const SPOTS = [[-13,0,4.6,2.3],[-11,10,3.0,1.4],[-8,2,2.0,.9],[-14,7,1.3,.7],[-10,15,1.1,.6]];
+const FLAT_Y = -.31;
+
+const S = {tab:'track', day:0, az:0, el:TILT, playing:false, stamp:false, flat:false, compare:false, part:null, maxDay:0};
+
+const dir = (lat,lon) => [Math.cos(lat*RAD)*Math.sin(lon*RAD), Math.sin(lat*RAD), Math.cos(lat*RAD)*Math.cos(lon*RAD)];
+const dot = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const add = (a,b,k=1) => [a[0]+b[0]*k, a[1]+b[1]*k, a[2]+b[2]*k];
+const cross = (a,b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const norm = a => { const l=Math.hypot(...a); return [a[0]/l,a[1]/l,a[2]/l]; };
+function basis(az,el){
+  const c=[Math.sin(az*RAD)*Math.cos(el*RAD), Math.sin(el*RAD), Math.cos(az*RAD)*Math.cos(el*RAD)];
+  const r=[Math.cos(az*RAD),0,-Math.sin(az*RAD)];
+  return {c,r,u:cross(c,r)};
+}
+const rotation = () => S.tab==='track' ? S.day*360/PERIOD : 6.4*360/PERIOD;
+const lonNow = day => LON0 + day*360/PERIOD;
+const flatX = day => lonNow(day)/90*.97;
+const wrap180 = a => ((a+180)%360+360)%360-180;
+function dateLabel(day){
+  const d = 18 + Math.floor(day+1e-6);
+  return d<=31 ? `10月${d}日` : `11月${d-31}日`;
+}
+
+/* ---------- 太陽本体（WebGL：視線と球の交点を1点ずつ計算） ---------- */
+const glc = $('gl'), over = $('over'), g = over.getContext('2d');
+const gl = glc.getContext('webgl',{antialias:true,preserveDrawingBuffer:true});
+const VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+const FS = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform vec2 center; uniform float scale; uniform vec3 R,U,C; uniform float rot;
+uniform int cut, eclipse, flatMode; uniform vec4 spot[5]; uniform vec2 flatPos;
+float hash(vec3 p){p=fract(p*.3183099+vec3(.1,.2,.3));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float noise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+ return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+            mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
+vec3 granule(vec3 q){float n=noise(q*38.)*.6+noise(q*11.)*.4;return mix(vec3(.95,.55,.12),vec3(1.,.77,.30),n);}
+vec3 surface(vec3 p,float mu){
+  float c=cos(rot),s=sin(rot);
+  vec3 q=vec3(c*p.x-s*p.z,p.y,s*p.x+c*p.z);
+  vec3 col=granule(q);
+  for(int i=0;i<5;i++){
+    float a=acos(clamp(dot(q,spot[i].xyz),-1.,1.));
+    float pen=spot[i].w, um=pen*.5;
+    float wob=1.+.22*(noise(q*70.)-.5);
+    col=mix(col,vec3(.45,.22,.08),1.-smoothstep(pen*.88,pen*1.04,a*wob));
+    col=mix(col,vec3(.12,.05,.03),1.-smoothstep(um*.85,um*1.08,a*wob));
+  }
+  return col*(.58+.42*sqrt(max(mu,0.)));
+}
+vec3 halo(float r,float ang){
+  if(eclipse==1){
+    float st=noise(vec3(cos(ang)*14.,sin(ang)*14.,r*1.5))*.65+noise(vec3(cos(ang)*40.,sin(ang)*40.,2.))*.35;
+    float reach=.22+.75*st*st;
+    float k=exp(-max(r-1.,0.)/reach*2.2);
+    return vec3(.82,.88,1.)*k*(.45+.8*st);
+  }
+  return vec3(1.,.55,.15)*exp(-max(r-1.,0.)*13.)*.55;
+}
+void main(){
+  vec2 uv=(gl_FragCoord.xy-center)/scale;
+  float r=length(uv), aa=1.5/scale;
+  vec3 bg=vec3(.02,.027,.058)+halo(r,atan(uv.y,uv.x));
+  if(eclipse==1){
+    gl_FragColor=vec4(mix(vec3(.015,.015,.02),bg,smoothstep(1.0,1.0+aa,r)),1.);return;
+  }
+  if(flatMode==1){
+    vec3 col=granule(vec3(uv,.5));
+    vec2 d=uv-flatPos;
+    float a=length(d);
+    float wob=1.+.2*(noise(vec3(d*60.,1.))-.5);
+    col=mix(col,vec3(.45,.22,.08),1.-smoothstep(.07,.082,a*wob));
+    col=mix(col,vec3(.12,.05,.03),1.-smoothstep(.033,.043,a*wob));
+    gl_FragColor=vec4(mix(col*.95,bg,smoothstep(1.-aa,1.,r)),1.);return;
+  }
+  if(r>1.&&cut==0){gl_FragColor=vec4(bg,1.);return;}
+  vec3 o=uv.x*R+uv.y*U+4.*C, d=-C;
+  float b=dot(o,d), disc=b*b-(dot(o,o)-1.);
+  if(disc<=0.){gl_FragColor=vec4(bg,1.);return;}
+  float t0=-b-sqrt(disc), t1=-b+sqrt(disc);
+  vec3 p=o+t0*d;
+  if(cut==1){
+    /* x,y,z がすべて正の部分を切り取る */
+    float lo=-1e3, hi=1e3; vec3 face=vec3(0.);
+    for(int i=0;i<3;i++){
+      float oi=i==0?o.x:(i==1?o.y:o.z), di=i==0?d.x:(i==1?d.y:d.z);
+      vec3 n=i==0?vec3(1,0,0):(i==1?vec3(0,1,0):vec3(0,0,1));
+      if(abs(di)<1e-5){ if(oi<0.) hi=-1e3; }
+      else{ float t=-oi/di; if(di>0.) lo=max(lo,t); else if(t<hi){hi=t;face=n;} }
+    }
+    if(lo<hi && t0>=lo && t0<hi){
+      if(hi>=t1){gl_FragColor=vec4(bg,1.);return;}
+      p=o+hi*d;
+      float rr=length(p);
+      vec3 col=rr<.28?vec3(1.,.96,.78):(rr<.70?vec3(1.,.79,.31):vec3(.82,.35,.19));
+      col*=.80+.20*abs(dot(face,C));
+      float edge=min(abs(rr-.28),abs(rr-.70));
+      edge=min(edge,abs(rr-.985));
+      col=mix(vec3(.15,.08,.08),col,smoothstep(.004,.004+aa,edge));
+      gl_FragColor=vec4(col,1.);return;
+    }
+  }
+  vec3 col=surface(p,dot(p,C));
+  gl_FragColor=vec4(cut==1?col:mix(col,bg,smoothstep(1.-aa,1.,r)),1.);
+}`;
+let U = {};
+function initGL(){
+  const prog=gl.createProgram();
+  for(const [type,src] of [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]]){
+    const sh=gl.createShader(type); gl.shaderSource(sh,src); gl.compileShader(sh);
+    if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS)){ console.error(gl.getShaderInfoLog(sh)); return false; }
+    gl.attachShader(prog,sh);
+  }
+  gl.linkProgram(prog);
+  if(!gl.getProgramParameter(prog,gl.LINK_STATUS)) return false;
+  gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const a=gl.getAttribLocation(prog,'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+  for(const n of ['center','scale','R','U','C','rot','cut','eclipse','flatMode','spot','flatPos']) U[n]=gl.getUniformLocation(prog,n);
+  gl.uniform4fv(U.spot, new Float32Array(SPOTS.flatMap(([lat,dl,pen])=>[...dir(lat,LON0+dl), pen*RAD])));
+  return true;
+}
+const glOK = !!gl && initGL();
+
+/* ---------- 重ねて描くもの ---------- */
+let V;   // 今の画面の大きさと視点
+function layout(){
+  const dpr=Math.min(window.devicePixelRatio||1,2), w=over.clientWidth, h=over.clientHeight;
+  for(const cv of [glc,over]) if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}
+  g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
+  const room = S.part==='eclipse' ? .26 : S.part==='earth' ? .32 : S.part==='prom' ? .32 : .39;
+  V={dpr,w,h,cx:w/2,cy:h/2,s:Math.min(w,h)*room,...basis(S.az,S.el)};
+  if(S.part==='earth') V.cx = w*.45;
+}
+const proj = p => [V.cx+dot(p,V.r)*V.s, V.cy-dot(p,V.u)*V.s, dot(p,V.c)];
+function label(str,x,y,size=16,color='#fff',align='center'){
+  g.font=`700 ${size}px 'BIZ UDPGothic','Hiragino Sans',sans-serif`;
+  g.textAlign=align; g.textBaseline='middle'; g.lineJoin='round';
+  const w=g.measureText(str).width;
+  const left=align==='center'?x-w/2:align==='left'?x:x-w;
+  x += Math.max(0,6-left) - Math.max(0,left+w-(V.w-6));
+  g.lineWidth=size*.28; g.strokeStyle='#05070F'; g.strokeText(str,x,y);
+  g.fillStyle=color; g.fillText(str,x,y);
+}
+function path(pts,color,width,close){
+  g.beginPath(); pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); if(close) g.closePath();
+  g.strokeStyle=color; g.lineWidth=width; g.lineCap='round'; g.lineJoin='round'; g.stroke();
+}
+function arrow(a,b,color,width=4){
+  const t=Math.atan2(b[1]-a[1],b[0]-a[0]);
+  path([a,b],color,width);
+  path([[b[0]-12*Math.cos(t-.5),b[1]-12*Math.sin(t-.5)],b,[b[0]-12*Math.cos(t+.5),b[1]-12*Math.sin(t+.5)]],color,width);
+}
+/* 球面上の小さい円（黒点の輪かく） */
+function ring(center,radius,n=36){
+  const a=norm(cross(center,[0,1,0])), b=cross(center,a);
+  return Array.from({length:n},(_,i)=>{
+    const t=i/n*Math.PI*2;
+    return add(add(center.map(v=>v*Math.cos(radius*RAD)),a,Math.sin(radius*RAD)*Math.cos(t)),b,Math.sin(radius*RAD)*Math.sin(t));
+  });
+}
+
+/* プロミネンス：根元の2点を結ぶ弧 */
+function loop(base,tangent,span,height){
+  const b=norm(base), t=norm(add(tangent,b,-dot(tangent,b)));
+  return Array.from({length:41},(_,i)=>{
+    const k=i/40, a=(k-.5)*span*RAD, rad=1+height*Math.sin(Math.PI*k);
+    return [0,1,2].map(j=>(b[j]*Math.cos(a)+t[j]*Math.sin(a))*rad);
+  });
+}
+const PROMS=[
+  loop([-.76,.65,0],[.65,.76,0],34,.30),
+  loop([.93,-.36,.05],[.36,.93,0],20,.14),
+  loop([.1,.3,-.95],[1,0,0],30,.22)
+];
+function drawProms(hi){
+  for(const pr of PROMS){
+    const pts=pr.map(proj);
+    let seg=[];
+    const flush=()=>{ if(seg.length>1){ path(seg,'rgba(255,80,90,.35)',hi?16:12); path(seg,'#E2384C',hi?6:5); path(seg,'#FF9A8A',1.6); } seg=[]; };
+    for(const p of pts){
+      const outside=Math.hypot(p[0]-V.cx,p[1]-V.cy)>V.s*1.0;
+      if(outside) seg.push(p); else flush();
+    }
+    flush();
+  }
+}
+
+function drawTrack(){
+  const rot=S.day*360/PERIOD, topness=Math.max(0,(S.el-50)/40);
+  const main=lonNow(S.day);
+  if(S.stamp){
+    for(const d of [0,2,6,8,10]){
+      if(d>S.maxDay+1e-6) continue;
+      const lon=lonNow(d);
+      let p;
+      if(S.flat){
+        const x=V.cx+flatX(d)*V.s, y=V.cy-FLAT_Y*V.s;
+        g.beginPath(); g.arc(x,y,V.s*.075,0,7); g.strokeStyle='#05070F'; g.lineWidth=2; g.stroke(); p=[x,y,1];
+      }else{
+        p=proj(dir(-13,lon));
+        if(p[2]<0) continue;
+        path(ring(dir(-13,lon),4.8).map(proj),'#05070F',2,true);
+      }
+      label(`${18+d}日`,p[0],p[1]+V.s*(d%4===2?.2:.13),14);
+    }
+  }
+  if(S.flat){ label('もし太陽が平らな円板だったら',V.cx,22,17,'#FFD38A'); return; }
+  if(topness<.05){
+    if(Math.abs(S.az)<1){
+      label('東',V.cx-V.s*1.17,V.cy,18,'#9CC7FF'); label('西',V.cx+V.s*1.17,V.cy,18,'#9CC7FF');
+      label('北',V.cx,V.cy-V.s*1.14,18,'#9CC7FF');
+      label('地球から見たようす',10,20,15,'#C9D6F2','left');
+    }
+    if(proj(dir(-13,main))[2]<0) label('黒点群は裏がわ（地球からは見えない）',V.cx,V.h-20,16,'#FFD38A');
+  }else{
+    g.globalAlpha=topness;
+    label('北の上から見たようす',10,20,15,'#C9D6F2','left');
+    const e0=proj([0,0,1.04]), e1=proj([0,0,1.2]);
+    arrow(e0,e1,'#9CC7FF');
+    label('地球の方向',e1[0]-12,(e0[1]+e1[1])/2,16,'#9CC7FF','right');
+    /* 回る向き（右下の弧） */
+    const arc=Array.from({length:25},(_,i)=>proj(dir(0,12+i*3.4).map(v=>v*1.16)));
+    path(arc.slice(0,-1),'#FFD38A',4); arrow(arc[22],arc[24],'#FFD38A');
+    label('黒点が回る向き',arc[16][0]+10,arc[16][1]+16,16,'#FFD38A','left');
+    /* 黒点群は南側にあるので、上からは透かして示す */
+    const m=proj(dir(-13,main));
+    if(m[2]<=0){
+      g.beginPath(); g.arc(m[0],m[1],V.s*.07,0,7); g.fillStyle='rgba(31,13,7,.8)'; g.fill();
+      g.setLineDash([4,3]); g.strokeStyle='#fff'; g.lineWidth=2; g.stroke(); g.setLineDash([]);
+      leader([m[0],m[1]],[V.cx-V.s*1.12,V.cy+V.s*.55],'黒点群','');
+      label('（南側を透かして表示）',V.cx-V.s*1.12,V.cy+V.s*.55+12,13,'#C9D6F2','right');
+    }
+    g.globalAlpha=1;
+  }
+}
+
+function leader(from,to,title,sub){
+  path([from,to],'#fff',2);
+  g.beginPath(); g.arc(from[0],from[1],4,0,7); g.fillStyle='#fff'; g.fill();
+  const al=to[0]<from[0]?'right':'left';
+  label(title,to[0],to[1]-10,18,'#fff',al);
+  if(sub) label(sub,to[0],to[1]+14,18,'#FFD38A',al);
+}
+function drawStudy(){
+  const part=S.part, rot=rotation();
+  if(part!=='inside' && part!=='earth') drawProms(part==='prom');
+  if(part==='surface'){
+    const p=[V.cx-V.s*.35,V.cy+V.s*.3];
+    leader(p,[p[0]-V.s*.45,V.cy+V.s*1.1],'表面','約6000℃');
+  }else if(part==='spot'){
+    const q=proj(dir(-13,LON0+rot));
+    if(q[2]>0) leader(q,[q[0]+V.s*.5,V.cy+V.s*1.1],'黒点','約4500℃');
+  }else if(part==='inside'){
+    const c=proj([.05,.05,.05]);
+    leader(c,[c[0]-V.s*.7,V.cy-V.s*1.12],'中心','約1600万℃');
+  }else if(part==='prom'){
+    const q=proj(PROMS[0][20]);
+    if(Math.hypot(q[0]-V.cx,q[1]-V.cy)>V.s) leader(q,[q[0]-V.s*.1,Math.max(34,q[1]-V.s*.28)],'プロミネンス','');
+  }else if(part==='eclipse'){
+    label('皆既日食：月が太陽の表面をかくした',V.cx,22,16,'#C9D6F2');
+    leader([V.cx+V.s*.9,V.cy+V.s*.9],[V.cx+V.s*1.15,V.cy+V.s*1.55],'コロナ','100万℃以上');
+    const q=proj(PROMS[0][20]);
+    leader(q,[q[0]-V.s*.2,Math.max(60,q[1]-V.s*.4)],'プロミネンス','');
+  }else if(part==='earth'){
+    /* 直径に地球を109個ならべる */
+    const d=2*V.s/109;
+    for(let i=0;i<109;i++){
+      g.beginPath(); g.arc(V.cx-V.s+d*(i+.5),V.cy,d/2,0,7); g.fillStyle=i%2?'#7FD0FF':'#1E63C8'; g.fill();
+    }
+    label('地球が約109個ならぶ',V.cx,V.cy-24,18);
+    label('直径 約139万km',V.cx,V.cy+26,18,'#FFD38A');
+    const e=[V.cx+V.s*1.28,V.cy-V.s*.6];
+    g.beginPath(); g.arc(e[0],e[1],Math.max(d/2,1.5),0,7); g.fillStyle='#7FD0FF'; g.fill();
+    path([[e[0],e[1]+7],[e[0],e[1]+44]],'#fff',2);
+    label('地球',e[0],e[1]+58,18); label('（同じ縮尺）',e[0],e[1]+80,13,'#C9D6F2');
+  }
+}
+
+function render(){
+  layout();
+  if(glOK){
+    gl.viewport(0,0,glc.width,glc.height);
+    gl.uniform2f(U.center, V.cx*V.dpr, glc.height-V.cy*V.dpr);
+    gl.uniform1f(U.scale, V.s*V.dpr);
+    gl.uniform3fv(U.R,V.r); gl.uniform3fv(U.U,V.u); gl.uniform3fv(U.C,V.c);
+    gl.uniform1f(U.rot, rotation()*RAD);
+    gl.uniform1i(U.cut, S.part==='inside'?1:0);
+    gl.uniform1i(U.eclipse, S.part==='eclipse'?1:0);
+    gl.uniform1i(U.flatMode, S.tab==='track'&&S.flat?1:0);
+    gl.uniform2f(U.flatPos, wrap180(lonNow(S.day))/90*.97, FLAT_Y);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+  }else{
+    label('この端末では立体の表示ができません',V.cx,V.cy,18);
+    return;
+  }
+  S.tab==='track' ? drawTrack() : drawStudy();
+}
+
+/* 中央と端の黒点の形（球の上の円を地球の向きから見た形） */
+function drawCard(cv,lon){
+  const dpr=Math.min(window.devicePixelRatio||1,2), w=cv.clientWidth, h=cv.clientHeight;
+  cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr);
+  const c=cv.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0);
+  const B=basis(0,TILT), mid=dir(-13,lon), k=Math.min(w,h)*.38/Math.sin(5*RAD);
+  const shape=(rad,color)=>{
+    c.beginPath();
+    ring(mid,rad,60).forEach((p,i)=>{
+      const x=w/2+(S.flat?dot(add(p,mid,-1),basis(lon,-13).r):dot(add(p,mid,-1),B.r))*k;
+      const y=h/2-(S.flat?dot(add(p,mid,-1),basis(lon,-13).u):dot(add(p,mid,-1),B.u))*k;
+      i?c.lineTo(x,y):c.moveTo(x,y);
+    });
+    c.closePath(); c.fillStyle=color; c.fill();
+  };
+  shape(4.6,'#73380F'); shape(2.3,'#1F0D07');
+}
+
+/* ---------- 操作 ---------- */
+const INFO={
+  null:['調べたいところを選ぼう','太陽は指で回せます。'],
+  surface:['表面　約6000℃','太陽は、自ら光を出す天体（恒星）です。'],
+  spot:['黒点　約4500℃','まわりより温度が低いので、暗く見えます。'],
+  inside:['中心　約1600万℃','中心に近いほど温度が高くなります。'],
+  prom:['プロミネンス','表面からふき出す、炎のように見えるガスです。'],
+  eclipse:['コロナ　100万℃以上','太陽の外側に広がる高温のガスです。ふだんは表面がまぶしくて見えません。'],
+  earth:['直径　約139万km（地球の約109倍）','小さな点が地球です。']
+};
+let anim=0;
+function turnTo(az,el){
+  cancelAnimationFrame(anim);
+  const a0=S.az, e0=S.el, da=wrap180(az-a0), t0=performance.now();
+  const step=t=>{
+    const k=Math.min(1,Math.max(0,(t-t0)/900)), e=k*k*(3-2*k);
+    S.az=a0+da*e; S.el=e0+(el-e0)*e; render();
+    if(k<1) anim=requestAnimationFrame(step);
+  };
+  anim=requestAnimationFrame(step);
+}
+function setDay(d){
+  S.day=Math.min(28,Math.max(0,d)); S.maxDay=Math.max(S.maxDay,S.day);
+  $('slider').value=S.day; $('date').textContent=dateLabel(S.day);
+  render();
+}
+let last=0, raf=0;
+function stop(){ S.playing=false; cancelAnimationFrame(raf); $('play').textContent='自動で動かす'; }
+function tick(t){
+  if(!S.playing) return;
+  const dt=Math.max(0,t-last)/1000; last=t;
+  setDay(S.day+dt*2.2);
+  if(S.day>=28){ stop(); return; }
+  raf=requestAnimationFrame(tick);
+}
+$('play').onclick=()=>{
+  if(S.playing){ stop(); return; }
+  if(S.day>=28) setDay(0);
+  S.playing=true; last=performance.now(); $('play').textContent='止める'; raf=requestAnimationFrame(tick);
+};
+$('fwd').onclick=()=>{ stop(); setDay(Math.floor(S.day+1e-6)+1); };
+$('back').onclick=()=>{ stop(); setDay(Math.ceil(S.day-1e-6)-1); };
+$('slider').oninput=e=>{ stop(); setDay(+e.target.value); };
+
+const press=(id,on)=>$(id).setAttribute('aria-pressed',on);
+function toggles(){
+  press('stamp',S.stamp); press('compare',S.compare); press('flat',S.flat);
+  $('cards').hidden=!S.compare;
+  if(S.compare){ drawCard($('cardC'),0); drawCard($('cardE'),70); }
+}
+function setFlat(on){
+  S.flat=on;
+  if(on){ cancelAnimationFrame(anim); S.az=0; S.el=TILT; }
+  toggles(); render();
+}
+$('stamp').onclick=()=>{ S.stamp=!S.stamp; toggles(); render(); };
+$('compare').onclick=()=>{ S.compare=!S.compare; toggles(); render(); };
+$('flat').onclick=()=>setFlat(!S.flat);
+$('viewEarth').onclick=()=>turnTo(0,TILT);
+$('viewTop').onclick=()=>{ if(S.flat) setFlat(false); turnTo(0,90); };
+$('reveal').onclick=()=>{ const on=$('answer').hidden; $('answer').hidden=!on; press('reveal',on); };
+function resetTrack(){
+  stop(); cancelAnimationFrame(anim);
+  Object.assign(S,{az:0,el:TILT,stamp:false,flat:false,compare:false,maxDay:0});
+  $('answer').hidden=true; press('reveal',false);
+  toggles(); setDay(0);
+}
+$('reset').onclick=resetTrack;
+
+function setPart(part){
+  cancelAnimationFrame(anim);
+  S.part=part;
+  document.querySelectorAll('[data-part]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.part===part));
+  const [t,d]=INFO[part];
+  $('info').innerHTML=`<b>${t}</b><p>${d}</p>`;
+  if(part==='inside') turnTo(35,28);
+  else if(part==='eclipse'||part==='earth'||part==='prom'||part==='spot') turnTo(0,TILT);
+  render();
+}
+document.querySelectorAll('[data-part]').forEach(b=>b.onclick=()=>setPart(b.dataset.part));
+
+function setTab(tab){
+  resetTrack(); S.tab=tab; S.part=null;
+  const track=tab==='track';
+  $('trackTools').hidden=!track; $('trackCtl').style.display=track?'grid':'none';
+  $('studyTools').hidden=track; $('info').hidden=track;
+  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===tab));
+  $('hint').textContent=track?'黒点群は、このあとどちらへ動くだろう。予想してから日付を進めよう。':'太陽はどんな天体だろう。ボタンを押して調べよう。';
+  if(!track) setPart(null); else render();
+}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+
+/* 指で回す／タップして調べる */
+let drag=null;
+over.addEventListener('pointerdown',e=>{
+  if(S.flat) return;
+  cancelAnimationFrame(anim);
+  drag={x:e.clientX,y:e.clientY,moved:0}; over.setPointerCapture(e.pointerId);
+});
+over.addEventListener('pointermove',e=>{
+  if(!drag) return;
+  const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+  drag.x=e.clientX; drag.y=e.clientY; drag.moved+=Math.abs(dx)+Math.abs(dy);
+  if(S.part==='eclipse'||S.part==='earth') return;
+  S.az=wrap180(S.az-dx*.4); S.el=Math.min(90,Math.max(-80,S.el+dy*.4)); render();
+});
+over.addEventListener('pointerup',e=>{
+  if(drag && drag.moved<8 && S.tab==='study' && S.part!=='inside' && S.part!=='earth' && S.part!=='eclipse'){
+    const box=over.getBoundingClientRect(), x=e.clientX-box.left, y=e.clientY-box.top;
+    const spot=proj(dir(-13,LON0+rotation()));
+    if(spot[2]>0 && Math.hypot(x-spot[0],y-spot[1])<Math.max(24,V.s*.12)) setPart('spot');
+    else if(PROMS.some(pr=>pr.some(p=>{const q=proj(p); return Math.hypot(q[0]-V.cx,q[1]-V.cy)>V.s && Math.hypot(x-q[0],y-q[1])<20;}))) setPart('prom');
+    else if(Math.hypot(x-V.cx,y-V.cy)<V.s) setPart('surface');
+  }
+  drag=null;
+});
+over.addEventListener('pointercancel',()=>drag=null);
+window.addEventListener('resize',()=>{ toggles(); render(); });
+if(document.fonts) document.fonts.ready.then(render);
+setTab('track');
+</script>
+</body>
+</html>
