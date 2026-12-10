@@ -409,7 +409,7 @@ function drawScene(g,w,h){
     label(g,'気温',w*0.055,h*0.315,16); label(g,'気温',w*0.945,h*0.315,16);
   }
 
-  // 気圧の高い・低い（相対表示）。高＝ぬりつぶし▲、低＝点線▼
+  // 地表の気圧の高い・低い（相対表示）。高＝ぬりつぶし▲、低＝点線▼。上空の気圧は出さない
   if(S.sub>=2){
     const box=(k,x,y,num,px)=>{
       const lab=(k==='hi'?'高 ▲':k==='lo'?'低 ▼':'ほぼ同じ')+(num?`　${num}`:'');
@@ -421,11 +421,6 @@ function drawScene(g,w,h){
     const yS=yg+sh+(h-yg-sh)*0.34;
     box(kSea,w*0.27,yS,Math.round(P0+d),f); box(kLand,w*0.73,yS,Math.round(P0-d),f);
     text(g,'地表',xc,yS-f*0.55,f); text(g,'（hPa）',xc,yS+f*0.65,16);
-    // 上空は地表と逆（ひかえめに）
-    const yU=h*0.215, fu=Math.max(16,f*0.85);
-    g.save(); g.globalAlpha=0.8;
-    box(calm?'eq':(d>0?'lo':'hi'),w*0.27,yU,null,fu); box(calm?'eq':(d>0?'hi':'lo'),w*0.73,yU,null,fu);
-    label(g,'上空',xc,yU,fu); g.restore();
   }
 
   if(S.sub<1) return;
@@ -555,7 +550,7 @@ function talk(){
     case 23: return {pose:'unazuku', say:`${fb('p2','land')}14時間で、陸の上は ${(-diffAt(landT,14,28)).toFixed(1)}℃、海の上は ${(-diffAt(seaT,14,28)).toFixed(1)}℃ 下がった。夜明け前は、陸のほうが海より冷たい。`, ask:'陸は冷めやすい。海は冷めにくい。海は温度が変わりにくいんだ。', acts:[['もう一度見る',()=>replay(2)],['つぎは「風」へ',()=>goStage(3),true]]};
     case 30: return {pose:'kangaeru', say:'昼の13時。陸の上の空気は、海の上の空気よりあたたかい。あたためられた空気は、軽くなるよ。', ask:'陸の上の軽くなった空気は、どう動くだろう？', choose:['p3a',[['up','上へのぼる'],['down','下へおりる'],['stay','動かない']]]};
     case 31: return {pose:'setsumei', say:`${fb('p3a','up')}陸の上の空気は、あたたまって軽くなり、のぼっていく。これが上昇気流。海の上の空気は、陸より冷たくて重いので、おりてくる。これが下降気流。`, ask:'このとき、地表の気圧はどうなっているだろう？', acts:[['気圧を見る',()=>setSub(2),true]]};
-    case 32: return {pose:'kangaeru', say:'陸の地表は、空気がのぼって減るので、気圧が低い。海の地表は、陸より気圧が高い。差は1〜2hPaほどのわずかな差。上空は、高い・低いが地表と逆になるよ。', ask:'地表の風は、どちら向きに吹くだろう？', choose:['p3b',WIND]};
+    case 32: return {pose:'kangaeru', say:'陸の地表は、空気がのぼって減るので、気圧が低い。海の地表は、陸より気圧が高い。差は1〜2hPaほどのわずかな差だよ。', ask:'地表の風は、どちら向きに吹くだろう？', choose:['p3b',WIND]};
     case 33: return {pose:'yubisashi', say:`${fb('p3b','s2l')}風は、気圧の高いほうから低いほうへ吹く。だから昼は、海から陸へ風が吹く。これが海風。上空では逆向きに流れて、空気は輪になってまわっているよ。`, ask:'夜は、陸のほうが海より冷たくなる。夜の地表の風は、どちら向きだろう？', choose:['p3c',WIND]};
     case 34: return {pose:'jikken', say:'夕方から夜へ進めるよ。矢印の太さと向きをよく見よう。', ask:'風の向きは、いつ入れ替わる？'};
     case 35: return {pose:'setsumei', say:`${fb('p3c','l2s')}夜は、陸の上の空気のほうが冷たくて重い。こんどは陸でおりて（下降気流）、海でのぼる（上昇気流）。地表では陸から海へ風が吹く。これが陸風。`, ask:'昼と夜のあいだの、朝と夕方は、風はどうなるだろう？', acts:[['時間を動かして確かめる',()=>setSub(6),true]]};
