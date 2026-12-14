@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>季節風のしくみ</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f7f4;color:#18344c;font:16px/1.6 "BIZ UDPGothic","Hiragino Sans","Yu Gothic",sans-serif}
+main{max-width:1230px;margin:auto;padding:20px 24px}
+header,.row,.guide,footer,.seasons,button{display:flex;align-items:center}
+header,.row,footer{justify-content:space-between;gap:12px}
+h1{font-size:clamp(19px,2.4vw,30px);margin:0;line-height:1.45}
+button{justify-content:center;gap:8px;border:1px solid #cad7dd;background:white;color:inherit;font:inherit;font-weight:bold;border-radius:12px;cursor:pointer;min-height:48px;padding:8px 15px;touch-action:manipulation}
+button:hover:enabled{box-shadow:0 0 0 2px #79a9b8}
+button:focus-visible{outline:3px solid #006bb2;outline-offset:3px}
+button:disabled{color:#72838e;background:#f0f3f5;cursor:default}
+#reset{white-space:nowrap;font-size:15px;min-height:42px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:16px;margin-top:16px}
+.map,aside{border:1px solid #cad9df;border-radius:20px;overflow:hidden;background:white}
+.map{display:flex;flex-direction:column}
+.row{padding:10px 16px;font-weight:bold}
+.seasons{gap:5px;background:#edf2f5;border-radius:14px;padding:4px}
+.seasons button{min-width:98px;border:0;background:none;font-size:19px;min-height:44px;padding:4px 10px}
+#summer[aria-pressed=true]{background:#ffdc94;color:#693509}
+#winter[aria-pressed=true]{background:#235a96;color:white}
+svg{display:block;width:100%;background:#cdeaf5;flex:auto}
+svg text{font-size:27px;font-weight:bold;fill:#153046;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
+
+#temps text{font-size:24px;stroke:none;fill:white}
+#pressure text{font-size:36px;stroke:none;fill:white}
+#pressure circle{stroke:white;stroke-width:4}
+#wind path{fill:none;stroke-linecap:round}
+.flow{stroke-dasharray:13 30;animation:flow 1.25s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-43}}
+.paused .flow{animation-play-state:paused}
+footer{padding:8px 14px;color:#496378;font-size:13px;min-height:60px}
+#motion{font-size:14px;min-height:42px;white-space:nowrap}
+aside{padding:16px;display:flex;flex-direction:column;gap:10px}
+aside button{justify-content:start;font-size:18px;padding:10px 14px}
+aside button[aria-pressed=true]{color:white;background:#175e69;border-color:#175e69}
+aside button span{margin-left:auto}
+.guide{align-items:flex-start;gap:10px;padding:13px 0 0;border-top:1px solid #dde5e8;margin-top:5px}
+.guide img{width:58px;height:67px;object-fit:contain}
+p{margin:0}
+#question{font-weight:bold;line-height:1.7}
+#bird{height:50px;width:56px;object-fit:contain}
+#legend{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:auto}
+#legend.flying img{animation:float 2s ease-in-out infinite}
+@keyframes float{50%{transform:translate(3px,-4px)}}
+[hidden]{display:none!important}
+@media(max-width:950px){
+main{padding:12px}.layout{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+aside{display:grid;grid-template-columns:repeat(4,1fr);padding:10px;gap:6px}
+aside button{justify-content:center;padding:5px;font-size:16px}
+aside button span{display:none}
+.guide,#legend{grid-column:1/-1;align-items:center;padding:0;margin:0;border:0}
+.guide img,#bird{width:43px;height:46px}
+svg{max-height:47vh}
+}
+@media(max-width:580px){
+main{padding:8px}header{gap:5px}#reset{padding:5px 8px;font-size:13px}
+.row{padding:6px 9px;font-size:13px}.seasons button{min-width:65px;font-size:16px}
+footer{font-size:11px;padding:6px 9px;min-height:54px}
+aside{grid-template-columns:1fr 1fr}
+svg text{font-size:32px}#temps text{font-size:28px}
+#motion{font-size:12px;padding:5px 8px}
+}
+
+.views{display:flex;gap:5px}
+.views button{min-height:44px;padding:6px 16px;border-radius:10px}
+.views [aria-pressed=true]{background:#164e62;color:white;border-color:#164e62}
+canvas{display:block;width:100%;height:auto;aspect-ratio:900/510;margin:auto}
+.map{background:#eef6fa}
+.row,footer{background:white}
+@media(max-width:950px){canvas{max-height:47vh;object-fit:contain}}
+@media(max-width:620px){.row{flex-wrap:wrap;gap:5px}.views{flex:1}.views button{flex:1;padding:4px 5px;white-space:nowrap}.seasons button{min-width:49px}.row{padding:6px}}
+
+#model{position:relative;isolation:isolate;aspect-ratio:1.85;background:linear-gradient(#87bdde,#e2f4fc 65%,#b9d7e4);overflow:hidden;margin:auto 0}
+#model canvas{position:absolute;inset:0;height:100%;max-height:none;touch-action:none;cursor:grab;outline-offset:-3px}
+#model canvas:active{cursor:grabbing}
+.place{position:absolute;transform:translate(-50%,-50%);display:grid;pointer-events:none;text-align:center;font-size:clamp(11px,1.25vw,16px);white-space:nowrap;line-height:1.55;border-radius:8px;overflow:hidden;background:#102e44e8;color:white;box-shadow:0 1px 6px #09243f44}
+.place>*{padding:0 8px}
+.place span{background:#e0f2ff;color:#134c86}
+.place.warm span{background:#fff1d9;color:#97360d}
+.place strong{background:#155ab2}
+.place.warm strong{background:#b63a31}
+#camera{display:flex;align-items:center;justify-content:center;gap:6px;padding:7px;flex-wrap:wrap;background:#edf5f9;font-size:14px}
+#camera button{min-height:40px;padding:5px 10px}
+
+#choices{display:flex;flex-direction:column;gap:6px;grid-column:1/-1}
+#choices button{font-size:16px;justify-content:center;padding:6px;border-color:#539098}
+#choices [aria-pressed=true]::before{content:"✓"}
+.current{padding:2px 5px;background:#165597}.current.warm{background:#a44719}
+#result{white-space:pre-line;grid-column:1/-1;font-weight:bold;font-size:14px;color:#115760}
+#source{font-size:11px;color:#496378}
+@media(max-width:950px){#choices{grid-row:2;flex-direction:row}#choices button{flex:1}#model{max-height:45vh;width:100%}}
+@media(max-width:600px){#model{aspect-ratio:1.38}#camera{font-size:12px}.place>*{padding:0 4px}}
+@media(min-width:951px) and (max-height:760px){
+#model, .map > svg, #terrain{max-height:calc(100vh - 260px);object-fit:contain}
+aside{padding:10px;gap:7px}aside button{min-height:40px;padding:5px 10px;font-size:16px}
+.guide img{height:52px}#bird{height:42px}footer{min-height:50px}
+}
+</style>
+<main>
+<header><h1>季節風は、どんなしくみで吹くのだろう？</h1><button id="reset">↺ 最初に戻す</button></header>
+<div class="layout">
+<section class="map">
+<div class="row">
+<div class="seasons"><button id="summer">☀ 夏</button><button id="winter">❄ 冬</button></div>
+<div class="views" role="group" aria-label="見る方向">
+<button data-view="map">地図</button><button data-view="profile">断面図</button><button data-view="model">立体図</button>
+</div>
+</div>
+<svg viewBox="0 0 900 510" role="img" aria-label="日本付近の地図">
+<defs>
+<pattern id="grid" width="125" height="160" patternUnits="userSpaceOnUse">
+<path d="M125 0H0V160" fill="none" stroke="#528598" stroke-opacity=".28" stroke-width="2"/>
+</pattern>
+<radialGradient id="warm"><stop stop-color="#ff9355"/><stop offset="1" stop-color="#ffba73" stop-opacity="0"/></radialGradient>
+<radialGradient id="cool"><stop stop-color="#79b3ff"/><stop offset="1" stop-color="#639ff3" stop-opacity="0"/></radialGradient>
+<marker id="arrow" viewBox="0 0 40 40" markerWidth="40" markerHeight="40" refX="10" refY="20" orient="auto" markerUnits="userSpaceOnUse">
+<path d="M3 2L37 20 3 38 9 20Z" fill="#124764" stroke="white" stroke-width="2"/>
+</marker>
+</defs>
+<image href="coast.svg" width="900" height="510"/>
+<rect width="900" height="510" fill="url(#grid)"/>
+<g id="temps" visibility="hidden">
+<ellipse cx="145" cy="95" rx="310" ry="245"/>
+<ellipse cx="746" cy="402" rx="330" ry="254"/>
+<g transform="translate(150 124)"><rect x="-121" y="-25" width="242" height="49" rx="24"/><text y="9"></text></g>
+<g transform="translate(745 435)"><rect x="-121" y="-25" width="242" height="49" rx="24"/><text y="9"></text></g>
+</g>
+<g id="pressure" visibility="hidden">
+<g transform="translate(178 207)"><circle r="35"/><text y="13"></text></g>
+<g transform="translate(727 282)"><circle r="35"/><text y="13"></text></g>
+</g>
+<g id="wind" visibility="hidden"></g>
+<text x="152" y="66">ユーラシア大陸</text>
+<text x="745" y="380" letter-spacing="7">太平洋</text>
+<text x="482" y="223">日本</text>
+<path d="M482 231L484 268" stroke="#17364a" stroke-width="2"/>
+<text x="850" y="51">北</text>
+<path d="M850 63L838 105 850 97 862 105Z" fill="#17364a"/>
+</svg>
+<canvas id="terrain" width="1800" height="1020" hidden role="img"></canvas>
+<div id="model" hidden><canvas tabindex="0" role="img"></canvas></div>
+<div id="camera" hidden>
+<span>ドラッグで回転</span><button id="home">最初の視点</button><button id="overhead">真上</button><button id="reverse">反対側</button>
+</div>
+<footer><p id="caption"></p><button id="motion" hidden></button></footer>
+<div id="source" style="text-align:center" hidden>地形データ　Mapzen Terrain Tiles / NOAA ETOPO1</div>
+</section>
+<aside>
+<button data-step="0">予想する</button>
+<div id="choices" role="group" aria-label="風向の予想">
+<button data-guess="land">大陸から海へ</button>
+<button data-guess="sea">海から大陸へ</button>
+</div>
+<button data-step="1">① 気温の違い<span>›</span></button>
+<button data-step="2">② 空気の上下<span>›</span></button>
+<button data-step="3">③ 気圧<span>›</span></button>
+<button data-step="4">④ 風向<span>›</span></button>
+<div class="guide"><img src="kangaeru.webp" alt="なぎら"><p id="question" aria-live="polite"></p></div>
+<p id="result" aria-live="polite"></p><div id="legend" hidden><img id="bird" src="kaze.webp" alt="風の鳥"><p id="direction"></p></div>
+</aside>
+</div>
+</main>
+<script src="../henseifu-sim/three.min.js"></script>
+<script src="relief.js"></script>
+<script src="globe.js"></script>
+<script src="terrain.js"></script>
+<script>
+const get = id => document.getElementById(id);
+const steps = [...document.querySelectorAll('[data-step]')];
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let summer = true;
+let step = 0;
+let playing = !reduceMotion.matches;
+const terrain = createTerrain(get('terrain'));
+const views = [...document.querySelectorAll('[data-view]')];
+let mode = 'model';
+const model = window.THREE && typeof relief !== 'undefined' ? createRelief(get('model')) : null;
+const finalStep = steps.length - 1;
+const newSeason = () => ({guess: '', reached: 0, step: 0});
+const progress = {summer: newSeason(), winter: newSeason()};
+const currentSeason = () => summer ? progress.summer : progress.winter;
+const choices = [...document.querySelectorAll('[data-guess]')];
+choices.forEach(button => button.onclick = () => {
+  const current = currentSeason();
+  if (current.reached === finalStep) return;
+  current.guess = button.dataset.guess;
+  render();
+});
+const routes = [
+  [[478,427],[427,376],[351,296],[292,203]],
+  [[562,370],[493,330],[420,237],[352,143]],
+  [[638,308],[549,258],[475,160],[436,86]]
+];
+function drawWind() {
+  const wind = get('wind');
+  wind.replaceChildren();
+  for (const route of routes) {
+    const [start, a, b, end] = summer ? route : [...route].reverse();
+    for (const [color,width] of [['white',22],['#124764',16],['#8af5ec',6]]) {
+      const line = document.createElementNS('http://www.w3.org/2000/svg','path');
+      line.setAttribute('d', 'M'+start+' C'+[a,b,end].join(' '));
+      line.setAttribute('stroke',color);
+      line.setAttribute('stroke-width',width);
+      if (width === 6) {
+        line.setAttribute('marker-end','url(#arrow)');
+        line.classList.add('flow');
+      }
+      wind.append(line);
+    }
+  }
+}
+function showMotion() {
+  terrain(model && mode === 'model' ? 'map' : mode, summer, step, playing);
+  model?.update(mode,summer,step,playing);
+  get('wind').classList.toggle('paused', !playing);
+  get('legend').classList.toggle('flying', playing && step === finalStep);
+  get('motion').textContent = playing ? 'Ⅱ 動きを止める' : '▷ 動かす';
+}
+function render() {
+  for (const button of views) button.setAttribute('aria-pressed', button.dataset.view === mode);
+  const map = document.querySelector('svg');
+  map.toggleAttribute('hidden',mode !== 'map');
+  const orbit = Boolean(model && mode === 'model');
+  get('terrain').hidden = mode === 'map' || orbit;
+  get('camera').hidden = get('model').hidden = get('source').hidden = !orbit;
+  const current = currentSeason();
+  const guess = current.guess;
+  get('choices').hidden = step !== 0;
+  const picked = choices.find(b=>b.dataset.guess===guess);
+  choices.forEach(button => {
+    button.setAttribute('aria-pressed', button === picked);
+    button.disabled = current.reached === finalStep;
+  });
+  get('result').hidden = !guess || (step === 0 && current.reached < finalStep);
+  const match = guess === (summer ? 'sea':'land');
+  const feedback = match ? '予想どおり！' : '予想と逆だね。';
+  get('result').textContent = picked
+    ? '自分の予想　'+picked.textContent+(step === finalStep ? '\n'+feedback : '')
+    : '';
+  get('caption').textContent = mode === 'map'
+    ? '日本付近の模式図。気温は同じ季節内での比較。矢印の動きは実際の風速とは異なります。'
+    : '模式図。気温は大陸と海洋の比較です。地形の高さと空気の動きは強調しています。';
+  get('summer').setAttribute('aria-pressed', summer);
+  get('winter').setAttribute('aria-pressed', !summer);
+  steps.forEach((button, i) => {
+    button.disabled = i > 0 && (!guess || i > current.reached + 1);
+    button.setAttribute('aria-pressed', i === step);
+  });
+  Object.entries({temps:1, pressure:3, wind:finalStep}).forEach(([id,threshold]) => {
+    get(id).setAttribute('visibility', step >= threshold ? 'visible' : 'hidden');
+  });
+  const season = summer ? '夏' : '冬';
+  const description = [season+'の日本付近'];
+  for (let i=0; i<2; i++) {
+    const warm = i === 0 ? summer : !summer;
+    const temp = get('temps').querySelectorAll('g')[i];
+    const pressure = get('pressure').children[i];
+    const label = warm ? '気温が高い' : '気温が低い';
+    const level = warm ? '低' : '高';
+    temp.querySelector('text').textContent = label;
+    temp.querySelector('rect').setAttribute('fill',warm ? '#a64019' : '#195795');
+    get('temps').children[i].setAttribute('fill',warm ? 'url(#warm)' : 'url(#cool)');
+    pressure.querySelector('text').textContent = level;
+    pressure.querySelector('circle').setAttribute('fill',warm ? '#bd3349' : '#174986');
+    if (step >= 1) description.push((i === 0 ? '大陸は' : '太平洋は')+label);
+    if (step >= 3) description.push('地表付近の気圧は'+level+'い');
+  }
+  const direction = summer ? '夏は海から大陸へ。図は南東の風の例。' : '冬は大陸から海へ。図は北西の風の例。';
+  const vertical = summer ? '大陸側で上昇し、海洋側で下降' : '海洋側で上昇し、大陸側で下降';
+  if (step >= 2) description.push(vertical);
+  if (step === finalStep) description.push(direction);
+  document.querySelector('svg').setAttribute('aria-label',description.join('。'));
+  get('terrain').setAttribute('aria-label', description.join('。'));
+  get('model').querySelector('canvas').setAttribute('aria-label',description.join('。')+'。矢印キーでも回転できます。');
+  get('question').textContent = [
+    current.reached === finalStep ? season+'の予想は記録済み。どの段階から見直そうか？' : season+'の風はどちらから吹くかな？　予想を選んでみよう。',
+    '陸は海より温まりやすく、冷めやすい。夏と冬で、どちらの気温が高いかな？',
+    '暖かい側では空気が上昇し、冷たい側では下降する。断面図で確かめよう。',
+    'この模式図では、地表付近の気圧は上昇する側で低く、下降する側で高い。風はどちらへ吹くかな？',
+    '風向が変わる理由を、海陸風とつなげて説明してみよう。'
+  ][step];
+  get('direction').textContent = step === 2 ? vertical+'する。' : direction+' 地表付近では、気圧の高い側から低い側へ吹く。';
+  get('legend').hidden = step !== 2 && step !== finalStep;
+  get('motion').hidden = step < 2 || (mode === 'map' && step < finalStep);
+  drawWind();
+  showMotion();
+}
+views.forEach(button => button.onclick = () => {
+  mode = button.dataset.view;
+  render();
+});
+steps.forEach((button,i) => button.onclick = () => {
+  const current = currentSeason();
+  current.step = step = i;
+  current.reached = Math.max(current.reached, i);
+  render();
+});
+function selectSeason(isSummer) {
+  summer = isSummer;
+  step = currentSeason().step;
+  render();
+}
+get('summer').onclick = () => selectSeason(true);
+get('winter').onclick = () => selectSeason(false);
+get('motion').onclick = () => { playing = !playing; showMotion(); };
+get('reset').onclick = () => {
+  summer = true;
+  mode = 'model';
+  model?.reset();
+  progress.summer = newSeason();
+  progress.winter = newSeason();
+  step = 0;
+  playing = !reduceMotion.matches;
+  render();
+};
+render();
+</script>
+</html>
