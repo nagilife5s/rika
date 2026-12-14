@@ -6,108 +6,157 @@
 <title>太陽の日周運動</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
 <style>
-:root{color-scheme:light;--bg:#FAF8F3;--panel:#fff;--ink:#1A2B4C;--muted:#5B6678;--line:#C9CFDA;--blue:#2E6FB7;--accent:#E55A00;--red:#D0102F}
+:root{color-scheme:light;--bg:#FAF8F3;--panel:#fff;--ink:#1A2B4C;--muted:#5B6678;--line:#C9CFDA;--soft:#EDF0F5;--blue:#2E6FB7;--accent:#C94F00;--gap:8px}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:'BIZ UDPGothic','Hiragino Sans','Yu Gothic',sans-serif;line-height:1.5;padding:10px max(12px,env(safe-area-inset-right)) 24px max(12px,env(safe-area-inset-left));-webkit-user-select:none;user-select:none}
-.wrap{max-width:1180px;margin:0 auto;display:grid;gap:10px}
-header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
-h1{font-size:1.25rem;margin:0}
-h2{font-size:1rem;margin:0}
-button{font:inherit;font-weight:700;min-height:44px;padding:6px 14px;border-radius:10px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer;touch-action:manipulation}
-button[aria-pressed="true"]{background:var(--ink);color:#fff}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'BIZ UDPGothic','Hiragino Sans','Yu Gothic',sans-serif;line-height:1.4;padding:8px max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));-webkit-user-select:none;user-select:none}
+.wrap{max-width:1240px;margin:0 auto;display:grid;gap:var(--gap)}
+header{display:grid;grid-template-columns:auto minmax(0,640px);gap:8px 20px;align-items:center;justify-content:space-between}
+h1{font-size:1.2rem;margin:0}
+h2{font-size:1.05rem;margin:0;line-height:1.25}
+h2 small{display:block;font-size:.78rem;font-weight:400;color:var(--muted)}
+button{font:inherit;font-weight:700;min-height:44px;padding:4px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;touch-action:manipulation;white-space:nowrap}
+button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
 button.main{background:var(--accent);border-color:var(--accent);color:#fff}
 button:disabled{opacity:.4;cursor:default}
 button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.label{font-weight:700;font-size:.9rem;color:var(--muted);min-width:4.5em}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;display:grid;gap:8px;align-content:start}
-.layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:10px;align-items:start}
+/* 1つだけ選ぶボタンは、つながった形にする */
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;background:var(--soft);border-radius:12px;padding:3px}
+.seg button{border-color:transparent;background:transparent;padding:4px 8px;min-height:44px}
+.seg button[aria-pressed="true"]{background:var(--ink)}
+.tabs button{line-height:1.2}
+.tabs small{display:block;font-size:.75rem;font-weight:400}
+.task{margin:0;font-weight:700;font-size:1rem}
+.task small{font-weight:400;font-size:.85rem;color:var(--muted);margin-left:.6em}
+.ctl{display:flex;flex-wrap:wrap;gap:8px}
+.ctl .seg:first-child{flex:1 1 320px}
+.ctl .seg:last-child{flex:0 1 300px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 10px;display:grid;gap:6px;align-content:start;min-width:0}
+.bar{display:flex;gap:6px;align-items:center;min-height:44px}
+.bar h2{margin-right:auto}
+.layout,.globeLayout{display:grid;gap:var(--gap)}
+.layout{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+.ws .layout{grid-template-columns:minmax(0,1fr) 250px}
+.globeLayout{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
 canvas{display:block;width:100%;touch-action:none;cursor:grab}
 canvas:active{cursor:grabbing}
-#sky{height:clamp(300px,calc(100vh - 340px),560px)}
-.obs #sky{height:clamp(300px,calc(100vh - 440px),560px)}
-#obsCtl{display:flex;flex-wrap:wrap;gap:8px 24px;padding:8px 10px}
-#obsCtl .label{min-width:0}
-#earth{aspect-ratio:1/.86}
-.side{display:grid;gap:10px}
-.readout{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:baseline;margin:0}
-.readout dt{color:var(--muted);font-size:.9rem}
-.readout dd{margin:0;font-size:1.35rem;font-weight:700}
-.time{font-size:1.8rem;font-weight:700;min-width:4.6em;text-align:center;font-variant-numeric:tabular-nums}
-input[type=range]{width:100%;height:34px;accent-color:var(--accent)}
-.msg{margin:0;min-height:1.5em;font-weight:700;color:var(--accent)}
-.hint{margin:0;font-size:.85rem;color:var(--muted)}
-#globeView{display:grid;gap:10px}
-.globeLayout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:10px;align-items:start}
-#globe,#bigDome{height:clamp(320px,calc(100vh - 320px),540px)}
-#bigWrap,#globeWrap{position:relative}
+.stage{position:relative}
+#sky{height:clamp(250px,calc(100vh - 376px),600px)}
+.ws #sky{height:clamp(280px,calc(100vh - 320px),640px)}
+#earth{height:clamp(250px,calc(100vh - 372px),652px)}
+#globe,#bigDome{height:clamp(270px,calc(100vh - 318px),600px)}
 #flow{position:absolute;inset:0;height:100%;pointer-events:none}
-#bigEmpty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--muted);font-weight:700;padding:20px;margin:0;pointer-events:none}
-@media (max-width:760px){.globeLayout{grid-template-columns:1fr}#globe,#bigDome{height:min(60vh,460px)}.layout{grid-template-columns:1fr}#sky,.obs #sky{height:min(58vh,480px);min-height:300px}#earth{max-width:420px;margin:0 auto}}
+.turn{position:absolute;right:4px;bottom:4px;margin:0;padding:3px 10px;border-radius:99px;background:rgba(26,43,76,.78);color:#fff;font-size:.8rem;pointer-events:none}
+.read{position:absolute;left:0;top:0;margin:0;display:grid;grid-template-columns:auto auto;gap:0 8px;align-items:baseline;pointer-events:none}
+.read dt{color:var(--muted);font-size:.85rem}
+.read dd{margin:0;font-size:1.2rem;font-weight:700}
+.msg{margin:0;min-height:1.4em;font-weight:700;color:var(--accent);text-align:center}
+.hint{margin:0;font-size:.8rem;color:var(--muted)}
+.names{display:grid;gap:8px}
+#earthNote{text-align:center}
+#bigEmpty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--muted);font-weight:700;margin:0;pointer-events:none}
+#globeView{display:grid;gap:var(--gap)}
+.spots{display:grid;grid-template-columns:1fr auto;gap:8px}
+/* 時刻はいつも画面の下に出しておく */
+.clock{position:sticky;bottom:0;z-index:2;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 20px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px 14px 0 0;padding:8px 12px max(8px,env(safe-area-inset-bottom));box-shadow:0 -3px 12px rgba(26,43,76,.08)}
+.keys{display:flex;gap:6px;align-items:center}
+.time{font-size:1.6rem;font-weight:700;min-width:3.6em;text-align:center;font-variant-numeric:tabular-nums}
+#play{min-width:7em}
+input[type=range]{display:block;width:100%;height:30px;margin:0;accent-color:var(--accent)}
+.ticks{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);line-height:1}
+.ticks span{width:16px;display:flex;justify-content:center;white-space:nowrap}
+.ticks span:first-child{justify-content:flex-start}.ticks span:last-child{justify-content:flex-end}
+@media (max-width:760px){
+  body{padding-top:6px}
+  header{grid-template-columns:1fr;gap:4px}
+  h1{font-size:1rem}
+  .layout,.ws .layout,.globeLayout{grid-template-columns:minmax(0,1fr)}
+  .task{font-size:.92rem}.task small{display:block;margin:0}
+  .ctl{gap:4px}.ctl .seg:first-child,.ctl .seg:last-child{flex:1 1 100%}
+  .tabs button,.seg button{padding:4px 2px;font-size:.9rem}
+  .bar button{padding:4px 9px;font-size:.88rem}
+  .panel{padding:6px 8px;gap:4px}
+  #sky{height:250px}.ws #sky{height:330px}#earth{height:200px}#globe{height:285px}#bigDome{height:270px}
+  .names{grid-template-columns:repeat(4,1fr)}.names h2,.names .hint{grid-column:1/-1}.names button{padding:4px 2px;font-size:.85rem}
+  .clock{grid-template-columns:minmax(0,1fr);padding-top:6px}
+  .clock .slide{order:-1}
+  .keys{justify-content:space-between;gap:3px}.keys button{padding:4px 5px;font-size:.84rem}
+  .time{font-size:1.2rem;min-width:2.6em}.keys #play{min-width:5.4em}
+  .spots{gap:4px}.spots>button{padding:4px 6px;font-size:.84rem}
+  /* 天球の図：見出しは図に重ねる */
+  .ws #sky{height:318px}.ws .layout section:first-child .bar{position:absolute}
+  .names h2{grid-column:1/3}.names .hint{grid-column:1/-1}
+  /* 太陽の動き：空と地球を続けて見せ、切りかえは下に置く */
+  .obs .layout{order:1;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px 8px;gap:2px}
+  .obs .layout>.panel{display:contents}
+  .obs .ctl{order:2}.obs .clock{order:3}
+  .obs #sky{height:212px}.obs #earth{height:178px}
+  .obs .look{order:1;grid-template-columns:3em;align-items:center;margin-top:4px}
+  .obs .look::before{content:attr(data-l);font-size:.82rem;color:var(--muted);text-align:center}
+}
 </style>
 </head>
-<body>
+<body class="ws">
 <div class="wrap">
   <header>
     <h1>太陽の日周運動</h1>
-    <div class="row" role="group" aria-label="モード">
-      <button id="modeWs" aria-pressed="true">ワークシートの図</button>
-      <button id="modeObs" aria-pressed="false">太陽を観察する</button>
-      <button id="modeGlobe" aria-pressed="false">地球と4つの場所</button>
+    <div class="seg tabs" role="group" aria-label="画面を選ぶ">
+      <button id="modeWs" aria-pressed="true">天球の図<small>プリント 2・3</small></button>
+      <button id="modeObs" aria-pressed="false">太陽の動き<small>プリント 1・4</small></button>
+      <button id="modeGlobe" aria-pressed="false">4つの場所<small>プリント 5</small></button>
     </div>
   </header>
+  <p class="task" id="task"></p>
 
-  <div class="panel" id="obsCtl" hidden>
-    <div class="row" role="group" aria-label="場所">
-      <span class="label">場所</span>
+  <div class="ctl" id="obsCtl" hidden>
+    <div class="seg" role="group" aria-label="場所">
       <button data-place="jp">日本</button>
       <button data-place="eq">赤道</button>
       <button data-place="np">北極</button>
       <button data-place="sh">南半球</button>
-      <span class="hint">予想をプリントに書いてから切りかえよう</span>
     </div>
-    <div class="row" role="group" aria-label="季節">
-      <span class="label">季節</span>
-      <button data-season="winter">冬（12月）</button>
+    <div class="seg" role="group" aria-label="季節">
       <button data-season="equinox">春分・秋分</button>
-      <span class="hint" id="seasonNote"></span>
+      <button data-season="winter" id="seasonW">冬（12月）</button>
     </div>
   </div>
 
   <div id="globeView" hidden>
-    <div class="panel">
-      <div class="row" role="group" aria-label="場所を選ぶ">
-        <button data-spot="0">ア（北極）</button>
-        <button data-spot="1">イ（日本）</button>
-        <button data-spot="2">ウ（赤道）</button>
-        <button data-spot="3">エ（南半球）</button>
-        <button id="hidePaths">通り道をかくす</button>
-        <span class="hint">予想をプリントに書いてから、場所を押そう（春分・秋分ごろの正午）</span>
+    <div class="spots">
+      <div class="seg" role="group" aria-label="場所を選ぶ">
+        <button data-spot="0">ア 北極</button>
+        <button data-spot="1">イ 日本</button>
+        <button data-spot="2">ウ 赤道</button>
+        <button data-spot="3">エ 南半球</button>
       </div>
+      <button id="hidePaths">最初から</button>
     </div>
     <div class="globeLayout">
       <section class="panel">
-        <div class="row">
-          <h2 style="margin-right:auto">地球についた透明半球（指で回せる）</h2>
-          <button id="rayToggle" aria-pressed="true">太陽光線 オン</button>
-          <button id="globeHome">最初の向き</button>
+        <div class="bar">
+          <h2>神目線<small>宇宙から見た地球</small></h2>
+          <button id="rayToggle" aria-pressed="true">太陽の光</button>
+          <button id="globeHome">向きをもどす</button>
         </div>
-        <div id="globeWrap">
+        <div class="stage">
           <canvas id="globe" role="img" aria-label="地球の4か所に透明半球と観測者がついた図"></canvas>
           <canvas id="flow" aria-hidden="true"></canvas>
+          <p class="turn">指で回せる</p>
         </div>
+        <p class="hint">※ 太陽・人・半球の大きさと、太陽までのきょりは、実際とちがいます。</p>
       </section>
       <section class="panel">
-        <h2 id="bigTitle">大きく見る</h2>
-        <div id="bigWrap">
-          <canvas id="bigDome" role="img" aria-label="選んだ場所の透明半球"></canvas>
-          <p id="bigEmpty">ア〜エを押すと、<br>その場所の半球がここに大きく出る。</p>
+        <div class="bar">
+          <h2>人目線<small id="bigTitle">その場所の透明半球</small></h2>
+          <button id="sunRun" class="main">▶ 自転させる</button>
         </div>
-        <div class="row" id="bigCtl">
-          <button id="onEarth">地球についたまま</button>
-          <button id="stand">水平に起こす</button>
-          <button id="sunRun" class="main">地球を自転させる</button>
+        <div class="stage">
+          <canvas id="bigDome" role="img" aria-label="選んだ場所の透明半球"></canvas>
+          <p id="bigEmpty">ア〜エを押すと<br>ここに大きく出る</p>
+        </div>
+        <div class="seg" id="bigCtl" role="group" aria-label="半球の向き">
+          <button id="onEarth">地球の上のまま</button>
+          <button id="stand">地面を水平にする</button>
         </div>
         <p class="msg" id="globeMsg" aria-live="polite"></p>
       </section>
@@ -115,55 +164,66 @@ input[type=range]{width:100%;height:34px;accent-color:var(--accent)}
   </div>
 
   <div class="layout">
-    <section class="panel" aria-label="空の図">
-      <div class="row">
-        <h2 style="margin-right:auto">地上から見た空（指で回せる）</h2>
-        <button data-view="home">最初の向き</button>
-        <button data-view="top">真上</button>
-        <button data-view="south" id="vSouth">南から</button>
-        <button data-view="east" id="vEast">東から</button>
-      </div>
-      <canvas id="sky" role="img" aria-label="透明半球に太陽の通り道をかいた図"></canvas>
-      <div class="row" role="group" aria-label="図に表示するもの">
-        <span class="label">表示する</span>
-        <button data-show="dir" class="wsOnly" aria-pressed="false">方位</button>
-        <button data-show="zen" class="wsOnly" aria-pressed="false">天頂</button>
-        <button data-show="mer" class="wsOnly" aria-pressed="false">子午線</button>
+    <section class="panel">
+      <div class="bar">
+        <h2>人目線<small>地上から見た空</small></h2>
         <button data-show="alt" id="altBtn" aria-pressed="false">南中高度</button>
       </div>
-      <div class="row" style="justify-content:center">
-        <button id="reset">6時にもどす</button>
-        <button id="back">◀ 1時間</button>
-        <span class="time" id="time" aria-live="polite">12時</span>
-        <button id="fwd" class="main">1時間 ▶</button>
-        <button id="play">自動で動かす</button>
-      </div>
-      <input id="slider" type="range" min="6" max="30" step="1" value="12" aria-label="時刻">
-      <p class="msg" id="msg" aria-live="polite"></p>
-    </section>
-
-    <div class="side">
-      <section class="panel" id="readPanel">
-        <h2>いまの太陽</h2>
-        <dl class="readout">
+      <div class="stage">
+        <canvas id="sky" role="img" aria-label="透明半球に太陽の通り道をかいた図"></canvas>
+        <dl class="read" id="readPanel">
           <dt>方位</dt><dd id="rDir"></dd>
           <dt>高度</dt><dd id="rAlt"></dd>
         </dl>
-      </section>
-      <section class="panel">
-        <div class="row">
-          <h2 style="margin-right:auto">宇宙から見た地球</h2>
-          <button id="earthToggle" class="wsOnly">見る</button>
-        </div>
-        <div id="earthBody">
-          <div class="row">
-            <button data-eview="pole">北極側から</button>
-            <button data-eview="side">横から</button>
-          </div>
-          <canvas id="earth" role="img" aria-label="自転する地球と観測者。太陽の光は左から当たる"></canvas>
-          <p class="hint">太陽の光は左から。赤い人が観測者。</p>
-        </div>
-      </section>
+        <p class="turn">指で回せる</p>
+      </div>
+      <p class="msg" id="msg" aria-live="polite"></p>
+      <div class="seg look" data-l="空" role="group" aria-label="見る向き">
+        <button data-view="home">ななめ</button>
+        <button data-view="top">真上から</button>
+        <button data-view="south" id="vSouth">南から</button>
+        <button data-view="east" id="vEast">東から</button>
+      </div>
+    </section>
+
+    <section class="panel" id="namesPanel">
+      <div class="names">
+        <h2>たしかめる</h2>
+        <p class="hint">プリントに書いてから押そう</p>
+        <button data-show="dir" aria-pressed="false">方位</button>
+        <button data-show="zen" aria-pressed="false">Fの名前</button>
+        <button data-show="mer" aria-pressed="false">子午線</button>
+        <button data-show="alt" aria-pressed="false">南中高度</button>
+      </div>
+    </section>
+
+    <section class="panel" id="earthPanel">
+      <div class="bar">
+        <h2>神目線<small>宇宙から見た地球</small></h2>
+        <button data-show="spin" aria-pressed="false">自転の向き</button>
+      </div>
+      <div class="stage">
+        <canvas id="earth" role="img" aria-label="自転する地球と観測者。太陽の光は左から当たる"></canvas>
+      </div>
+      <p class="hint" id="earthNote">赤い人が観測者。太陽の光は左から。</p>
+      <div class="seg look" data-l="地球" role="group" aria-label="地球を見る向き">
+        <button data-eview="pole">北極の上から</button>
+        <button data-eview="side">横から</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="clock" id="clock">
+    <div class="keys">
+      <button id="reset">6時へ</button>
+      <button id="back" aria-label="1時間もどす">−1時間</button>
+      <span class="time" id="time">12時</span>
+      <button id="fwd" aria-label="1時間すすめる">＋1時間</button>
+      <button id="play" class="main">▶ 動かす</button>
+    </div>
+    <div class="slide">
+      <input id="slider" type="range" min="6" max="30" step="1" value="12" aria-label="時刻">
+      <div class="ticks" aria-hidden="true"><span>6時</span><span>12時</span><span>18時</span><span>翌0時</span><span>翌6時</span></div>
     </div>
   </div>
 </div>
@@ -174,14 +234,15 @@ const RAD = Math.PI/180;
 const PLACES = {jp:35, eq:0, np:90, sh:-35};
 const DECL = {winter:-23.4, equinox:0};
 const HOME = {ws:{az:83,el:15.3}, obs:{az:68,el:20}};
+const homeOf=()=>S.mode==='obs'&&S.place==='sh'?{az:112,el:20}:HOME[S.mode];
 const $ = id => document.getElementById(id);
 
 const S = {
-  mode:'ws', place:'jp', season:'winter', t:12,
+  mode:'ws', place:'jp', season:'equinox', t:12,
   az:HOME.ws.az, el:HOME.ws.el,
-  show:{dir:false,zen:false,mer:false,alt:false},
-  earth:false, eview:'pole', eaz:180, eel:90,
-  playing:false, note:''
+  show:{dir:false,zen:false,mer:false,alt:false,spin:false},
+  view:'home', eview:'pole', eaz:180, eel:90,
+  playing:false
 };
 
 /* ---------- 天文 ---------- */
@@ -253,7 +314,7 @@ function drawSky(){
   const {g,w,h}=fit($('sky'));
   const ws=S.mode==='ws', phi=lat(), pole=phi===90;
   const cam=camera(S.az,S.el);
-  const R=Math.min(w/2.45, h/(ws?2.42:2.05)), cx=w/2, cy=h*(ws?.5:.58);
+  const R=Math.min(w/2.45, h/(ws?2.42:2.25)), cx=w/2, cy=h*(ws?.5:.58);
   const P=v=>[cx+dot(v,cam.r)*R, cy-dot(v,cam.u)*R];
   const front=v=>dot(v,cam.c)>=0;
   const show={dir:!ws||S.show.dir, zen:!ws||S.show.zen, mer:!ws||S.show.mer, alt:S.show.alt&&!pole};
@@ -372,21 +433,21 @@ function drawSky(){
   // 太陽
   const [sx,sy]=P(sv), sr=Math.max(10,R*.045);
   g.globalAlpha=up?1:.45;
-  g.strokeStyle=ws?'#666':'#e55a00'; g.lineWidth=2.5;
+  g.strokeStyle='#e55a00'; g.lineWidth=2.5;
   for(let i=0;i<8;i++){const a=i*Math.PI/4;g.beginPath();g.moveTo(sx+Math.cos(a)*sr*1.35,sy+Math.sin(a)*sr*1.35);g.lineTo(sx+Math.cos(a)*sr*1.85,sy+Math.sin(a)*sr*1.85);g.stroke();}
-  dotAt(g,[sx,sy],sr,ws?'#6b6b6b':'#ff7a00');
+  dotAt(g,[sx,sy],sr,'#ff7a00');
   g.globalAlpha=1;
 }
 
 /* ---------- 地球 ---------- */
 let shadeCache={key:'',cv:document.createElement('canvas')};
 function drawEarth(){
-  if($('earthBody').hidden) return;
+  if($('earthPanel').hidden) return;
   const {g,w,h,dpr}=fit($('earth'));
   const cam=camera(S.eaz,S.eel);
   const phi=lat()*RAD, d=decl()*RAD;
   const sun=[-Math.cos(d),0,Math.sin(d)];        // 太陽は左
-  const R=Math.min(w,h)*.33, cx=w/2+8, cy=h/2;
+  const R=Math.min(w*.32,h*.36), cx=w/2+12, cy=h/2;
   const P=v=>[cx+dot(v,cam.r)*R, cy-dot(v,cam.u)*R];
   const front=v=>dot(v,cam.c)>=0;
 
@@ -442,6 +503,7 @@ function drawEarth(){
   if(front(north)) axis([0,0,1],north);
   if(front(south)) axis([0,0,-1],south);
 
+  if(S.show.spin){
   // 自転の矢印（北極側から見て反時計回り）
   const ring=z=>range(50,k=>{const a=(-60+k*270)*RAD;return [.27*Math.cos(a),.27*Math.sin(a),z];});
   const arr=ring(S.eel>70?1.02:1.2);
@@ -452,6 +514,7 @@ function drawEarth(){
   g.moveTo(tip[0]+Math.cos(ang)*8,tip[1]+Math.sin(ang)*8);
   g.lineTo(tip[0]+Math.cos(ang+2.4)*9,tip[1]+Math.sin(ang+2.4)*9);
   g.lineTo(tip[0]+Math.cos(ang-2.4)*9,tip[1]+Math.sin(ang-2.4)*9); g.fill();
+  }
 
   // 観測者と地平面
   const n=[Math.cos(phi)*Math.cos(lon),Math.cos(phi)*Math.sin(lon),Math.sin(phi)];
@@ -490,44 +553,53 @@ function message(){
     return '南中！ 太陽が子午線を通る。';
   }
   if(v[2]<-0.003) return '太陽は地平線の下（見えない）。';
-  return S.note;
+  return '';
 }
 
+const TASKS={
+  ws:['太陽を動かして、プリントの図とくらべよう',''],
+  obs:['太陽を動かして、空と地球を見くらべよう','場所は、予想を書いてから切りかえる'],
+  globe:['ア〜エを押して、太陽の通り道をくらべよう','予想を書いてから押す（春分・秋分ごろの正午）']
+};
+const press=(sel,on)=>document.querySelectorAll(sel).forEach(b=>b.setAttribute('aria-pressed',on(b.dataset)));
 function render(){
-  const globe=S.mode==='globe';
+  const ws=S.mode==='ws', obs=S.mode==='obs', globe=S.mode==='globe';
+  document.body.className=S.mode;
+  $('modeWs').setAttribute('aria-pressed',ws);
+  $('modeObs').setAttribute('aria-pressed',obs);
+  $('modeGlobe').setAttribute('aria-pressed',globe);
+  const [task,sub]=TASKS[S.mode], key=S.mode;
+  if($('task').dataset.key!==key){
+    $('task').dataset.key=key; $('task').textContent=task;
+    if(sub){const s=document.createElement('small');s.textContent=sub;$('task').append(s);}
+  }
   $('globeView').hidden=!globe;
   document.querySelector('.layout').hidden=globe;
-  $('modeGlobe').setAttribute('aria-pressed',globe);
-  if(globe){
-    $('modeWs').setAttribute('aria-pressed',false); $('modeObs').setAttribute('aria-pressed',false);
-    $('obsCtl').hidden=true;
-    renderGlobe(); return;
-  }
-  const ws=S.mode==='ws', pole=lat()===90, v=sunAt(S.t), up=v[2]>=-0.003;
-  $('modeWs').setAttribute('aria-pressed',ws); $('modeObs').setAttribute('aria-pressed',!ws);
-  $('obsCtl').hidden=ws;
-  document.body.classList.toggle('obs',!ws);
-  $('readPanel').hidden=ws;
-  document.querySelectorAll('.wsOnly').forEach(b=>b.hidden=!ws);
-  $('earthBody').hidden=ws&&!S.earth;
-  $('earthToggle').textContent=S.earth?'かくす':'見る';
-  document.querySelectorAll('[data-place]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.place===S.place));
-  document.querySelectorAll('[data-season]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.season===S.season));
-  document.querySelectorAll('[data-show]').forEach(b=>b.setAttribute('aria-pressed',S.show[b.dataset.show]));
-  document.querySelectorAll('[data-eview]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.eview===S.eview));
+  $('clock').hidden=globe;
+  $('obsCtl').hidden=!obs;
+  if(globe){renderGlobe();return;}
+  const pole=lat()===90, v=sunAt(S.t), up=v[2]>=-0.003;
+  $('readPanel').hidden=ws; $('altBtn').hidden=ws;
+  $('namesPanel').hidden=!ws; $('earthPanel').hidden=ws;
+  press('[data-place]',d=>d.place===S.place);
+  press('[data-season]',d=>d.season===S.season);
+  press('[data-show]',d=>S.show[d.show]);
+  press('[data-view]',d=>d.view===S.view);
+  press('[data-eview]',d=>d.eview===S.eview);
   $('altBtn').disabled=pole;
-  $('altBtn').textContent=!ws&&S.place==='sh'?'最も高いときの高度':'南中高度';
+  $('altBtn').textContent=S.place==='sh'?'最も高い高度':'南中高度';
+  $('seasonW').textContent={jp:'冬（12月）',sh:'夏（12月）'}[S.place]||'12月';
   // 方位を出すまでは、向きのボタンにも方位を書かない
   const hide=ws&&!S.show.dir;
-  $('vSouth').textContent=hide?'B側から':pole&&!ws?'横から①':'南から';
-  $('vEast').textContent=hide?'A側から':pole&&!ws?'横から②':'東から';
-  $('seasonNote').textContent=S.place==='sh'&&S.season==='winter'?'南半球は12月が夏':'';
+  $('vSouth').textContent=hide?'B側から':pole?'横から①':'南から';
+  $('vEast').textContent=hide?'A側から':pole?'横から②':'東から';
   $('time').textContent=timeLabel(S.t);
   $('slider').value=Math.floor(S.t+1e-6);
-  $('play').textContent=S.playing?'止める':'自動で動かす';
+  $('slider').setAttribute('aria-valuetext',timeLabel(S.t));
+  $('play').textContent=S.playing?'❚❚ 止める':'▶ 動かす';
   $('back').disabled=S.t<=6; $('fwd').disabled=S.t>=30;
   $('rDir').textContent=!up?'—':pole?'南':dirName(v);
-  $('rAlt').textContent=!up?'地平線の下':Math.round(Math.abs(altOf(v)))+'°';
+  $('rAlt').textContent=!up?'—':Math.round(Math.abs(altOf(v)))+'°';
   $('msg').textContent=message();
   drawSky(); drawEarth();
 }
@@ -564,30 +636,25 @@ function turnTo(az,el){
 function earthView(name){S.eview=name; S.eaz=name==='pole'?180:200; S.eel=name==='pole'?90:18;}
 
 function setMode(mode){
-  stop(); S.mode=mode; S.note='';
+  stop(); S.mode=mode; S.view='home';
   S.az=HOME[mode].az; S.el=HOME[mode].el;
   S.t=mode==='ws'?12:6;
-  S.show={dir:false,zen:false,mer:false,alt:false};
+  S.show={dir:false,zen:false,mer:false,alt:false,spin:false};
   render();
 }
 $('modeWs').onclick=()=>setMode('ws');
-$('modeObs').onclick=()=>{S.place='jp';S.season='winter';setMode('obs');};
-document.querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>{
-  S.place=b.dataset.place; S.note='';
-  if(S.place!=='jp'&&S.season!=='equinox'){S.season='equinox';S.note='ほかの場所とくらべるため、春分・秋分にしました。';}
-  stop(); S.t=6; render();
-});
-document.querySelectorAll('[data-season]').forEach(b=>b.onclick=()=>{S.season=b.dataset.season;S.note='';stop();S.t=6;render();});
+$('modeObs').onclick=()=>{S.place='jp';S.season='equinox';setMode('obs');};
+document.querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>{S.place=b.dataset.place;if(lat()===90)S.show.alt=false;if(S.view==='home'){S.az=homeOf().az;S.el=homeOf().el;}render();});
+document.querySelectorAll('[data-season]').forEach(b=>b.onclick=()=>{S.season=b.dataset.season;render();});
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{
-  const v=b.dataset.view;
-  if(v==='home') turnTo(HOME[S.mode].az,HOME[S.mode].el);
+  const v=b.dataset.view; S.view=v; press('[data-view]',d=>d.view===v);
+  if(v==='home') turnTo(homeOf().az,homeOf().el);
   else if(v==='top') turnTo(180,90);
   else if(v==='south') turnTo(180,0);
   else turnTo(90,0);
 });
 document.querySelectorAll('[data-show]').forEach(b=>b.onclick=()=>{S.show[b.dataset.show]=!S.show[b.dataset.show];render();});
 document.querySelectorAll('[data-eview]').forEach(b=>b.onclick=()=>{earthView(b.dataset.eview);render();});
-$('earthToggle').onclick=()=>{S.earth=!S.earth;render();};
 $('reset').onclick=()=>setTime(6);
 $('back').onclick=()=>setTime(Math.ceil(S.t-1e-6)-1);
 $('fwd').onclick=()=>setTime(Math.floor(S.t+1e-6)+1);
@@ -597,16 +664,18 @@ $('slider').oninput=e=>setTime(+e.target.value);
 function draggable(cv,get,set,draw,minEl){
   let p=null;
   cv.addEventListener('pointerdown',e=>{p=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId);cancelAnimationFrame(anim);});
+  const tip=cv.parentNode.querySelector('.turn');
   cv.addEventListener('pointermove',e=>{
     if(!p) return;
+    if(tip) tip.hidden=true;                              // 一度回したら案内を消す
     const [az,el]=get();
     set(az-(e.clientX-p[0])*.4, Math.max(minEl,Math.min(90,el+(e.clientY-p[1])*.4)));
     p=[e.clientX,e.clientY]; draw();
   });
   ['pointerup','pointercancel'].forEach(n=>cv.addEventListener(n,()=>p=null));
 }
-draggable($('sky'),()=>[S.az,S.el],(a,e)=>{S.az=a;S.el=e;},drawSky,0);
-draggable($('earth'),()=>[S.eaz,S.eel],(a,e)=>{S.eaz=a;S.eel=e;S.eview='';},()=>{drawEarth();document.querySelectorAll('[data-eview]').forEach(b=>b.setAttribute('aria-pressed',false));},-90);
+draggable($('sky'),()=>[S.az,S.el],(a,e)=>{S.az=a;S.el=e;S.view='';},()=>{drawSky();press('[data-view]',()=>false);},0);
+draggable($('earth'),()=>[S.eaz,S.eel],(a,e)=>{S.eaz=a;S.eel=e;S.eview='';},()=>{drawEarth();press('[data-eview]',()=>false);},-90);
 
 /* ---------- 地球と4つの場所 ---------- */
 const SPOTS=[{k:'ア',name:'北極',phi:90},{k:'イ',name:'日本',phi:35},{k:'ウ',name:'赤道',phi:0},{k:'エ',name:'南半球',phi:-35}];
@@ -902,7 +971,7 @@ function drawBig(){
   if(!w||G.sel===null) return;
   const s=SPOTS[G.sel];
   const cam=G.k>=1?camera(G.baz,G.bel):mix(localCam(camera(G.az,G.el),s.phi),camera(G.baz,G.bel),G.k);
-  const R=Math.min(w/3.1,h/2.5), cx=w/2, cy=h*(.5+.14*G.k);
+  const R=Math.min(w/3.6,h/2.5), cx=w/2, cy=h*(.5+.14*G.k);
   drawDome(g,cam,cx,cy,R,{phi:s.phi,path:G.open[G.sel],t:G.t,big:true});
   const P=v=>[cx+dot(v,cam.r)*R, cy-dot(v,cam.u)*R];
   const pole=s.phi===90;
@@ -919,11 +988,11 @@ function renderGlobe(){
   const s=G.sel===null?null:SPOTS[G.sel];
   document.querySelectorAll('[data-spot]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.spot===G.sel));
   $('bigEmpty').hidden=!!s;
-  $('bigTitle').textContent=s?s.k+'（'+s.name+'）の透明半球':'大きく見る';
+  $('bigTitle').textContent=s?s.k+' '+s.name+'の透明半球':'その場所の透明半球';
   ['onEarth','stand','sunRun'].forEach(id=>$(id).disabled=!s);
   $('onEarth').setAttribute('aria-pressed',!!s&&G.k===0);
   $('stand').setAttribute('aria-pressed',!!s&&G.k===1);
-  $('sunRun').textContent=G.run?'止める':'地球を自転させる';
+  $('sunRun').textContent=G.run?'❚❚ 止める':'▶ 自転させる';
   const clock=s&&(G.run||Math.abs(G.t-12)>.01)?Math.floor(G.t+1e-6)+'時ごろ':'';
   $('globeMsg').textContent=s&&s.phi===90?'北極ではどの方向も南。南中は1つに決めない。':clock;
   drawGlobe(); drawBig();
@@ -943,8 +1012,9 @@ function standTo(target,from){
   G.stand=requestAnimationFrame(step);
 }
 function stopSun(){cancelAnimationFrame(G.run); G.run=null;}
+const figAz=()=>SPOTS[G.sel].phi<0?112:FIG.az;
 function pick(i){
-  stopSun(); G.sel=i; G.open[i]=true; G.t=12; G.baz=FIG.az; G.bel=FIG.el;
+  stopSun(); G.sel=i; G.open[i]=true; G.t=12; G.baz=figAz(); G.bel=FIG.el;
   standTo(1,0);          // 地球についた向きから、水平に起こす
   renderGlobe();
 }
@@ -955,10 +1025,10 @@ $('modeGlobe').onclick=()=>{
 };
 document.querySelectorAll('[data-spot]').forEach(b=>b.onclick=()=>pick(+b.dataset.spot));
 $('hidePaths').onclick=()=>{stopSun();cancelAnimationFrame(G.stand);G.t=12;G.sel=null;G.open=[false,false,false,false];renderGlobe();};
-$('rayToggle').onclick=()=>{G.rays=!G.rays;$('rayToggle').setAttribute('aria-pressed',G.rays);$('rayToggle').textContent='太陽光線 '+(G.rays?'オン':'オフ');renderGlobe();};
+$('rayToggle').onclick=()=>{G.rays=!G.rays;$('rayToggle').setAttribute('aria-pressed',G.rays);renderGlobe();};
 $('globeHome').onclick=()=>{G.az=GHOME.az;G.el=GHOME.el;renderGlobe();};
 $('onEarth').onclick=()=>standTo(0);
-$('stand').onclick=()=>{G.baz=FIG.az;G.bel=FIG.el;standTo(1);};
+$('stand').onclick=()=>{G.baz=figAz();G.bel=FIG.el;standTo(1);};
 $('sunRun').onclick=()=>{
   if(G.run){stopSun();renderGlobe();return;}
   const pole=SPOTS[G.sel].phi===90, t0=pole?0:6, t1=pole?24:18;
