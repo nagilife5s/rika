@@ -38,6 +38,11 @@ input[type=range]{width:100%;height:34px;accent-color:var(--accent)}
 .dome-heading output{font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
 #dome-outside{background:#eff5fa}
 .sky-box{position:relative}
+.orb{position:absolute;display:flex;align-items:center;gap:4px;min-height:40px;padding:2px 9px;font-size:.8rem;border-width:1.5px;border-radius:99px}
+.orb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#orb-grid{left:6px;top:6px}
+#orb-shade{left:6px;bottom:6px}
+#orb-spin{right:6px;top:6px}
 .sky-note{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;font-size:.8rem;font-weight:700;border-radius:99px;padding:2px 12px}
 #facing-now{bottom:8px;background:#46d3a5;color:#08261c}
 #drag-hint{top:8px;background:rgba(8,19,46,.82);color:#fff;border:1px solid rgba(255,255,255,.35)}
@@ -87,9 +92,14 @@ input[type=range]{width:100%;height:34px;accent-color:var(--accent)}
       <section class="dome-pane">
         <div class="dome-heading">
           <h3>天球の外から</h3>
-          <p class="hint">なぎらをドラッグすると向きが変わる。点線は地平線の下。</p>
+          <p class="hint">球もなぎらもドラッグできる。星の点線は地平線の下。</p>
         </div>
-        <canvas id="dome-outside" class="drag" role="img" aria-label="地平面と観察者を含む天球の外側からの眺め"></canvas>
+        <div class="sky-box">
+          <canvas id="dome-outside" class="drag" role="img" aria-label="地平面と観察者を含む天球の外側からの眺め"></canvas>
+          <button class="orb" id="orb-grid" data-orb="grid" aria-pressed="true" title="経線と緯線"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>線</button>
+          <button class="orb" id="orb-shade" data-orb="shade" aria-pressed="true" title="影とつや"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="11" r="8"/><path d="M8 9a5 5 0 0 1 4-3M6 22h12"/></svg>影</button>
+          <button class="orb" id="orb-spin" data-orb="spin" aria-pressed="false" title="自動で回す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.5-5.8M18 2.5v4h-4"/></svg>回す</button>
+        </div>
         <div class="row dome-tools" role="group" aria-label="天球を見る位置">
           <button data-view="home">最初の向き</button>
           <button data-view="top">真上</button>
@@ -143,8 +153,8 @@ const TABS = {
   north:{title:'12月25日　北の空のカシオペヤ座', hint:'18時にはAの位置。予想を書いてから時刻を進めよう。', t0:18, min:18, max:42, label:clock},
   dome: {title:'空全体の星の動き', hint:'同じ色の星を、左右の画面で追おう。北緯35°のモデル（自動再生は早送り）。', t0:0, min:0, max:24, label:after}
 };
-const HOME = {az:70, el:18};
-const S = {tab:'orion', t:{}, az:HOME.az, el:HOME.el, facing:180, elevation:null, trails:true, pick:null, playing:false};
+const HOME = {az:60, el:22};
+const S = {tab:'orion', t:{}, az:HOME.az, el:HOME.el, facing:180, elevation:null, trails:true, pick:null, playing:false, grid:true, shade:true, spin:false};
 for(const k in TABS) S.t[k]=TABS[k].t0;
 const now = () => S.t[S.tab];
 
@@ -507,6 +517,51 @@ function drawTrail(g,s,project,above,width,keep){
   g.setLineDash([]);
 }
 
+// 天球の線：天頂を通る経線2本と、高さ −30°・30°・60° の緯線
+const circle=f=>Array.from({length:145},(_,i)=>f(i*2.5*RAD));
+const GRID=[
+  circle(a=>[0,Math.cos(a),Math.sin(a)]),
+  circle(a=>[Math.cos(a),0,Math.sin(a)]),
+  ...[-30,30,60].map(alt=>circle(a=>[Math.cos(alt*RAD)*Math.cos(a),Math.cos(alt*RAD)*Math.sin(a),Math.sin(alt*RAD)]))
+];
+// 手前（見ている側）は実線、奥は点線
+function drawGrid(g,P,cam,front){
+  g.beginPath();
+  GRID.forEach(points=>points.forEach((b,i)=>{
+    if(!i) return;
+    const a=points[i-1];
+    if((dot(a,cam.c)+dot(b,cam.c)>=0)!==front) return;
+    g.moveTo(...P(a)); g.lineTo(...P(b));
+  }));
+  g.strokeStyle=front?'rgba(59,91,140,.6)':'rgba(59,91,140,.42)';
+  g.lineWidth=front?1.4:1.1;
+  g.setLineDash(front?[]:[4,4]);
+  g.stroke();
+  g.setLineDash([]);
+}
+function ellipse(g,x,y,rx,ry,rot,fill){
+  g.beginPath(); g.ellipse(x,y,rx,ry,rot,0,7); g.fillStyle=fill; g.fill();
+}
+function glass(g,cx,cy,R){
+  const body=g.createRadialGradient(cx-R*.32,cy-R*.42,R*.05,cx,cy,R);
+  body.addColorStop(0,'#ffffff');
+  body.addColorStop(.5,'#d8e8f9');
+  body.addColorStop(.85,'#b3cdea');
+  body.addColorStop(1,'#7fa3d0');
+  return body;
+}
+// つや：左上の明るい反射と、右下のふちの照り返し
+function gloss(g,cx,cy,R){
+  g.save(); g.translate(cx-R*.45,cy-R*.56); g.rotate(-38*RAD); g.scale(1,.45);
+  const shine=g.createRadialGradient(0,0,0,0,0,R*.3);
+  shine.addColorStop(0,'rgba(255,255,255,.95)');
+  shine.addColorStop(1,'rgba(255,255,255,0)');
+  ellipse(g,0,0,R*.3,R*.3,0,shine);
+  g.restore();
+  g.beginPath(); g.arc(cx,cy,R*.93,.12*Math.PI,.38*Math.PI);
+  g.strokeStyle='rgba(255,255,255,.75)'; g.lineWidth=R*.035; g.lineCap='round'; g.stroke(); g.lineCap='butt';
+}
+
 // 最後に描いたなぎらの位置（ドラッグで向きを変えるのに使う）
 let observer=null;
 function drawDome(g,w,h,stars){
@@ -515,9 +570,17 @@ function drawDome(g,w,h,stars){
   const P=v=>[cx+dot(v,cam.r)*R, cy-dot(v,cam.u)*R];
   const trace=pts=>{g.beginPath();pts.forEach((v,i)=>i?g.lineTo(...P(v)):g.moveTo(...P(v)));};
   g.beginPath(); g.arc(cx,cy,R,0,7);
-  g.fillStyle='rgba(170,212,250,.2)'; g.fill(); g.strokeStyle='#33506e'; g.lineWidth=1.6; g.stroke();
+  g.fillStyle=S.shade?glass(g,cx,cy,R):'rgba(170,212,250,.2)'; g.fill(); g.strokeStyle='#33506e'; g.lineWidth=1.6; g.stroke();
+  if(S.shade) gloss(g,cx,cy,R);
+  if(S.grid) drawGrid(g,P,cam,false);
   trace(Array.from({length:121},(_,i)=>[Math.sin(i*3*RAD),Math.cos(i*3*RAD),0]));
-  g.fillStyle='rgba(130,200,100,.28)'; g.fill(); g.strokeStyle='#2f8f45'; g.lineWidth=2; g.stroke();
+  let ground='rgba(130,200,100,.28)';
+  if(S.shade){
+    ground=g.createRadialGradient(cx,cy,0,cx,cy,R);
+    ground.addColorStop(0,'rgba(146,208,112,.62)');
+    ground.addColorStop(1,'rgba(62,140,72,.5)');
+  }
+  g.fillStyle=ground; g.fill(); g.strokeStyle='#2f8f45'; g.lineWidth=2; g.stroke();
   line(g,P([1,0,0]),P([-1,0,0]),'#555',1.2); line(g,P([0,1,0]),P([0,-1,0]),'#555',1.2);
   // 地軸の延長
   const ext=k=>POLE.map(v=>v*k);
@@ -543,8 +606,14 @@ function drawDome(g,w,h,stars){
   }
   // なぎら（3D）。足もとが地面の中心
   const high=Math.max(72,R*.5), wide=high*.55;
+  if(S.shade){
+    const flat=Math.max(.3,Math.sin(S.el*RAD));
+    ellipse(g,ox+high*.1,oy+high*.02,high*.25,high*.25*flat,0,'rgba(10,40,20,.3)');
+    ellipse(g,ox+high*.02,oy,high*.14,high*.14*flat,0,'rgba(10,40,20,.3)');
+  }
   drawNagira(g,ox,oy,high);
   observer={ox,oy,wide,high};
+  if(S.grid) drawGrid(g,P,cam,true);
   trails(front);
   stars.forEach(s=>{
     if(S.trails) drawArrows(g,s,P,now(),4,9,false);
@@ -809,7 +878,33 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
 });
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{
   const v={home:[HOME.az,HOME.el],top:[180,90],east:[90,0],south:[180,0]}[b.dataset.view];
+  setSpin(false); // えらんだ向きで止める
   [S.az,S.el]=v; draw();
+});
+let spinning=null;
+function setSpin(on){
+  S.spin=on;
+  $('orb-spin').setAttribute('aria-pressed',on);
+  if(spinning){cancelAnimationFrame(spinning);spinning=null;}
+  if(!on) return;
+  let last=null;
+  const step=ms=>{
+    // 指で動かしている間と、ほかのタブでは止まる
+    if(S.tab==='dome'&&!$('dome-outside').classList.contains('dragging')&&last!==null){
+      S.az=normalizeAz(S.az+Math.min(ms-last,100)*.012);
+      drawOutside();
+    }
+    last=ms;
+    spinning=requestAnimationFrame(step);
+  };
+  spinning=requestAnimationFrame(step);
+}
+document.querySelectorAll('[data-orb]').forEach(b=>b.onclick=()=>{
+  const key=b.dataset.orb;
+  if(key==='spin'){setSpin(!S.spin);return;}
+  S[key]=!S[key];
+  b.setAttribute('aria-pressed',S[key]);
+  draw();
 });
 const facingButtons=document.querySelectorAll('[data-facing]');
 const humanCanvas=$('dome-inside');
@@ -886,7 +981,8 @@ let turningNagira=false;
 function onNagira(e){
   const box=outside.getBoundingClientRect(), x=e.clientX-box.left, y=e.clientY-box.top;
   const o=observer;
-  return !!o&&Math.abs(x-o.ox)<o.wide/2+12&&y>o.oy-o.high-12&&y<o.oy+16;
+  // なぎらの体の上だけ。それ以外は球のどこでも回せる
+  return !!o&&Math.abs(x-o.ox)<o.wide/2&&y>o.oy-o.high&&y<o.oy+6;
 }
 // 指の位置を地面の上の方角になおす
 function faceToward(e){
