@@ -9,8 +9,8 @@
 :root{color-scheme:light;--bg:#FAF8F3;--panel:#fff;--ink:#1A2B4C;--muted:#5B6678;--line:#C9CFDA;--blue:#2E6FB7;--accent:#E55A00}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:'BIZ UDPGothic','Hiragino Sans','Yu Gothic',sans-serif;line-height:1.5;padding:10px max(12px,env(safe-area-inset-right)) 24px max(12px,env(safe-area-inset-left));-webkit-user-select:none;user-select:none}
-.wrap{max-width:980px;margin:0 auto;display:grid;gap:10px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'BIZ UDPGothic','Hiragino Sans','Yu Gothic',sans-serif;line-height:1.5;padding:6px max(8px,env(safe-area-inset-right)) 8px max(8px,env(safe-area-inset-left));-webkit-user-select:none;user-select:none}
+.wrap{max-width:1600px;margin:0 auto;display:grid;gap:6px}
 header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
 h1{font-size:1.25rem;margin:0}
 h2{font-size:1rem;margin:0}
@@ -20,13 +20,39 @@ button.main{background:var(--accent);border-color:var(--accent);color:#fff}
 button:disabled{opacity:.4;cursor:default}
 button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;display:grid;gap:8px;align-content:start}
-canvas{display:block;width:100%;height:clamp(300px,calc(100vh - 300px),620px);border-radius:10px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px;display:grid;gap:6px;align-content:start;min-width:0}
+canvas{display:block;width:100%;height:clamp(300px,calc(100vh - 245px),900px);border-radius:10px}
 canvas.drag{touch-action:none;cursor:grab}
+canvas.dragging{cursor:grabbing}
 .time{font-size:1.7rem;font-weight:700;min-width:5.4em;text-align:center;font-variant-numeric:tabular-nums}
 input[type=range]{width:100%;height:34px;accent-color:var(--accent)}
 .msg{margin:0;min-height:1.5em;font-weight:700;color:var(--accent);text-align:center}
 .hint{margin:0;font-size:.9rem;color:var(--muted)}
+.dome-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:8px}
+.dome-pane{display:grid;align-content:start;gap:4px;min-width:0;padding:6px;border:1px solid var(--line);border-radius:10px}
+.dome-pane h3{margin:0;font-size:.95rem}
+.dome-pane canvas{height:clamp(280px,calc(100vh - 270px),900px)}
+.dome-pane canvas:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.dome-heading{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}
+.dome-heading output{margin-left:auto}
+.dome-heading output{font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+#dome-outside{background:#eff5fa}
+.sky-box{position:relative}
+.sky-note{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;font-size:.8rem;font-weight:700;border-radius:99px;padding:2px 12px}
+#facing-now{bottom:8px;background:#46d3a5;color:#08261c}
+#drag-hint{top:8px;background:rgba(8,19,46,.82);color:#fff;border:1px solid rgba(255,255,255,.35)}
+.dome-tools button{padding:2px 9px;min-height:40px;font-size:.87rem}
+.controls{justify-content:center}
+.controls input[type=range]{flex:1 1 220px;width:auto}
+.dome-mode h2{display:none}
+.picks button{padding:4px 12px;min-height:40px}
+.picks b{margin-right:4px;font-size:1.15em}
+@media(max-width:580px),(orientation:portrait) and (max-width:1100px){
+  .dome-grid{grid-template-columns:minmax(0,1fr)}
+  .dome-pane canvas{height:clamp(320px,34vh,520px)}
+  .dome-tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .dome-pane .dome-tools button{padding-inline:2px;font-size:.8rem;white-space:nowrap}
+}
 </style>
 </head>
 <body>
@@ -47,26 +73,62 @@ input[type=range]{width:100%;height:34px;accent-color:var(--accent)}
         <h2 id="title"></h2>
         <p class="hint" id="hint"></p>
       </div>
-      <div class="row" id="views" hidden>
-        <button data-view="home">最初の向き</button>
-        <button data-view="top">真上</button>
-        <button data-view="east">東側から</button>
-        <button data-view="south">南側から</button>
+      <div class="row picks" id="picks" role="group" aria-label="動きを見る星を選ぶ" hidden>
+        <button data-pick="all" aria-pressed="true">4つとも</button>
+        <button data-pick="0" aria-pressed="false"><b style="color:#ec8836">★</b>オレンジ</button>
+        <button data-pick="1" aria-pressed="false"><b style="color:#e75473">★</b>ピンク</button>
+        <button data-pick="2" aria-pressed="false"><b style="color:#9a6cda">★</b>むらさき</button>
+        <button data-pick="3" aria-pressed="false"><b style="color:#4299e4">★</b>青</button>
       </div>
+      <button id="trails" aria-pressed="true" hidden>通り道を隠す</button>
     </div>
     <canvas id="sky" role="img"></canvas>
+    <div class="dome-grid" id="dome-views" hidden>
+      <section class="dome-pane">
+        <div class="dome-heading">
+          <h3>天球の外から</h3>
+          <p class="hint">なぎらをドラッグすると向きが変わる。点線は地平線の下。</p>
+        </div>
+        <canvas id="dome-outside" class="drag" role="img" aria-label="地平面と観察者を含む天球の外側からの眺め"></canvas>
+        <div class="row dome-tools" role="group" aria-label="天球を見る位置">
+          <button data-view="home">最初の向き</button>
+          <button data-view="top">真上</button>
+          <button data-view="east">東側から</button>
+          <button data-view="south">南側から</button>
+        </div>
+      </section>
+      <section class="dome-pane">
+        <div class="dome-heading">
+          <h3>人目線</h3>
+          <p class="hint" id="look-hint">ドラッグ・スワイプで見回そう。弧が分かるように、左右を少し曲げて表示。</p>
+          <output id="look-direction" aria-live="off"></output>
+        </div>
+        <div class="sky-box">
+          <canvas id="dome-inside" class="drag" tabindex="0" aria-label="地上から見上げる空。矢印キーでも見回せます" aria-describedby="look-hint"></canvas>
+          <span class="sky-note" id="drag-hint" aria-hidden="true">◀ ドラッグで見回せます ▶</span>
+          <span class="sky-note" id="facing-now" aria-live="polite"></span>
+        </div>
+        <div class="row dome-tools" role="group" aria-label="観察者が向く方角">
+          <button data-facing="90" aria-pressed="false">東を向く</button>
+          <button data-facing="180" aria-pressed="true">南を向く</button>
+          <button data-facing="270" aria-pressed="false">西を向く</button>
+          <button data-facing="0" aria-pressed="false">北を向く</button>
+        </div>
+      </section>
+    </div>
     <p class="msg" id="msg" aria-live="polite"></p>
-    <div class="row" style="justify-content:center">
+    <div class="row controls">
       <button id="reset">はじめにもどす</button>
       <button id="back">◀ 1時間</button>
       <span class="time" id="time" aria-live="polite"></span>
       <button id="fwd" class="main">1時間 ▶</button>
       <button id="play">自動で動かす</button>
+      <input id="slider" type="range" step="1" aria-label="時刻">
     </div>
-    <input id="slider" type="range" step="1" aria-label="時刻">
   </section>
 </div>
 
+<script src="../henseifu-sim/three.min.js"></script>
 <script>
 'use strict';
 const RAD = Math.PI/180;
@@ -79,10 +141,10 @@ const TABS = {
   orion:{title:'南の空のオリオン座', hint:'アとイのどちらに動くか、予想を書いてから時刻を進めよう。', t0:0,  min:0,  max:4,  label:after},
   south:{title:'11月15日　南の空の星', hint:'21時に南中している。予想を書いてから時刻を動かそう。',      t0:21, min:19, max:27, label:clock},
   north:{title:'12月25日　北の空のカシオペヤ座', hint:'18時にはAの位置。予想を書いてから時刻を進めよう。', t0:18, min:18, max:42, label:clock},
-  dome: {title:'空全体の星の通り道（指で回せる）', hint:'時刻を進めると、星の通り道がのびていく。',        t0:0,  min:0,  max:24, label:after}
+  dome: {title:'空全体の星の動き', hint:'同じ色の星を、左右の画面で追おう。北緯35°のモデル（自動再生は早送り）。', t0:0, min:0, max:24, label:after}
 };
 const HOME = {az:70, el:18};
-const S = {tab:'orion', t:{}, az:HOME.az, el:HOME.el, playing:false};
+const S = {tab:'orion', t:{}, az:HOME.az, el:HOME.el, facing:180, elevation:null, trails:true, pick:null, playing:false};
 for(const k in TABS) S.t[k]=TABS[k].t0;
 const now = () => S.t[S.tab];
 
@@ -229,14 +291,140 @@ function drawNorth(g,w,h){
 }
 
 /* ---------- 空全体（立体） ---------- */
-// 緯度35°。dec＝天の北極からの位置、h0＝はじめの時角
+// なぎらキャラを3Dで作る（決定版の絵の色と形に合わせる）。three.js が使えない端末では正面の絵を出す
+const FRONT=new Image();
+FRONT.onload=()=>draw();
+FRONT.src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJAAAAEYCAMAAACEDI+LAAABgFBMVEUAAAA4NDr6yKQWFRcqJytAOj0ICg3+07FwaGvwtpIWFRdBPEAWFhcXFxgWFRcWFRfsqoYWFRcWFRceHSBQR0fNp46Qd2cgHiFpWE+piHN4ZVn4wp1bU1PatJhSRDsoJiaGaVi4mYT4l3ixknybg3E9OkAgHh35hmllXWHovqHKmHk8PDyDbWHGnoQlIB4iHBz/5MV6cnUrGhohHR2mfGQrJSUnJxEiICD4noGbc11iTkJyOTnwon0hIR7/AP/et6AzMxn5fmH6fl9kTT+qVVX/4r9/f38qAABVAAAAAD8kGyQbJBsXDxcAPz9VVVUAVQAcKiogHB4zADMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABvu3SCAAAAYHRSTlMA/f38/f38/f39z/2xE48v/U9w/f39/f39/f39/f39D/39/f39/f39/f39B/39/TP9/hBM/SgRS/7+/QT+TwH9Cv7+/gP9AgYDBBwcIAQDAxKOBQAAAAAAAAAAAAAAAACi7IzaAAATvklEQVR42u1d53bjOJYWhUCLokhRJJUlW2VbVXaFrg4zvd2T88zuhN19/4dZZCYQTKBqzp7GDzmIAj9e3IQboMnkp/HT+GlUxoKOfxcsUeB7gAzP81fRl0e1AsXhr74spgWojiD88hSCjgMhzCB9SSqFjIHgnAxEYAlI0ZcnkkPgIDSXkL4YkRaLMBTLNnfomCMOybs5on+E0cr3vIyZHY5IQrotIqJ9vIp4SUTk520RLVY+0A2IBCDCT0wn3UisggwBhBICk/oyolvIWuQrMOS2RNTpIOJFfiWg5JrJVRufOgIOA6PIIalC/6P+OaecvboVnAqYDFX224ZcGhKtsPj5SKzMeWcD6QI55oEUGzFxC8bwAiIm5huHgamDhDhL5RZNYlqNQx4o10qHaK4Wkr+bkYjpgHAEC8o1H6qwC8OQs/dEAtmb7DPq3xaVQMThoDr+ZXBKSpK8TU0ITJhCYP9bWTXnkKqbuV68FJwNhJvMkFBdxHSldAIs0Sjg0yOukGvgxOwdooroZRweTJxMeXMOX9jCs6FQhEas4mH/nuf4XHhqEOU+wBD5tuiTMUZlyQijVLhLLhKEuSdgiCKbuwrozLXrpdfbcwoAgvy/bJBoYYYjJKxOXReXmPltg7VRuPLK5mt+fJc02DH597XIc9TXtrWpyG6W3N3dJU6fwbjIG7ST5BYjWy3kzLcEz9FBvQFRBfmXgeRBmbGg5Lm7k868YbmM+tMLbVgMJJaLL1iSvKtbOOVH6kRviBVZlcnjIIZn69CF+1qLh14N2aCqSH8BgxT0thj52d4xQPP58U7H2Ci3KDVaXejMXlsSP8MjaXTkC5atWwlPxeTX6ASBqJO03RfwJMlcMdCdIJPm0WF164hqvNvOhs1nFpUy55xS5usjmeYuG+9QvQjV0iiDI8AH3fgnpotA8CRigY4ZnqNOpGPtZrZEyePdcZ6RM+okX+JpEoEgacAD9KMs9xn3gfaWLRT8g5QmJE+1VXiSDngqopZkD9Q+HuFJfhZ4vk74o/XAU5V9hag9G62ytZeaEGUc1A1PLv7g5JRH0sUdCdU0AsY7Jydi7fBgjIFy+8vXb8U0qKXH5mX6QzGQYulWePDDbo8UpMq6IW5+2jq1qzKB5hm0JjyMMOTlPJ1OHx1ct3LKo0ItSLTIPo2o7XqHMmha9ewoMMD58eG73e6H7SeQHmaHaWJCdGyrjPxMd1AYx7xZ1ZpvKOA4D6/LGRnL5WyZTtmop9FR+lSNJIq0gkEAfa0zF9J+YXDeMSxkkJ9Tl+FxL1cIsJ6R3t1xw98kaAtmMmTIpUDko1OP5/yq0EyL47SGWIdongin0+ysLeSCwUrEBdXiwfA7CecwLQ/XnWWsVP34hq6418BAiO43kWG/VWRovF3WUIeNw9Td4jolKbz+0GTjWfgCttxU0Nl+MMHhVEpqETnGwJHaNW9abmsIdPydwDM1DVjvHhn868jk5+XlPMdA+GHWDGfqprWWzaSJSMLAZ9lTODfxTSwnpXj+0AYPQbTGNSRq3F772g8Vnig3E1q2wkMGwia+DjvrxfyaZxoavs60sm5aNC2J/BaGrJZAwvDSBdvN2pGHItoXSYRacRGTexNHz7OMD1VA7fFMpzOo9/rNJGriaEcBpgzUBU/G13p1H9YqIqPIQzkh/YUwUHs8VBnhGsl36uzZ37w6nYgyAkFBIKqBOuFxn2oAMUbwzM50JYTIjRsUF9BfnGU3PNQ96rpmQZ0OkspHPCCjMZGwQzc8kouctmu28HIsTXbqKP8EyjckV5C/qYR1xKNMWmEREI2H0TXz9Uoxy/RAiHIPsEHclrIUA/n49bXzgikSFQE5gEe0NVkHLmNIXZcnEJtEEpxxdHc8RBdd2RSoxA5zmhPR6EZfbX8QzZfKhC4SsiWiPxzfsg8e6aqVGYglaaoWdpHTisjJCMtyuVCuGGAL/sPs0AvQBYtnKib44VynrEPFQpTLMER5FwrKFQP0J/xlLwJJ5UgBzQtaiHnW9zoWkrBzxIKCEZmWZp8lHNQTj/uA2WT5nAziWaMqVwf5HaKSN7ExJcFh+pk1+f8Gw2V7BHyov1NO7hiU7JFONQaZ3WCKB+UDmZAGTvF5ST+KH/itmsFMT5fHHRmXVF3O88KgnLXaaMTMzzQEyrwMtJHKjPk/XGyTJNmuLy9GSO7ssk9EDB06yf7x4NI9EZUzWExbiVtoAc0dVAQkQwmQUeouAWxnKyL1+9St9xD3CBZHcnGnB2ZhWR1NNZocVcNCNI0AC4Bk/ibmKw1jLorywT/UAfrg0Hy9g477NR0fKLHirXBluwBy2JXzCiDAXLPtE+Xq2eyUfnxcb+eQ3UM3thu6Srt0JtmaaOl0DRNuzyBoBYjxUMyuRBsNIAxSMjHEa1dwLGWSeO3qbFac3F2mPAZyyHj88MhDNFDtRVEToJzVUq6zAnSmPLDHOR3kTh9THYHSR70QkgloFGuj7AdT2RJQqEu2CHGPxSeycB2R9jV92tmudAs9TzeZMwkoJm7EXNxkoc/PQ+U7I5m2IR+ms6QN9+rj69OfPF5dtWWrDBD3VeeSQnh9h0kUaGpjSEBXBYjbgMUq1OYTWEYTOkVA4LQjgLauFUAPGDqSqRGXf1hTFOKBgEkaEWdHcBOPkJ2pCcJPdgBt8Y5uYjdqF8NuUjH1zIUNuOhTW5x5z9RiTKdnwkJ2AJ3PbFetOAPUedQ5i8/9E/obY+pPJKq6w3BmhYemsxnzQaDSKcaAzEp6YGKDwW08Jc0nOzytnKKcT+wYgg2hcA4AlMW2VMYooI+Pve5dK2hUqQj5NwWI2NbMyYe6yevFPRTndqdp2kYfubM0rQckFbQDTcH8QFFHINqAuDypu6P+22Mzov2VRPhPbg0gVdFnDJ1HRUAUfpmbCYOz3EYTIm4kMHzRAYJZSh0aS9MW5artKiARVsFOA56PXCXjfRm4+wGDYko9aKo/KUIqAVLRwrTFBoMAQhrSXYsp/r835RNzWcpP2D4gHtjPMo5Bc4kOY5/105VYsD0us6WUjla7VN2SsRDx8SITDk2pcm71iS113R9JstJdn3SRMIx3TWJ2ZNd9qmp4Wt6I08/uDoBWxQQBN6g0bUq4T6Nw1tRIPzXroS3dMqU6hxKzheSP1iJPThGdxLauKrVcMR7amNqTVjFOP3/AeCcXz2vG896TC081RlqzKe1vOqbEr3YylfZVm1pKqfVeYDOr9DD4UDpXNIIVtapsSFVC4Mk6IDfFn1RgFrcoj4tyyjCtSu1wQI9Y7ebOuEU5CgX0orQqtA9oq3wr99gWkFIeJ7VZXr4lL2/ekL3om2UnAMu3M/nyhqsDZZep0u4ISAnK8u1/EDxvlwTP21k3PATGL3/3RkxRHK2WjDG1Wqj0RUy7ZHjcaQ887vL39OXtGzHlIZ9taGbqew/gbMMMmNwv6RP2pM9hOqMvEo97ARlDgDZ6iGyGsOKcF8A2iIx3KJFm3fCwD5IXQpM3fL1ovEKaa6YY79uUfGX75hcID1mRQj680ns4QAEiTmWb6sqviKq+uMo//OjaVYtAPq37m5Zlw9SYJZnqerALaK1cNraFbbFi3Enjmx/6IdQU/G0fHeIZfBm2OLWvPvWUKqJe1MVoB/YlAO5pfzKumDKPtHaoZS/cV5kvnAKjOSMuTXLKUcl1L0YPgS5Tmm2TftWhGJawEZ334JhDVeknDAhJZA4h3eZ0hlbGMBNblzGQ36lcGCOqr90HAEw+kZvSikW0Xe8uJFQMye9r0wrvMCO4e6Iuvn/fHtB7n5a67U/u55drA1tPd2e6Z+Ljuj25ZgKB02d3tqbFct43XSq8f8F8/etx/QRBw7aZLNR6eyYBKBIrn5mvpKp5vT6yza//vk+XJK/dPLvNaSjxatbkKKuT7dFI8d8ruY215FnLnRjVP//Zq9Pknp5YwYqu7Khp1hvkkbbXbyb9x/2fqVayYT9o2AN8/95CW+D/MFNiwaza6nin1tbCohHZ8u6tAJp8C3L2vy+BaPAhstjpOnCHxuJFwcTa8GV8eEjSxf+jPUDfDEPE8NhiILUX6b9qzLTbxSMQHfsk8FyWrbeNRyCC3ZNCbuqMgmcy+S11koi743YjD3M1/BHwiIAodi6u274Y5cJirqOdbsFdkiRtB8l10yPzxL6djDbumd8GksfmOKM7vSSsiyK4n0zGPvyD9JWsTyZIrntaO8wT88c/QOpbXzSXrNOpq9soUp/2zFtM/Nsc1fS9L7IV8Mf1ZSb3QHwjdPq43joik+H/anKrcb9SGRronLekKmf3tH7YE18fquYy/2eT252kJdztK7pmWyAxiMP7iWdV/Oi3N4Ijj/zB58Pr7uGMxFkjtMjp/LD7eFC9Lt4tjmlTcGgOhjSS0bapNH3d7V4/pqyh6zBDvMyN943f3woOqwSApI2LoRCDdlW8onwlJvCiGxydB0kp6LPzTKVpuzyI5ineXLZ8AJjhgUCeGuMvRiYPZDVP5OWZihTcvmYU+vgAMZaFFFAWYY9FpCjft0Yb40RDDoDnLelOXD+ceccd5FjFhTEYy7oGhTY6ccNnBikv8/zfMKvm7HsCQTc8rJyZ3ZpAUkfqxLLNFhaqS0dBFFRqs2lxIYGjbUjBxR5JaB9RoOmAgDXnMrDTf6otKoF1cdf3uJaaoSEsk0ddapGzQ1DT8wEF56hRe5xFbOMkm0LVZc2pGdkZUebTNVi/v80Fg4YeJnmOVwyhudNpZfFoU2fwgNYWLTATqPWwFbAKLeGxRqLAyoIJSfP/jQhki0R5AvUEpvR2bOmcL6iesCc3xxZJlCdQX17KzzDUpPHiz/KTdmZmmCPRYrCXCIs+2RBAzmB1ne/m7g1oU3AfPWsy31v88/7jQLbOd50NAgRzynEAW//VK7j1NgDBQacgh8A6IGfQqYwFM7YZAqgwTTAkNF14NBuAhqiiol0dBsjKmgXlJxvgmkEba1ZYMWuA+q9ZCEYB1F83FrTiUECbguMY9LVjm7pJOwMqPpo31DUbJGRZS98wNy2yB2gDyuGZyAoL9QZU+nBPJiqykE1A/ZhoUZnEJqAeTBSNB6gfE5U2rLYBBQNZiEnuIEBx8W9/IAs5w0IyoEruxcAtvXVA4SAtZBlQn+2ZX32mgYDgoNjVfekwIjjEtlZFgvzt/e8gFoLDokRQM91iiFocA1A0KBLcDxA0AVoNCiz2AUSyRLUf76yry2fYbboDKm2gizLRVcyokMUmuW2mTmWHEJfEzvvXAMPRDRA/saTsK1RYYDEkFlxy01skPjbQaQAUWgSU/1KlHBQY1yWFhgKKzIBEniyXKCslqSpwdYAii4C0B5qrsYGN1nUoII1trYWkTZoNBRSCqm2NG5OJdWg0Uhp3BLQozv6sBcSVseTjeAMNCUVm7p/zSqqjdV2pA7jNuV0hXbCN/wHEZOIRVp0rqHG77G5rc184c7yjtf81rXqH6qhyjG0AErPRGhHYdd8Rsobpy/4sjh1zbADiK3+FaP84pT0w33QSe3yd8TLANE1P7GCEwYBSMRmtM/xNRykL8l0BLj/wYBCgDSieh0N77Ved3KFiwXtq0jEt6EMF6zorHQsSdIq/lhrbxeHArURcb3GLjRi0i8Hv1FpS7HVxU1g0VvJstlrFVDG4sNB5RtsGvG4O46P2HA/9iPkwGdxSzwNtNfO6Nd/s3HyfaHbEdJ8BZUuYmz+tw+/J1LO9OhOHLUfcBUrM11UAevmQb6Xyu4m9OtbrROY6SEB5NomNMAocxg+mcNcgd7RFJykjDdyOIi90xKkhJutqlj/REAaQm+ul6uoPpVnT94P7+QMeFv3AT38iDTCSD5im7VJv/U8iZlJvkHMx8PYJDgHELNnTHlxP6vgx3DEe8z0T1IMkETfUg2KMtCpVEIhwZPc4LG+XcgtH/MCB3pBkS4bH79UuxRsAdsAOIPDIpjv1a16i36ZGWo2fduszbe4JhgKi32qMEzJdcqV4/qt7buHnohWY8U+4Ggpo9TPuNPL2k16F8b9QrcCkfaWpljGu1L9W4lNfyfL5/s1C70krsO+zwxsjIyAIGt+O2ImGZLog+vX4xYMtANnuEQpNceHnBkCbEQAtavaurSgU2/rq1NYFsTw8YwzkW++l8EyAYmDEa7N0ud13i4BGQP4ogGA/QHCUPopgGKDVKG1BDYDgTQFFDXdseNt+e1A4DFA4CqC4H6Ax9KI477MfIDCodrGPZoS3a+lopxk3RkBwFL1oVETsxJNavOPoRaMioiTwjYCikToC6wEFgRHQGC3coRHQqp6A40i9Se6Zaagn4EhCZhAzxiShCZA/mdxSzBiThKZ3g8nklmLGAC1M747TeWukwcIIaKRzEuqcsA3j2rov9xrJkimufq7jWj3PP8PReFp+fTrUWdaVfNepeXc0JipG8lUkdiHToipvmH93pG7yygnouZEDpBujIAoZnprotFgyqI3ij4OI0ycfNo9laLrI1OxNUfWQbUnCUTeK8+cOekgw9mIE58Pk44cGZ+B5BOux8Br27lHUtPcPb7ZNzPwh53abaXP3rdljHMUF8ZtuZ6aQA22fq+WZKk+h5CFj2NOuha2zq/RYCy7VC9AQHvEmIxza8FxTIEiFOuC5xBttzRbaciVVkufJ7+3WXzWGrs5/k0e82RQtGj+uRiFSyXMQF6zdCGegaYe3ar5mFHu/0t2OnGFacAkC/UXhWGdXiXNZWXTBD1aR5kZhVL4qHPfgqIUYNq76afy/GP8HlpVlLmumi+sAAAAASUVORK5CYII=';
+function buildNagira(){
+  if(!window.THREE) return null;
+  let renderer;
+  try{ renderer=new THREE.WebGLRenderer({alpha:true,antialias:true}); }catch(e){ return null; }
+  renderer.setPixelRatio(1);
+  renderer.setSize(480,480,false);
+  const scene=new THREE.Scene();
+  const camera=new THREE.OrthographicCamera(-1.45,1.45,1.45,-1.45,.1,30);
+  scene.add(new THREE.AmbientLight(0xffffff,2.1));
+  const sun=new THREE.DirectionalLight(0xffffff,1.7);
+  scene.add(sun);
+  const paint=color=>new THREE.MeshToonMaterial({color});
+  const flat=color=>new THREE.MeshBasicMaterial({color});
+  const SKIN=paint(0xfcc69c), HAIR=paint(0x46414a), CLOTH=paint(0x45414a), SHOE=paint(0x66666c);
+  const EDGE=new THREE.MeshBasicMaterial({color:0x121012,side:THREE.BackSide});
+  const ball=new THREE.SphereGeometry(1,32,24);
+  // 部品を1つ置く。edge は黒いふちの太さ（裏返した一回り大きい形）
+  const add=(parent,geometry,material,pos,scale=[1,1,1],rot=[0,0,0],edge=.028,size=[1,1,1])=>{
+    const m=new THREE.Mesh(geometry,material);
+    m.position.set(...pos); m.scale.set(...scale); m.rotation.set(...rot);
+    parent.add(m);
+    if(edge){
+      const o=new THREE.Mesh(geometry,EDGE);
+      o.scale.set(...scale.map((v,i)=>v+edge/size[i])); // size は形そのものの半径
+      o.position.set(...pos); o.rotation.set(...rot);
+      parent.add(o);
+    }
+    return m;
+  };
+  const tube=(top,bottom,height)=>new THREE.CylinderGeometry(top,bottom,height,24);
+  const who=new THREE.Group();
+  scene.add(who);
+  // 足（つけ根を中心に前後へ振る）
+  const legs=[-1,1].map(side=>{
+    const leg=new THREE.Group();
+    leg.position.set(side*.14,.5,0); who.add(leg);
+    add(leg,tube(.12,.11,.4),CLOTH,[0,-.2,0],[1,1,1],[0,0,0],.026,[.23,.4,.23]);
+    add(leg,ball,SHOE,[0,-.43,.05],[.14,.085,.2]);
+    return leg;
+  });
+  // 胴
+  add(who,tube(.24,.33,.56),CLOTH,[0,.73,0],[1,1,.82],[0,0,0],.028,[.58,.56,.58]);
+  add(who,ball,CLOTH,[0,.97,0],[.25,.13,.21]);
+  add(who,ball,SKIN,[0,1.09,0],[.1,.1,.1]);
+  // 腕（肩を中心に振る）
+  const arms=[-1,1].map(side=>{
+    const arm=new THREE.Group();
+    arm.position.set(side*.27,.95,0); arm.rotation.z=side*.16; who.add(arm);
+    add(arm,tube(.085,.095,.42),CLOTH,[0,-.2,0],[1,1,1],[0,0,0],.026,[.18,.42,.18]);
+    add(arm,ball,SKIN,[0,-.46,0],[.085,.095,.085]);
+    return arm;
+  });
+  // 頭（首を中心に、上を向く）
+  const head=new THREE.Group();
+  head.position.set(0,1.08,0); who.add(head);
+  add(head,ball,SKIN,[0,.4,0],[.44,.43,.42]);
+  [-1,1].forEach(side=>{
+    add(head,ball,SKIN,[side*.43,.34,0],[.07,.11,.08]);
+    add(head,ball,flat(0x121012),[side*.15,.36,.4],[.04,.052,.03],[0,0,0],0);
+    add(head,new THREE.TorusGeometry(.085,.017,8,20,1.9),flat(0x2a262c),[side*.16,.41,.385],[1,.7,1],[0,side*.3,.62],0);
+    add(head,ball,flat(0xfa8c6e),[side*.26,.25,.335],[.07,.032,.02],[0,side*.65,0],0);
+  });
+  add(head,new THREE.TorusGeometry(.075,.016,8,20,2.2),flat(0x121012),[0,.26,.402],[1,1,1],[.2,0,Math.PI+.47],0);
+  // 髪：後ろを深くかぶる形と、前髪、はねた毛
+  const cap=(length,from,width)=>new THREE.SphereGeometry(1,40,24,from,width,0,length);
+  const hair=HAIR.clone(); hair.side=THREE.DoubleSide;
+  add(head,cap(Math.PI*.36,0,Math.PI*2),hair,[0,.43,-.01],[.475,.47,.465],[-.08,0,0],.026);
+  add(head,cap(Math.PI*.68,Math.PI*.98,Math.PI*1.04),hair,[0,.43,-.01],[.47,.465,.46],[0,0,0],.026);
+  [[-.3,.67,.27,.15,.1,.11,.6],[-.13,.72,.34,.18,.11,.11,.35],[.2,.73,.31,.19,.09,.11,-.45],[.34,.64,.23,.12,.11,.11,-.8],
+   [-.41,.53,.14,.09,.19,.13,.2],[.41,.53,.14,.09,.19,.13,-.2]].forEach(([x,y,z,a,b,c,tilt])=>
+    add(head,ball,HAIR,[x,y,z],[a,b,c],[0,0,tilt],.022));
+  add(head,new THREE.ConeGeometry(.11,.2,16),HAIR,[.05,.88,0],[1,1,1],[0,0,-.95],.022,[.18,.2,.18]);
+  add(head,ball,HAIR,[-.17,.64,.33],[.27,.095,.11],[0,-.35,.48],.022);
+  return {renderer,scene,camera,sun,who,head,legs,arms};
+}
+const NAGIRA=buildNagira();
+// 画面に出ている向き。向く方角が変わると、足ぶみしながら追いかける
+const pose={facing:180,step:0,moving:false};
+function drawNagira(g,ox,oy,high){
+  const turn=((S.facing-pose.facing)%360+540)%360-180;
+  if(!NAGIRA){
+    pose.facing=S.facing;
+    const wide=FRONT.width?high*FRONT.width/FRONT.height:high*.5;
+    if(FRONT.width) g.drawImage(FRONT,ox-wide/2,oy-high*.96,wide,high);
+    return;
+  }
+  const {renderer,scene,camera,sun,who,head,legs,arms}=NAGIRA;
+  const a=S.az*RAD, cam=camera3(S.az,S.el);
+  camera.up.set(cam.u[0],cam.u[2],-cam.u[1]);
+  camera.position.set(cam.c[0]*8,1+cam.c[2]*8,-cam.c[1]*8);
+  camera.lookAt(0,1,0);
+  sun.position.set(cam.c[0]-cam.r[0]*.6,cam.c[2]+1,-(cam.c[1]-cam.r[1]*.6));
+  who.rotation.y=Math.PI-pose.facing*RAD;
+  const swing=Math.sin(pose.step)*Math.min(1,Math.abs(turn)/20);
+  legs.forEach((leg,i)=>leg.rotation.x=(i?-1:1)*swing*.55);
+  arms.forEach((arm,i)=>arm.rotation.x=(i?1:-1)*swing*.6);
+  who.position.y=Math.abs(swing)*.05;
+  // 人目線で見上げた分だけ、顔も上を向く
+  head.rotation.x=-view().elevation*RAD*.6;
+  renderer.render(scene,camera);
+  const unit=high/2.05, size=2.9*unit, middle=oy-Math.cos(S.el*RAD)*unit;
+  g.drawImage(renderer.domElement,ox-size/2,middle-size/2,size,size);
+  if(Math.abs(turn)>.5&&!pose.moving){
+    pose.moving=true;
+    requestAnimationFrame(()=>{
+      pose.moving=false;
+      const left=((S.facing-pose.facing)%360+540)%360-180;
+      pose.facing=normalizeAz(Math.abs(left)<2?S.facing:pose.facing+left*.16);
+      pose.step+=.38;
+      drawOutside();
+    });
+  }
+}
+// 緯度35°。dec＝赤緯、h0＝はじめの時角
 const STARS=[
-  {dec:-30,h0:-50,color:'#d35400'},
-  {dec:0,  h0:-70,color:'#c0102f'},
-  {dec:32, h0:-95,color:'#7b3fb5'},
-  {dec:72, h0:-90,color:'#1f6fd0'}
+  {dec:-30,h0:-50,color:'#ec8836'},
+  {dec:0,  h0:-40,color:'#e75473'},
+  {dec:32, h0:-95,color:'#9a6cda'},
+  {dec:72, h0:-90,color:'#4299e4'}
 ];
 const PHI=35*RAD;
+const DIRECTIONS=[
+  ['南',180,[0,-1,0]],
+  ['北',0,[0,1,0]],
+  ['東',90,[1,0,0]],
+  ['西',270,[-1,0,0]]
+];
+const COMPASS=['北','北東','東','南東','南','南西','西','北西'];
+const normalizeAz=az=>(az%360+360)%360;
+const horizontal=az=>[Math.sin(az*RAD),Math.cos(az*RAD),0];
 function starAt(dec,H){   // [東, 北, 上]
   const d=dec*RAD, a=H*RAD;
   return [-Math.cos(d)*Math.sin(a),
@@ -250,9 +438,80 @@ function camera(az,el){
           u:[-Math.sin(e)*Math.sin(a), -Math.sin(e)*Math.cos(a), Math.cos(e)],
           c:[Math.cos(e)*Math.sin(a), Math.cos(e)*Math.cos(a), Math.sin(e)]};
 }
-function drawDome(g,w,h){
+const POLE=starAt(90,0);
+const camera3=camera;
+
+// 両画面で同じ星の座標を使う。軌跡は地平線をまたぐ位置で分ける。
+function trailSegments(at,end){
+  const segments=[], count=Math.ceil(end*8);
+  let a=at(0);
+  for(let i=1;i<=count;i++){
+    const b=at(end*i/count);
+    const above=a[2]>=0;
+    if(above===(b[2]>=0)){
+      segments.push({a,b,above});
+    }else{
+      const ratio=a[2]/(a[2]-b[2]);
+      const crossing=[a[0]+(b[0]-a[0])*ratio,a[1]+(b[1]-a[1])*ratio,0];
+      segments.push({a,b:crossing,above},{a:crossing,b,above:!above});
+    }
+    a=b;
+  }
+  return segments;
+}
+const starTime=s=>time=>starAt(s.dec,s.h0+time*15);
+const FULL_PATHS=STARS.map(s=>trailSegments(starTime(s),24));
+function domeStars(t,showTrails){
+  return STARS.map((s,i)=>{
+    const at=starTime(s);
+    return {color:s.color,position:at(t),at,
+      segments:showTrails?trailSegments(at,t):[],
+      full:{color:s.color,segments:showTrails?FULL_PATHS[i]:[]}};
+  }).filter((_,i)=>S.pick===null||S.pick===i);
+}
+
+// 通り道の上の矢印：星がどちら向きに動いたか
+function drawArrows(g,s,project,t,every,size,onlyAbove){
+  const times=[];
+  for(let k=every/2;k<t-.6;k+=every) times.push(k);
+  if(!times.length&&t>=.9) times.push(t/2);
+  for(const k of times){
+    const v=s.at(k), above=v[2]>=0;
+    if(onlyAbove&&!above) continue;
+    const a=project(s.at(k-.15)), p=project(v), b=project(s.at(k+.15));
+    if(!a||!p||!b) continue;
+    const angle=Math.atan2(b[1]-a[1],b[0]-a[0]);
+    g.globalAlpha=above?1:.6;
+    arrowHead(g,...p,angle,size+3,'#fff');
+    arrowHead(g,...p,angle,size,s.color);
+    g.globalAlpha=1;
+  }
+}
+
+function drawTrail(g,s,project,above,width,keep){
+  let previousEnd=null;
+  g.beginPath();
+  for(const segment of s.segments){
+    const {a,b}=segment;
+    if(segment.above!==above||(keep&&!keep(segment))) continue;
+    const start=project(a), end=project(b);
+    if(!start||!end) continue;
+    if(previousEnd!==a) g.moveTo(...start);
+    g.lineTo(...end);
+    previousEnd=b;
+  }
+  g.strokeStyle=s.color;
+  g.lineWidth=width;
+  g.setLineDash(above?[]:[4,4]);
+  g.stroke();
+  g.setLineDash([]);
+}
+
+// 最後に描いたなぎらの位置（ドラッグで向きを変えるのに使う）
+let observer=null;
+function drawDome(g,w,h,stars){
   const cam=camera(S.az,S.el);
-  const R=Math.min(w*.4,h*.43), cx=w/2, cy=h/2;
+  const R=Math.max(60,Math.min(w,h)/2-22), cx=w/2, cy=h/2;
   const P=v=>[cx+dot(v,cam.r)*R, cy-dot(v,cam.u)*R];
   const trace=pts=>{g.beginPath();pts.forEach((v,i)=>i?g.lineTo(...P(v)):g.moveTo(...P(v)));};
   g.beginPath(); g.arc(cx,cy,R,0,7);
@@ -260,48 +519,244 @@ function drawDome(g,w,h){
   trace(Array.from({length:121},(_,i)=>[Math.sin(i*3*RAD),Math.cos(i*3*RAD),0]));
   g.fillStyle='rgba(130,200,100,.28)'; g.fill(); g.strokeStyle='#2f8f45'; g.lineWidth=2; g.stroke();
   line(g,P([1,0,0]),P([-1,0,0]),'#555',1.2); line(g,P([0,1,0]),P([0,-1,0]),'#555',1.2);
-  // 地軸の延長と北極星
-  const pole=starAt(90,0);
-  const ext=k=>[pole[0]*k,pole[1]*k,pole[2]*k];
+  // 地軸の延長
+  const ext=k=>POLE.map(v=>v*k);
   line(g,P(ext(-1.15)),P(ext(1.15)),'#444',1.5,[7,6]);
-  // 星の通り道（地平線の下は点線）
-  const t=now();
-  STARS.forEach(s=>{
-    const n=Math.round(t*8);
-    for(let i=0;i<n;i++){
-      const a=starAt(s.dec,s.h0+i/8*15), b=starAt(s.dec,s.h0+(i+1)/8*15);
-      const up=a[2]+b[2]>=0;
-      line(g,P(a),P(b),s.color,up?3.5:2,up?[]:[3,4]);
-    }
-    if(t>=1){
-      const H=s.h0+Math.min(t,3)*15*.6, a=P(starAt(s.dec,H-3)), b=P(starAt(s.dec,H+3));
-      arrowHead(g,b[0],b[1],Math.atan2(b[1]-a[1],b[0]-a[0]),11,s.color);
-    }
-    const v=starAt(s.dec,s.h0+t*15), [x,y]=P(v);
-    g.globalAlpha=v[2]>=0?1:.4; star(g,x,y,13,s.color,0,'#fff'); g.globalAlpha=1;
+  // 通り道は、なぎらより奥の部分 → なぎら → 手前の部分 の順に描く
+  const trails=keep=>stars.forEach(s=>{
+    g.globalAlpha=.38;
+    drawTrail(g,s.full,P,false,1.5,keep);
+    drawTrail(g,s.full,P,true,3,keep);
+    g.globalAlpha=1;
+    drawTrail(g,s,P,false,2,keep);
+    drawTrail(g,s,P,true,3.5,keep);
   });
-  const [px,py]=P(pole);
-  star(g,px,py,11,'#e8a800',0,'#6b4e00');
-  text(g,'北極星',px,py-24,17,'#111','#fff');
-  // 観測者
-  const [ox,oy]=P([0,0,0]), k=R*.0035;
-  g.lineCap='round';
-  line(g,[ox,oy-22*k],[ox,oy-9*k],'#111',3);
-  line(g,[ox-7*k,oy],[ox,oy-9*k],'#111',3); line(g,[ox,oy-9*k],[ox+7*k,oy],'#111',3);
-  line(g,[ox-8*k,oy-17*k],[ox+8*k,oy-17*k],'#111',3);
-  dotAt(g,[ox,oy-27*k],5*k,'#111'); g.lineCap='butt';
-  [['東',[1,0,0]],['西',[-1,0,0]],['南',[0,-1,0]],['北',[0,1,0]]].forEach(([n,v])=>{
+  const front=segment=>dot(segment.a,cam.c)+dot(segment.b,cam.c)>=0;
+  trails(segment=>!front(segment));
+  // 向いている方角の矢印と、なぎら
+  const [ox,oy]=P([0,0,0]);
+  const tip=P(horizontal(S.facing).map(v=>v*.62));
+  const angle=Math.atan2(tip[1]-oy,tip[0]-ox);
+  if(Math.hypot(tip[0]-ox,tip[1]-oy)>5){
+    line(g,[ox,oy],tip,'#12805f',6);
+    arrowHead(g,...tip,angle,15,'#12805f');
+  }
+  // なぎら（3D）。足もとが地面の中心
+  const high=Math.max(72,R*.5), wide=high*.55;
+  drawNagira(g,ox,oy,high);
+  observer={ox,oy,wide,high};
+  trails(front);
+  stars.forEach(s=>{
+    if(S.trails) drawArrows(g,s,P,now(),4,9,false);
+    const [x,y]=P(s.position);
+    g.globalAlpha=s.position[2]>=0?1:.45;
+    star(g,x,y,12,s.color,0,'#fff');
+    g.globalAlpha=1;
+  });
+  const [px,py]=P(POLE);
+  star(g,px,py,10,'#ffd052',0,'#6b4e00');
+  text(g,'北極星',px,py-18,15,'#111','#fff');
+  DIRECTIONS.forEach(([n,,v])=>{
     const [x,y]=P(v), dx=x-cx, dy=y-cy, L=Math.hypot(dx,dy);
-    const d=L<R*.1?0:22;
-    text(g,n,x+(d?dx/L*d:0),y+(d?dy/L*d:(v[1]?-22:22)),24,'#111','#fff');
+    if(L<R*.12) return;
+    const d=12;
+    text(g,n,x+dx/L*d,y+dy/L*d,19,'#111','#fff');
   });
 }
 
+// 毎回同じ並びになる乱数（背景の星・木・家）
+function seeded(seed){return ()=>(seed=(seed*16807)%2147483647)/2147483647;}
+// 背景の星。色の星と同じように、時刻とともに空を回る
+const BACK_STARS=(()=>{
+  const rnd=seeded(12345);
+  return Array.from({length:520},()=>({dec:Math.asin(rnd()*2-1)/RAD, h0:rnd()*360, r:.5+rnd()*rnd()*1.3}));
+})();
+// 地平線の景色。高さは角度（度）で、方角ごとに決まっている
+const farRidge =az=>2.1+.8*Math.sin(3*az*RAD+1)+.45*Math.sin(7*az*RAD+2)+.2*Math.sin(17*az*RAD);
+const nearRidge=az=>1+.45*Math.sin(5*az*RAD+4)+.25*Math.sin(11*az*RAD+1)+.1*Math.sin(29*az*RAD);
+const SCENERY=(()=>{
+  const rnd=seeded(99);
+  return {
+    trees:Array.from({length:110},()=>({az:rnd()*360, size:.8+rnd()*1.4})),
+    houses:Array.from({length:22},()=>({az:rnd()*360, w:1.4+rnd()*1.4, h:.9+rnd()*.8}))
+  };
+})();
+// 方位と高度（度） → [東, 北, 上]
+const skyPoint=(az,alt)=>[Math.sin(az*RAD)*Math.cos(alt*RAD), Math.cos(az*RAD)*Math.cos(alt*RAD), Math.sin(alt*RAD)];
+
+function skyView(w,h){
+  // 横の視野は最大90°、縦は最大80°。視点は地上の同じ位置に置く。
+  const focal=Math.max(w/2,h/2/Math.tan(40*RAD));
+  const field=2*Math.atan(h/2/focal)/RAD;
+  const home=Math.max(8,field*.375);
+  const elevation=S.elevation??home;
+  const cam=camera(S.facing,elevation);
+  const horizon=h/2+focal*Math.tan(elevation*RAD);
+  const project=v=>{
+    const depth=dot(v,cam.c);
+    if(depth<.05) return null;
+    const x=w/2-dot(v,cam.r)*focal/depth, y=h/2-dot(v,cam.u)*focal/depth;
+    return [x,y+bend(v,x)];
+  };
+  // 本当の写り方では天の赤道などがまっすぐな線になり、立体に見えにくい。
+  // そこで画面の左右を下げて弧にする。地平線の上と、北極星のまわりの円は曲げない。
+  const unit=n=>Math.max(0,Math.min(1,n));
+  const bend=(v,x)=>{
+    if(v[2]<=0) return 0;
+    const fromPole=Math.acos(Math.max(-1,Math.min(1,dot(v,POLE))))/RAD;
+    const q=Math.min(1.44,((x-w/2)/(w/2))**2);
+    return h*.17*q*unit((fromPole-25)/35)*unit(v[2]/.5)*unit((75-elevation)/30);
+  };
+  return {project,horizon,elevation,home,degreesPerPixel:field/h};
+}
+
+function fill(g,points,color){
+  g.beginPath();
+  points.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));
+  g.closePath(); g.fillStyle=color; g.fill();
+}
+
+function drawGround(g,w,h,project,horizon){
+  if(horizon>=h) return;
+  const land=g.createLinearGradient(0,horizon,0,h);
+  land.addColorStop(0,'#3d6a45');
+  land.addColorStop(1,'#1b3524');
+  g.fillStyle=land;
+  g.fillRect(0,horizon,w,h-horizon);
+  // 足もとから東西南北へのびる道。向きを変えると一緒に回る
+  for(let az=0;az<360;az+=90){
+    g.beginPath();
+    let started=false;
+    for(let below=60;below>=.3;below*=.82){
+      const p=project(skyPoint(az,-below));
+      if(!p) continue;
+      started?g.lineTo(...p):g.moveTo(...p);
+      started=true;
+    }
+    g.strokeStyle='rgba(255,255,255,.2)'; g.lineWidth=3; g.stroke();
+  }
+}
+
+function drawScenery(g,w,h,project,horizon){
+  if(horizon>h+40) return;
+  const ridge=(height,color)=>{
+    const points=[];
+    for(let rel=-84;rel<=84;rel+=2){
+      const az=S.facing+rel, p=project(skyPoint(az,height(az)));
+      if(p) points.push(p);
+    }
+    if(points.length<2) return;
+    fill(g,[[points[0][0],horizon+1],...points,[points[points.length-1][0],horizon+1]],color);
+  };
+  const near=(az,half)=>Math.abs(((az-S.facing)%360+540)%360-180)<84-half;
+  ridge(farRidge,'#46607a');
+  ridge(nearRidge,'#28493e');
+  SCENERY.trees.forEach(({az,size})=>{
+    if(!near(az,2)) return;
+    fill(g,[project(skyPoint(az-size*.35,0)),project(skyPoint(az,size*1.3)),project(skyPoint(az+size*.35,0))],'#163022');
+  });
+  SCENERY.houses.forEach(({az,w:width,h:height})=>{
+    if(!near(az,3)) return;
+    const P=(a,b)=>project(skyPoint(az+a*width,b*height));
+    fill(g,[P(-.5,0),P(-.5,.8),P(0,1.3),P(.5,.8),P(.5,0)],'#303442');
+    fill(g,[P(-.2,.2),P(-.2,.5),P(.05,.5),P(.05,.2)],'#ffd678');
+  });
+  line(g,[0,horizon],[w,horizon],'rgba(183,209,184,.7)',1);
+}
+
+// 地平線の上に置く方角の札。いま向いている方角は緑
+function drawBearings(g,w,h,project){
+  const facing=Math.round(S.facing/45)%8;
+  COMPASS.forEach((name,i)=>{
+    const p=project(skyPoint(i*45,0));
+    if(!p||p[0]<16||p[0]>w-16||p[1]>h+4) return;
+    const [x,y]=p, main=i%2===0, r=main?14:11, cy=y-r-3;
+    line(g,[x,y],[x,cy+r],'#e8eeff',1.5);
+    if(main){
+      dotAt(g,[x,cy],r+2,'#fff');
+      dotAt(g,[x,cy],r,i===facing?'#46d3a5':'#1a2b4c');
+      text(g,name,x,cy+1,16,i===facing?'#08261c':'#fff');
+    }else{
+      text(g,name,x,cy+3,12,'#edf6ef','#132037');
+    }
+  });
+}
+
+function drawInside(g,w,h,stars){
+  const {project,horizon,elevation}=skyView(w,h);
+  const note=$('look-direction');
+  const label='見上げ '+Math.round(elevation)+'°';
+  if(note.textContent!==label) note.textContent=label;
+  const facing=COMPASS[Math.round(S.facing/45)%8]+'を向いています';
+  if($('facing-now').textContent!==facing) $('facing-now').textContent=facing;
+
+  const skyBottom=Math.min(h,horizon);
+  const sky=g.createLinearGradient(0,0,0,skyBottom);
+  sky.addColorStop(0,'#08132e');
+  sky.addColorStop(1,'#2b4774');
+  g.fillStyle=sky;
+  g.fillRect(0,0,w,skyBottom);
+  drawGround(g,w,h,project,horizon);
+
+  g.save();
+  g.beginPath();
+  g.rect(0,0,w,skyBottom);
+  g.clip();
+  const t=now();
+  g.fillStyle='rgba(226,234,255,.65)';
+  BACK_STARS.forEach(s=>{
+    const v=starAt(s.dec,s.h0+t*15);
+    if(v[2]<0) return;
+    const p=project(v);
+    if(p&&p[0]>-2&&p[0]<w+2&&p[1]>-2) g.fillRect(p[0]-s.r/2,p[1]-s.r/2,s.r,s.r);
+  });
+  stars.forEach(s=>{
+    g.globalAlpha=.4;
+    drawTrail(g,s.full,project,true,3);
+    g.globalAlpha=1;
+    drawTrail(g,s,project,true,3.5);
+    if(S.trails) drawArrows(g,s,project,t,2,10,true);
+  });
+  g.restore();
+
+  drawScenery(g,w,h,project,horizon);
+
+  // 色の星は景色より手前に描く（左の画面で地平線より上の星が、右で消えないように）
+  g.save();
+  g.beginPath();
+  g.rect(0,0,w,skyBottom);
+  g.clip();
+  stars.forEach(s=>{
+    if(s.position[2]<0) return;
+    const point=project(s.position);
+    if(point) star(g,...point,10,s.color,0,'#fff');
+  });
+  const pole=project(POLE);
+  if(pole){
+    star(g,...pole,9,'#ffd052',0,'#fff');
+    text(g,'北極星',pole[0],pole[1]-17,14,'#fff','#182b50');
+  }
+  g.restore();
+  drawBearings(g,w,h,project);
+}
+
 /* ---------- 表示の更新 ---------- */
-const DRAW={orion:drawOrion, south:drawSouth, north:drawNorth, dome:drawDome};
+const drawCanvas=(id,paint)=>{
+  const {g,w,h}=fit($(id));
+  if(w&&h) paint(g,w,h);
+};
+const DRAW={orion:drawOrion, south:drawSouth, north:drawNorth};
+function drawOutside(stars=domeStars(now(),S.trails)){
+  if(S.tab==='dome') drawCanvas('dome-outside',(g,w,h)=>drawDome(g,w,h,stars));
+}
 function draw(){
-  const {g,w,h}=fit($('sky'));
-  if(w) DRAW[S.tab](g,w,h);
+  if(S.tab==='dome'){
+    const stars=domeStars(now(),S.trails);
+    drawOutside(stars);
+    drawCanvas('dome-inside',(g,w,h)=>drawInside(g,w,h,stars));
+  }else{
+    drawCanvas('sky',DRAW[S.tab]);
+  }
 }
 function message(){
   const t=now();
@@ -317,8 +772,10 @@ function render(){
   document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===S.tab));
   $('title').textContent=c.title; $('hint').textContent=c.hint;
   $('sky').setAttribute('aria-label',c.title);
-  $('sky').classList.toggle('drag',S.tab==='dome');
-  $('views').hidden=S.tab!=='dome';
+  $('sky').hidden=S.tab==='dome';
+  document.body.classList.toggle('dome-mode',S.tab==='dome');
+  $('dome-views').hidden=$('trails').hidden=$('picks').hidden=S.tab!=='dome';
+  $('msg').hidden=S.tab==='dome';
   $('time').textContent=c.label(t);
   const s=$('slider'); s.min=c.min; s.max=c.max; s.value=Math.floor(t+1e-6);
   $('back').disabled=t<=c.min; $('fwd').disabled=t>=c.max;
@@ -354,22 +811,116 @@ document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{
   const v={home:[HOME.az,HOME.el],top:[180,90],east:[90,0],south:[180,0]}[b.dataset.view];
   [S.az,S.el]=v; draw();
 });
+const facingButtons=document.querySelectorAll('[data-facing]');
+const humanCanvas=$('dome-inside');
+const view=()=>skyView(humanCanvas.clientWidth,humanCanvas.clientHeight);
+let turning=null;
+function stopTurning(){if(turning){cancelAnimationFrame(turning);turning=null;}}
+function setLook(az,elevation){
+  S.facing=normalizeAz(az);
+  S.elevation=elevation===null?null:Math.max(8,Math.min(90,elevation));
+  const nearest=(Math.round(S.facing/90)*90)%360;
+  facingButtons.forEach(button=>{
+    button.setAttribute('aria-pressed',+button.dataset.facing===nearest);
+  });
+  draw();
+}
+// 方角のボタン：どちらへ回ったか分かるように、0.5秒かけて向きを変える。見上げる角度は「正面」にもどす
+function turnTo(az){
+  stopTurning();
+  const from=S.facing, turn=((az-from)%360+540)%360-180, {elevation,home}=view();
+  let start=null;
+  const step=ms=>{
+    if(start===null) start=ms;
+    const t=Math.min(1,(ms-start)/500), k=t*t*(3-2*t);
+    setLook(from+turn*k, t<1?elevation+(home-elevation)*k:null);
+    turning=t<1?requestAnimationFrame(step):null;
+  };
+  turning=requestAnimationFrame(step);
+}
+facingButtons.forEach(b=>b.onclick=()=>turnTo(+b.dataset.facing));
+// 星をえらぶと、その星だけを出して、人目線はその星が見える方角を向く
+const PICK_FACING=[180,180,90,0];
+document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{
+  S.pick=b.dataset.pick==='all'?null:+b.dataset.pick;
+  document.querySelectorAll('[data-pick]').forEach(o=>o.setAttribute('aria-pressed',o===b));
+  if(S.pick!==null) turnTo(PICK_FACING[S.pick]);
+  draw();
+});
+$('trails').onclick=()=>{
+  S.trails=!S.trails;
+  $('trails').setAttribute('aria-pressed',S.trails);
+  $('trails').textContent=S.trails?'通り道を隠す':'通り道を表示';
+  draw();
+};
 $('reset').onclick=()=>setTime(TABS[S.tab].t0);
 $('back').onclick=()=>setTime(Math.ceil(now()-1e-6)-1);
 $('fwd').onclick=()=>setTime(Math.floor(now()+1e-6)+1);
 $('play').onclick=play;
 $('slider').oninput=e=>setTime(+e.target.value);
 
-let drag=null;
-const cv=$('sky');
-cv.addEventListener('pointerdown',e=>{if(S.tab!=='dome') return; drag=[e.clientX,e.clientY]; cv.setPointerCapture(e.pointerId);});
-cv.addEventListener('pointermove',e=>{
-  if(!drag) return;
-  S.az-=(e.clientX-drag[0])*.4; S.el=Math.max(0,Math.min(90,S.el+(e.clientY-drag[1])*.4));
-  drag=[e.clientX,e.clientY]; draw();
+function enableDrag(canvas,move,begin){
+  let drag=null;
+  canvas.addEventListener('pointerdown',e=>{
+    if(drag||e.button!==0) return;
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+    if(begin) begin(e);
+    canvas.setPointerCapture(e.pointerId);
+    canvas.classList.add('dragging');
+  });
+  canvas.addEventListener('pointermove',e=>{
+    if(!drag||drag.id!==e.pointerId) return;
+    move(e.clientX-drag.x,e.clientY-drag.y,e);
+    drag.x=e.clientX;
+    drag.y=e.clientY;
+  });
+  const end=e=>{
+    if(!drag||drag.id!==e.pointerId) return;
+    drag=null;
+    canvas.classList.remove('dragging');
+  };
+  ['pointerup','pointercancel','lostpointercapture'].forEach(name=>canvas.addEventListener(name,end));
+}
+const outside=$('dome-outside');
+let turningNagira=false;
+function onNagira(e){
+  const box=outside.getBoundingClientRect(), x=e.clientX-box.left, y=e.clientY-box.top;
+  const o=observer;
+  return !!o&&Math.abs(x-o.ox)<o.wide/2+12&&y>o.oy-o.high-12&&y<o.oy+16;
+}
+// 指の位置を地面の上の方角になおす
+function faceToward(e){
+  const box=outside.getBoundingClientRect();
+  const sx=e.clientX-box.left-observer.ox, sy=observer.oy-(e.clientY-box.top);
+  if(Math.hypot(sx,sy)<14) return;
+  const a=S.az*RAD, depth=-sy/Math.max(.15,Math.sin(S.el*RAD));
+  const east=-Math.cos(a)*sx+Math.sin(a)*depth, north=Math.sin(a)*sx+Math.cos(a)*depth;
+  stopTurning();
+  setLook(Math.atan2(east,north)/RAD,S.elevation);
+}
+enableDrag(outside,(dx,dy,e)=>{
+  if(turningNagira){ faceToward(e); return; }
+  S.az=normalizeAz(S.az-dx*.4);
+  S.el=Math.max(0,Math.min(90,S.el+dy*.4));
+  draw();
+},e=>{ turningNagira=onNagira(e); });
+enableDrag(humanCanvas,(dx,dy)=>{
+  stopTurning();
+  $('drag-hint').hidden=true;
+  const {elevation,degreesPerPixel}=view();
+  setLook(S.facing-dx*degreesPerPixel,elevation+dy*degreesPerPixel);
 });
-['pointerup','pointercancel'].forEach(n=>cv.addEventListener(n,()=>drag=null));
-new ResizeObserver(draw).observe(cv);
+humanCanvas.addEventListener('keydown',e=>{
+  const step={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,10],ArrowDown:[0,-10]}[e.key];
+  if(!step) return;
+  e.preventDefault();
+  stopTurning();
+  $('drag-hint').hidden=true;
+  const {elevation}=view();
+  setLook(S.facing+step[0],elevation+step[1]);
+});
+const resizeObserver=new ResizeObserver(draw);
+['sky','dome-outside','dome-inside'].forEach(id=>resizeObserver.observe($(id)));
 document.fonts&&document.fonts.ready.then(draw);
 render();
 </script>
