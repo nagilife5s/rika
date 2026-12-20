@@ -1,0 +1,1461 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>火山と火山噴出物</title>
+<style>
+:root{font-family:"BIZ UDPGothic","Hiragino Sans",Meiryo,sans-serif;color:#292820;background:#f6f2e8;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0}
+header{border-bottom:1px solid #ded7c8;background:#fffcf4}
+.top,main{max-width:2560px;margin:auto;padding-inline:clamp(12px,1.5vw,28px)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:10px}
+h1{font-size:clamp(1.3rem,2.5vw,2.55rem);line-height:1.15;margin:0;letter-spacing:.025em}
+button{font:inherit;font-weight:700;min-height:44px;padding:8px 14px;cursor:pointer;background:#fffdf7;color:#302821;border:1px solid #c4b7a6;border-radius:10px;touch-action:manipulation}
+button:hover:not(:disabled){background:#f5e7d7}
+button:focus-visible{outline:3px solid #056c86;outline-offset:3px}
+button:disabled{color:#736c62;cursor:default;background:#eee9df}
+#motion{font-size:clamp(.78rem,1.15vw,1rem);flex-shrink:0}
+nav{display:flex;gap:8px;margin:0}
+nav button{font-size:clamp(.9rem,1.55vw,1.28rem);padding-inline:clamp(10px,2vw,23px)}
+button[aria-current],button.primary{background:#963c23;color:#fff;border-color:#963c23}
+button[aria-current]:hover,button.primary:hover:not(:disabled){background:#78301c}
+main{padding-block:10px 6px}
+.workspace{display:grid;grid-template-columns:minmax(0,3fr) minmax(260px,1fr);gap:clamp(12px,1.4vw,24px);align-items:start}
+@media(min-width:1000px) and (min-aspect-ratio:3/2){.workspace{grid-template-columns:minmax(0,min(77%,calc((100svh - 108px) * 1.5))) minmax(250px,1fr)}}
+figure{margin:0;min-width:0}
+.scene{position:relative;isolation:isolate;overflow:hidden;border-radius:15px;background:#acd9e9;aspect-ratio:3/2;box-shadow:0 5px 18px #46302121}
+canvas{display:block;width:100%;height:100%}
+figcaption{color:#524b41;font-size:clamp(.8rem,1.15vw,1rem);margin-top:8px}
+aside{background:#fffcf4;border:1px solid #dfd6c6;border-radius:15px;padding:clamp(14px,2vw,27px);display:grid;gap:clamp(10px,1.4vw,21px)}
+h2,p{margin:0}
+h2{font-size:clamp(1.32rem,2.15vw,2.25rem);line-height:1.3}
+.copy{font-size:clamp(1.02rem,1.74vw,2.05rem);line-height:1.49}
+.guide{--ch:clamp(104px,min(11.5vw,21svh),250px);display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:end;column-gap:4px;row-gap:10px;color:#3f382f;line-height:1.45;font-size:clamp(.95rem,1.25vw,1.4rem)}
+.guide .say{grid-column:1/-1;position:relative;background:#fff;border:2px solid #cdbfa9;border-radius:14px;padding:.5em .8em;font-weight:700}
+.guide .say::after{content:"";position:absolute;left:calc(var(--ch)*.3);bottom:-9px;width:14px;height:14px;background:#fff;border:solid #cdbfa9;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.guide .nagira{grid-column:1;height:var(--ch);width:calc(var(--ch)*.664);object-fit:contain;transform-origin:50% 100%}
+.guide .spirit{grid-column:3;width:calc(var(--ch)*.56);height:auto;transform-origin:50% 90%;animation:bob 3.2s ease-in-out infinite}
+.guide .nagira.pop{animation:pop .45s ease-out}
+.guide.erupting .spirit{animation:shake .5s ease-in-out infinite}
+.guide.erupting .nagira{animation:hop .62s ease-in-out infinite}
+.guide.flash .spirit{animation:nod .9s ease-in-out 1}
+@keyframes bob{50%{transform:translateY(-4%) rotate(-2deg)}}
+@keyframes shake{0%,100%{transform:translate(0,-5%) rotate(-11deg)}25%{transform:translate(-3%,-8%) rotate(-14deg)}75%{transform:translate(3%,-6%) rotate(-8deg)}}
+@keyframes hop{50%{transform:translateY(-4%)}}
+@keyframes nod{30%{transform:translateY(-12%) rotate(-6deg)}60%{transform:translateY(0) rotate(4deg)}}
+@keyframes pop{0%{transform:scale(.86)}60%{transform:scale(1.05)}100%{transform:scale(1)}}
+body.still .guide *{animation:none!important}
+@media(prefers-reduced-motion:reduce){.guide *{animation:none!important}}
+.progress{display:grid;grid-template-columns:repeat(4,1fr);list-style:none;margin:0;padding:0;gap:5px}
+.progress li{text-align:center;border-radius:8px;padding:7px 2px;background:#eae3d5;color:#65594c;font-weight:700}
+.progress .active{background:#963c23;color:white}
+.progress .past{background:#e9c8b1;color:#5d2c1b}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.controls button{font-size:clamp(.95rem,1.42vw,1.55rem)}
+.controls .primary{grid-column:1/-1;font-size:clamp(1rem,1.66vw,1.95rem);padding-block:10px}
+.count{font-weight:700;color:#693722;font-size:clamp(.95rem,1.4vw,1.35rem)}
+.spot{--d:clamp(44px,4vw,66px);position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);display:grid;place-items:center;padding:0;min-height:0;width:max(44px,var(--d));aspect-ratio:1;border:0;border-radius:50%;background:none;color:#643920;font-size:calc(var(--d)*.5);line-height:1;z-index:0}
+.spot::before{content:"";position:absolute;left:50%;top:50%;width:var(--d);height:var(--d);transform:translate(-50%,-50%);border:2px solid #603923;border-radius:50%;background:#fff9e7;box-shadow:0 3px 12px #2521185c;z-index:-1}
+.spot:hover:not(:disabled){background:none}
+.spot:hover::before{background:#f5e7d7}
+.spot.checked::before{background:#f0d7ae}
+.spot[aria-pressed=true]{color:#fff}
+.spot[aria-pressed=true]::before{background:#963c23;border-color:#ffdd9d}
+@media(max-width:760px){.spot{--d:clamp(25px,6.4vw,40px);left:var(--mx,var(--x));top:var(--my,var(--y))}}
+.detail-image{width:min(100%, 340px);aspect-ratio:3/2;background-image:url(specimens.webp);background-size:300% 200%;border-radius:9px}
+.detail-text{display:grid;gap:7px}
+.measure{color:#74331d;font-weight:700;font-size:clamp(.91rem,1.2vw,1.15rem)}
+[hidden]{display:none!important}
+.diagram-labels{position:absolute;inset:0;pointer-events:none}
+.diagram-labels svg{position:absolute;inset:0;width:100%;height:100%}
+.diagram-labels path{fill:none;stroke:#fff4d8;stroke-width:2.25;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #251d16)}
+.diagram-labels circle{fill:#fff4d8}
+.diagram-labels span{position:absolute;left:var(--x);top:var(--y);transform:translateY(-50%);padding:.22em .47em;border:1px solid #ecd9ac;border-radius:6px;background:#251d16e8;color:#fff8e6;white-space:nowrap;font-size:clamp(.7rem,1.4vw,1.65rem);font-weight:700}
+@media(max-width:760px){.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.top nav{grid-row:2;grid-column:1/-1}.top #motion{grid-row:1;grid-column:2}.workspace{grid-template-columns:1fr} aside{gap:9px} .detail-image{max-width:245px;width:100%} .detail-text{grid-template-columns:1fr} .guide{--ch:clamp(92px,27vw,130px);grid-template-columns:auto minmax(0,1fr) auto;align-items:center} .guide .say{grid-column:2;grid-row:1} .guide .say::after{left:-9px;bottom:calc(50% - 7px);border-width:0 0 2px 2px} .guide .nagira{grid-row:1} .guide .spirit{grid-row:1} .controls{grid-template-columns:1fr 1fr 1.4fr}.controls .primary{grid-column:auto} figcaption{margin-top:5px} .scene{border-radius:11px}}
+</style>
+</head>
+<body>
+<header><div class="top">
+  <h1>火山と火山噴出物</h1>
+  <nav aria-label="学習画面">
+    <button id="formation" aria-current="page" type="button">火山ができるまで</button>
+    <button id="ejecta" type="button">火山噴出物</button>
+  </nav>
+  <button id="motion" type="button">動きを止める</button>
+</div></header>
+<main>
+<div class="workspace">
+  <figure>
+    <div class="scene">
+      <canvas id="scene" width="1200" height="800" role="img" aria-label="噴火前の平らな地面と地下の断面"></canvas>
+      <div id="diagram-labels" class="diagram-labels">
+        <svg viewBox="0 0 1200 800" aria-hidden="true"></svg>
+      </div>
+      <div id="spots" hidden></div>
+    </div>
+    <figcaption>大きさや時間は、実際とちがう。</figcaption>
+  </figure>
+  <aside id="formation-panel" aria-label="火山ができるまでの操作">
+    <ol class="progress" aria-label="進み具合"><li>①</li><li>②</li><li>③</li><li>④</li></ol>
+    <div aria-live="polite">
+      <h2 id="stage">噴火の前</h2>
+      <p id="stage-copy" class="copy">地下では、何が起こるのだろう？</p>
+      <p id="layers" class="count" hidden></p>
+    </div>
+    <div class="controls">
+      <button type="button" id="back">戻る</button>
+      <button type="button" id="reset">最初から</button>
+      <button type="button" id="next" class="primary">①へ進む</button>
+    </div>
+    <div class="guide">
+      <span class="say">前の場面とくらべよう。</span>
+      <img class="nagira" src="nagira-think.webp" alt="">
+      <img class="spirit" src="spirit-earth.webp" alt="">
+    </div>
+  </aside>
+  <aside id="ejecta-panel" aria-label="火山噴出物を調べる" hidden>
+    <p id="count" class="count" aria-live="polite">調べた数 0 / 6</p>
+    <div id="prompt" class="guide"><span class="say">図の「？」を押して調べよう。</span><img class="nagira" src="nagira-explain.webp" alt=""><img class="spirit" src="spirit-earth.webp" alt=""></div>
+    <div class="detail-text" id="detail" aria-live="polite" hidden>
+      <h2 id="specimen-title"></h2>
+      <div class="detail-image" id="specimen-image" aria-hidden="true"></div>
+      <p class="measure" id="size"></p>
+      <p class="copy" id="specimen-copy"></p>
+    </div>
+  </aside>
+</div>
+</main>
+<script>
+"use strict";
+
+const stages = [
+  ["噴火の前", "地下では、何が起こるのだろう？"],
+  ["① マグマができる", "地下の深い所で、岩石の一部がとけてマグマができる。"],
+  ["② 上がって、たまる", "マグマはまわりの岩石より軽いので上がり、マグマだまりにたまる。"],
+  ["③ 泡がふえて、噴火", "マグマにとけていた水などが気体（泡）になってふくらみ、噴火する。"],
+  ["④ 層が積もる", "噴火で出たものが積もる。噴火をくり返すと、新しい層が上に重なって山が高くなる。"]
+];
+const specimens = [
+  {name:"火山ガス", size:"大きさ：気体なので粒の直径はない", copy:"マグマにとけていた水などが気体になったもの。ほとんどが水蒸気。", x:38.5, y:27.5, mx:39, my:20},
+  {name:"火山灰", size:"大きさ：直径2 mm以下", copy:"マグマから生じた細かい粒。噴煙にまじって遠くまで運ばれる。", x:81.2, y:28, mx:84, my:24},
+  {name:"火山れき", size:"大きさ：直径2〜64 mm", copy:"マグマから生じた小石ほどの粒。火山灰より大きい。", x:81, y:51.5, mx:90, my:49},
+  {name:"火山弾", size:"大きさ：さまざま", copy:"ふき飛ばされたマグマが、空中などで冷えて固まったもの。細長い形などがある。", x:25, y:24, mx:19, my:22},
+  {name:"軽石", size:"大きさ：さまざま", copy:"マグマが冷えて固まるときに、気体の泡のあとが多く残ったもの。穴が多く、軽い。", x:29, y:48, mx:22, my:46},
+  {name:"溶岩", size:"大きさ：流れやかたまりによってさまざま", copy:"マグマが地表に出たもの。冷えて固まったものも溶岩とよぶ。", x:68, y:43, mx:71, my:35}
+];
+const $ = id => document.getElementById(id);
+const canvas = $("scene");
+const ctx = canvas.getContext("2d");
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const visited = new Set();
+const assets = {};
+
+/* ---------- 図の中の位置（1200×800 の座標） ---------- */
+const Y0 = 425;            // 山のすそ（地表）の高さ
+const VX = 600;            // 火口の横位置
+const NS = 301, DX = 4;    // 山の表面を 4px おきに記録する
+const CH = {x:600, y:627, w:347, h:138};   // マグマだまり
+const CTOP = 560;          // 火道の下のはし
+const QUIET = .3;          // 静かなときの火道のマグマの高さ
+const T = {hold:3.5, flash:7.5, end:8.5};  // 1回の噴火の時間（秒）
+const deepPockets = [
+  [46,19,461,697], [169,22,777,703], [98,27,595,713], [64,31,507,721],
+  [131,31,680,722], [89,35,572,731], [24,38,405,737], [156,42,744,745],
+  [119,47,649,755], [64,31,530,681], [89,35,632,685], [46,19,713,687],
+  [98,27,455,757], [131,31,789,763]
+];
+const markedBubble = {x:592, y:612};
+
+let page = "formation";
+let paused = reducedMotion.matches;
+let animation = 0;
+let lastFrame = 0;
+let quality = 0;           // 0=ふつう 1=粒を減らす 2=もっと減らす
+let RS = 1;                // キャンバスの細かさ
+let fpsNow = 0;
+
+function clamp(v) {return v < 0 ? 0 : v > 1 ? 1 : v;}
+function smooth(v) {const p = clamp(v); return p*p*(3-2*p);}
+function lerp(a,b,t) {return a+(b-a)*t;}
+function rngFrom(seed) {
+  let s = seed >>> 0;
+  return () => {s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296;};
+}
+function mk(w,h) {const c = document.createElement("canvas"); c.width = w; c.height = h; return c;}
+const seedParam = Number(new URLSearchParams(location.search).get("seed"));
+const fx = rngFrom(seedParam || 12345);   // 粒の動き用
+
+/* ---------- 場面（画面1 と 画面2 で別に持つ） ---------- */
+function makeScene(kind, seed) {
+  return {kind, seed, rng:rngFrom(seed), step:kind === "E" ? 4 : 0, count:kind === "E" ? 4 : 0,
+    layers:[null,null,null,null,null], time:0, melt:0, chamber:0, feed:0, bub:0, conduit:0, crack:0,
+    power:0, swell:0, level:0, lavaGlow:0, active:-1, flashing:false,
+    surf:new Float32Array(NS), puffs:[], sparks:[], bombs:[], ash:[], steamClock:0};
+}
+const F = makeScene("F", seedParam || (Date.now() % 1e9));
+const E = makeScene("E", 20261221);
+E.melt = E.chamber = E.conduit = E.crack = E.bub = 1;
+function current() {return page === "ejecta" ? E : F;}
+
+function wanted(S,k) {
+  if (S.kind === "E") return k < 4;
+  return (S.step === 4 && k < S.count) || (S.step === 3 && k === 0);
+}
+function holdFor(S,k) {
+  if (S.kind === "E") return k === 3 ? 4.6 : T.end;
+  return S.step === 3 ? T.hold : T.end;
+}
+
+/* 1回の噴火で積もる厚さを決める。毎回、広がり方と厚さが少しちがう。 */
+const ZERO = new Float32Array(NS);
+function genLayer(S,k) {
+  const r = S.rng;
+  const prev = k ? S.layers[k-1].P : ZERO;
+  const Hn = 44 + 32*(k+1) + (r()-.5)*(k < 4 ? 12 : 4);
+  const Wb = (395 + 88*(k+1))/2;
+  const WL = Wb*(1+(r()-.5)*.1), WR = Wb*(1+(r()-.5)*.1);
+  const main = S.kind === "E" ? 1 : (k === 0 ? (r() < .5 ? -1 : 1) : -S.layers[k-1].main*(r() < .8 ? 1 : -1));
+  const LL = WL*(main < 0 ? .76+.17*r() : .4+.24*r());
+  const LR = WR*(main > 0 ? .76+.17*r() : .4+.24*r());
+  const lf = .5+.12*r(), p1 = r()*6.28, p2 = r()*6.28, p3 = r()*6.28;
+  const L = {k, main, LL, LR, te:0, g:0, dying:false, P:new Float32Array(NS), ash:new Float32Array(NS),
+    lava:new Float32Array(NS), b0:new Float32Array(NS), b1:new Float32Array(NS), b2:new Float32Array(NS),
+    shade:(r()-.5)*.16, phase:r()*6.28, id:(layerId += 1), uA:r()*900, uL:r()*900};
+  for (let i=0;i<NS;i+=1) {
+    const x = i*DX, d = x-VX, ad = Math.abs(d), Wd = d < 0 ? WL : WR, Ld = d < 0 ? LL : LR;
+    const u = ad/Wd;
+    let cone = u < 1 ? Hn*Math.pow(1-u,1.12) : 0;
+    if (u < 1) cone += (Math.sin(x*.05+p1)*1.7+Math.sin(x*.13+p2)*.9)*Math.min(1,(1-u)*6)*Math.min(1,ad/30);
+    const D = Math.max(0, cone-prev[i]);
+    const toe = ad < Ld ? Math.sqrt(Math.min(1,(Ld-ad)/26)) : 0;
+    const lava = D*lf*(1+.2*Math.sin(x*.031+p3))*toe;
+    const ash = D*(.44+.2*smooth((ad-Ld+40)/80))*(1+.12*Math.sin(x*.023+p1));
+    L.lava[i] = lava; L.ash[i] = ash; L.P[i] = prev[i]+ash+lava;
+  }
+  return L;
+}
+
+/* 噴火の進み方（te = 噴火が始まってからの秒） */
+function fPower(te) {return smooth((te-2)/.5)*(1-smooth((te-4.7)/1.6));}
+function fSwell(te) {return smooth(te/1.4)*(1-smooth((te-5.2)/2.2));}
+function fLevel(te,first) {
+  const rise = smooth((te-.9)/1.2), drop = smooth((te-5.6)/2);
+  return first ? rise*(1-(1-QUIET)*drop) : QUIET+(1-QUIET)*rise*(1-drop);
+}
+function fAsh(te) {return smooth((te-2.4)/3.4);}
+function fFront(te) {return smooth((te-3.2)/2.6);}
+function fHeat(te,rel) {return te < 3.2 ? 0 : 1-smooth((te-5.3-1.6*(1-rel))/.9);}  // rel: 0=火口 1=先のふち
+
+function updateState(S,dt) {
+  S.time += dt;
+  const chase = (key,target,rate) => {
+    const v = S[key];
+    S[key] = v < target ? Math.min(target, v+dt*rate) : Math.max(target, v-dt*rate);
+  };
+  chase("melt", S.step >= 1 ? 1 : 0, 1/1.6);
+  chase("chamber", S.step >= 2 ? 1 : 0, S.step >= 2 ? 1/2.6 : 1/.7);
+  chase("feed", S.step === 2 ? 1 : S.step > 2 ? .3 : 0, 1/.8);
+  chase("bub", S.step >= 3 ? 1 : 0, 1/.9);
+  chase("conduit", S.step >= 3 ? 1 : 0, 1/.5);
+  let top = -1;
+  for (let k=0;k<5;k+=1) if (wanted(S,k)) top = k;
+  let active = -1;
+  for (let k=0;k<5;k+=1) {
+    let L = S.layers[k];
+    if (!wanted(S,k)) {
+      if (L) {L.dying = true; L.g -= dt/.45; if (L.g <= 0) S.layers[k] = null;}
+      continue;
+    }
+    if (!L || L.dying) L = S.layers[k] = genLayer(S,k);
+    L.g = Math.min(1, L.g+dt/.25);
+    const hold = holdFor(S,k);
+    if (k !== top) L.te = T.end;
+    else if (L.te < hold) L.te = Math.min(hold, L.te+dt);
+    else if (L.te > hold) L.te = Math.max(hold, L.te-dt*5);
+    if (k === top && L.te < T.end) active = k;
+  }
+  S.active = active;
+  if (active >= 0) {
+    const te = S.layers[active].te;
+    S.power = fPower(te); S.swell = fSwell(te);
+    S.level = fLevel(te, active === 0);
+    S.flashing = te > T.flash;
+  } else {
+    S.flashing = false;
+    chase("power",0,2); chase("swell",0,2);
+    chase("level", S.step >= 3 ? QUIET : 0, 1.2);
+  }
+  if (S.step >= 3) S.crack = Math.max(S.crack, Math.min(1, S.level+.07), top > 0 ? 1 : 0);
+  else if (S.conduit === 0) S.crack = 0;
+  profile(S);
+}
+
+/* 今の表面の高さを計算する。層は下から順に重ねる。 */
+function profile(S) {
+  const cum = S.surf; cum.fill(0);
+  let glow = 0;
+  for (let k=0;k<5;k+=1) {
+    const L = S.layers[k];
+    if (!L) continue;
+    const a = fAsh(L.te)*L.g, fr = fFront(L.te);
+    let i0 = NS, i1 = -1;
+    for (let i=0;i<NS;i+=1) {
+      L.b0[i] = cum[i];
+      cum[i] += L.ash[i]*a;
+      L.b1[i] = cum[i];
+      if (fr > 0 && L.lava[i] > 0) {
+        const d = i*DX-VX, Ld = d < 0 ? L.LL : L.LR;
+        const sdist = (Ld+30)*fr-Math.abs(d);
+        if (sdist > 0) {
+          const e = 1-Math.min(1,sdist/22);
+          const bulge = 1+.42*Math.exp(-(((sdist-17)/13)**2))*(1-smooth((L.te-5.7)/1.5));
+          cum[i] += L.g*Math.min(1,fr*7)*Math.sqrt(1-e*e)*(L.lava[i]*bulge+5.5*Math.exp(-(((sdist-13)/10)**2))*(1-smooth((L.te-5.7)/1.5))*Math.min(1,fr*8));
+        }
+      }
+      L.b2[i] = cum[i];
+      if (cum[i]-L.b0[i] > .05) {if (i < i0) i0 = i; i1 = i;}
+    }
+    L.i0 = i0; L.i1 = i1;
+    if (L.te > 3.2 && L.te < T.end) glow = Math.max(glow, fHeat(L.te,0)*L.g);
+  }
+  S.lavaGlow = glow;
+  const depth = Math.min(11, cum[150]*.16);
+  for (let i=143;i<=157;i+=1) {const d = (i-150)*DX/13; cum[i] -= depth*Math.exp(-d*d);}
+}
+function surfaceY(S,x) {
+  const f = Math.max(0, Math.min(NS-1.001, x/DX)), i = f|0;
+  return Y0 - lerp(S.surf[i], S.surf[i+1], f-i);
+}
+function ventY(S) {return Y0 - S.surf[150] - (S.surf[150] < 3 ? 4 : 0);}
+
+/* ---------- 粒（噴煙・火の粉・火山弾・降る灰） ---------- */
+function stepParticles(S,dt) {
+  const q = [1,.62,.38][quality];
+  const vy0 = ventY(S), pw = S.power;
+  if (pw > .02) {
+    S.pe = (S.pe||0) + dt*62*q*pw;
+    while (S.pe >= 1) {
+      S.pe -= 1;
+      const tone = fx() < .22 ? 0 : fx() < .8 ? 1 : 2;
+      S.puffs.push({x:VX+(fx()-.5)*14, y:vy0-2, vx:(fx()-.5)*70, vy:-(170+fx()*150)*(.55+.45*pw),
+        age:0, life:3.6+fx()*2.4, size:9+fx()*6, grow:(7+fx()*6.5)*(1+(1-q)*.5), rot:fx()*6.28, spin:(fx()-.5)*2.4,
+        sprite:(fx()*4|0)+tone*4, ph:fx()*6.28, steam:false});
+    }
+    S.se = (S.se||0) + dt*70*q*pw;
+    while (S.se >= 1) {
+      S.se -= 1;
+      const a = (fx()-.5)*.75, v = 150+fx()*210;
+      S.sparks.push({x:VX+(fx()-.5)*8, y:vy0, vx:Math.sin(a)*v, vy:-Math.cos(a)*v, age:0, life:.7+fx()*.8, w:1.4+fx()*2});
+    }
+    S.be = (S.be||0) + dt*3.2*Math.max(.6,q)*pw;
+    while (S.be >= 1) {
+      S.be -= 1;
+      const side = fx() < .5 ? -1 : 1, a = side*(.22+fx()*.62), v = 300+fx()*150;
+      S.bombs.push({x:VX, y:vy0-3, vx:Math.sin(a)*v, vy:-Math.cos(a)*v, age:0, rot:fx()*6.28, spin:(fx()-.5)*9,
+        size:18+fx()*12, dead:0, kind:Math.floor(fx()*3)});
+    }
+  }
+  const ashing = S.active >= 0 ? pw*clamp((S.layers[S.active].te-2.3)/.6) : 0;
+  if (ashing > .02) {
+    S.ae = (S.ae||0) + dt*130*q*ashing;
+    while (S.ae >= 1) {
+      S.ae -= 1;
+      const t = fx();
+      S.ash.push({x:VX-260+t*t*760+(fx()-.5)*120, y:Math.max(20, vy0-230+fx()*150), vx:14+fx()*26, vy:70+fx()*85,
+        size:1.3+fx()*1.9, shade:fx() < .35 ? 1 : 0, age:0});
+    }
+  }
+  // 静かなときの白いけむり
+  if (S.step >= 3 && S.conduit > .9 && pw < .05 && S.kind === "F") {
+    S.steamClock += dt;
+    if (S.steamClock > .34) {
+      S.steamClock = 0;
+      S.puffs.push({x:VX+(fx()-.5)*8, y:vy0-2, vx:(fx()-.5)*10, vy:-(26+fx()*18), age:0, life:2.6+fx()*1.6,
+        size:6+fx()*4, grow:5+fx()*4, rot:fx()*6.28, spin:(fx()-.5), sprite:8+(fx()*4|0), ph:fx()*6.28, steam:true});
+    }
+  }
+  const ceiling = 46;
+  for (const p of S.puffs) {
+    p.age += dt;
+    const h = vy0-p.y;
+    const wind = p.steam ? 9 : 18+62*clamp(h/190);
+    p.vx += (wind-p.vx)*dt*(p.steam ? .5 : 1.15);
+    if (!p.steam) {
+      const targetVy = -34*clamp((p.y-ceiling)/110);
+      p.vy += (targetVy-p.vy)*dt*1.25;
+    }
+    p.x += (p.vx+Math.sin(p.ph+p.age*2.6)*16)*dt;
+    p.y += p.vy*dt;
+    p.size += p.grow*dt*(p.age < 1.2 ? 1.5 : .75);
+    p.rot += p.spin*dt;
+  }
+  S.puffs = S.puffs.filter(p => p.age < p.life && p.x < 1290);
+  for (const s of S.sparks) {s.age += dt; s.vy += 430*dt; s.x += s.vx*dt; s.y += s.vy*dt;}
+  S.sparks = S.sparks.filter(s => s.age < s.life && s.y < surfaceY(S,s.x)+2);
+  for (const b of S.bombs) {
+    if (b.dead) {b.dead += dt; continue;}
+    b.age += dt; b.vy += 430*dt; b.x += b.vx*dt; b.y += b.vy*dt; b.rot += b.spin*dt;
+    if (b.vy > 0 && b.y >= surfaceY(S,b.x)-2) {b.dead = .001; b.y = surfaceY(S,b.x)-2;}
+  }
+  S.bombs = S.bombs.filter(b => b.dead < .5 && b.x > -30 && b.x < 1230);
+  for (const a of S.ash) {a.age += dt; a.x += a.vx*dt; a.y += a.vy*dt;}
+  S.ash = S.ash.filter(a => a.y < surfaceY(S,a.x) && a.x < 1205);
+}
+
+/* 動きを止めているとき：できあがった状態をすぐに作る */
+function settle(S) {
+  for (let i=0;i<60;i+=1) updateState(S,.5);
+  S.puffs = []; S.sparks = []; S.bombs = []; S.ash = [];
+  if (S.power > .05) for (let i=0;i<170;i+=1) stepParticles(S,1/30);
+  else for (let i=0;i<60;i+=1) stepParticles(S,1/15);
+}
+
+/* ---------- 絵の部品を作る ---------- */
+const sprites = {puffs:[], warm:null, glow:null, ash:null, rock:null};
+function buildSprites() {
+  const tones = [["#84786e","#5d544e","#3f3835"],["#aaa39a","#807972","#5b5551"],["#d2ccc3","#a59f97","#7b7670"]];
+  const r = rngFrom(77);
+  for (let tone=0;tone<3;tone+=1) for (let v=0;v<4;v+=1) {
+    const c = mk(96,96), g = c.getContext("2d");
+    const lumps = [];
+    for (let i=0;i<26;i+=1) {
+      const a = r()*6.28, d = r()*25, rad = 10+r()*11;
+      lumps.push([48+Math.cos(a)*d, 48+Math.sin(a)*d, rad]);
+    }
+    lumps.sort((p,q) => (q[0]+q[1])-(p[0]+p[1]));
+    for (const [x,y,rad] of lumps) {
+      const gr = g.createRadialGradient(x-rad*.32,y-rad*.38,rad*.08,x,y,rad);
+      gr.addColorStop(0,tones[tone][0]+"f0"); gr.addColorStop(.45,tones[tone][1]+"d8");
+      gr.addColorStop(.72,tones[tone][2]+"90"); gr.addColorStop(1,tones[tone][2]+"00");
+      g.fillStyle = gr; g.beginPath(); g.arc(x,y,rad,0,6.3); g.fill();
+    }
+    sprites.puffs.push(c);
+  }
+  const radial = (size,stops) => {
+    const c = mk(size,size), g = c.getContext("2d"), gr = g.createRadialGradient(size/2,size/2,0,size/2,size/2,size/2);
+    for (const [s,col] of stops) gr.addColorStop(s,col);
+    g.fillStyle = gr; g.fillRect(0,0,size,size); return c;
+  };
+  sprites.warm = radial(64,[[0,"rgba(255,150,50,.75)"],[.5,"rgba(255,90,20,.32)"],[1,"rgba(255,60,0,0)"]]);
+  sprites.soft = radial(96,[[0,"rgba(255,255,255,1)"],[.45,"rgba(255,255,255,.55)"],[1,"rgba(255,255,255,0)"]]);
+  sprites.glow = radial(128,[[0,"rgba(255,190,90,.9)"],[.25,"rgba(255,120,40,.5)"],[.6,"rgba(240,70,10,.16)"],[1,"rgba(240,60,0,0)"]]);
+  const tex = (base,draw) => {
+    const c = mk(256,256), g = c.getContext("2d");
+    g.fillStyle = base; g.fillRect(0,0,256,256); draw(g,rngFrom(base.length*991+base.charCodeAt(3))); return c;
+  };
+  sprites.ash = tex("#b09c82",(g,q) => {
+    for (let i=0;i<34;i+=1) {g.fillStyle = "rgba(96,74,52,.13)"; g.fillRect(q()*256-40,q()*256,50+q()*110,1.4);}
+    const cols = ["#8f7d67","#c9b89f","#766654","#d9ccb5","#a08a70"];
+    for (let i=0;i<1300;i+=1) {g.fillStyle = cols[q()*5|0]; const s = 1+q()*1.6; g.fillRect(q()*256,q()*256,s,s*.8);}
+    for (let i=0;i<70;i+=1) {g.fillStyle = q() < .5 ? "#5f4d40" : "#74604f"; g.beginPath(); g.arc(q()*256,q()*256,1.2+q()*1.7,0,6.3); g.fill();}
+  });
+  sprites.rock = tex("#3b2d2a",(g,q) => {
+    for (let i=0;i<46;i+=1) {
+      const x = q()*256, y = q()*256, rad = 9+q()*24;
+      for (const [ox,oy] of [[0,0],[256,0],[-256,0],[0,256],[0,-256]]) {
+        const gr = g.createRadialGradient(x+ox,y+oy,0,x+ox,y+oy,rad);
+        const col = i%3 ? "92,52,38" : "18,12,13";
+        gr.addColorStop(0,`rgba(${col},.42)`); gr.addColorStop(1,`rgba(${col},0)`);
+        g.fillStyle = gr; g.fillRect(x+ox-rad,y+oy-rad,rad*2,rad*2);
+      }
+    }
+    const cols = ["#231a19","#5a4037","#6e4b3b","#17100f"];
+    for (let i=0;i<700;i+=1) {g.fillStyle = cols[q()*4|0]; const s = 1+q()*1.8; g.fillRect(q()*256,q()*256,s,s*.8);}
+    g.strokeStyle = "rgba(14,9,9,.55)"; g.lineWidth = 1;
+    for (let i=0;i<26;i+=1) {
+      let x = q()*256, y = q()*256; g.beginPath(); g.moveTo(x,y);
+      for (let j=0;j<4;j+=1) {x += 6+q()*12; y += (q()-.5)*7; g.lineTo(x,y);} g.stroke();
+    }
+  });
+}
+let ashPattern, rockPattern;
+function makePatterns() {
+  ashPattern = ctx.createPattern(sprites.ash,"repeat");
+  rockPattern = ctx.createPattern(sprites.rock,"repeat");
+}
+
+function blendRock(asset) {
+  const texture = mk(asset.naturalWidth, asset.naturalHeight);
+  const brush = texture.getContext("2d");
+  brush.drawImage(asset,0,0);
+  brush.globalCompositeOperation = "destination-in";
+  brush.scale(texture.width,texture.height);
+  const edge = brush.createRadialGradient(.5,.52,.29,.5,.52,.65);
+  for (const [stop,color] of [[0,"#000"],[.43,"#000d"],[1,"#0000"]]) edge.addColorStop(stop,color);
+  brush.fillStyle = edge;
+  brush.fillRect(0,0,1,1);
+  return texture;
+}
+function splitDeepMelt(asset) {
+  const sx = asset.naturalWidth/200, sy = asset.naturalHeight/67;
+  deepPockets.forEach(([x,y],index) => {
+    const pocket = mk(108,62), brush = pocket.getContext("2d");
+    brush.drawImage(asset,(x-10)*sx,(y-7)*sy,20*sx,14*sy,0,0,108,62);
+    brush.globalCompositeOperation = "lighter";
+    brush.globalAlpha = .5;
+    brush.drawImage(asset,(x-10)*sx,(y-7)*sy,20*sx,14*sy,0,0,108,62);
+    brush.globalAlpha = 1;
+    brush.globalCompositeOperation = "destination-in";
+    brush.scale(108,62);
+    const edge = brush.createRadialGradient(.5,.5,.12,.5,.5,.48);
+    edge.addColorStop(0,"#000"); edge.addColorStop(.45,"#000d"); edge.addColorStop(1,"#0000");
+    brush.fillStyle = edge;
+    brush.fillRect(0,0,1,1);
+    assets["melt-"+index] = pocket;
+  });
+}
+
+/* ---------- 描く ---------- */
+function base() {ctx.setTransform(RS,0,0,RS,0,0);}
+function paint(name,x,y,w,h,opacity = 1) {
+  const asset = assets[name];
+  if (!asset?.width || opacity <= 0) return;
+  ctx.globalAlpha = opacity;
+  ctx.drawImage(asset,x,y,w,h);
+  ctx.globalAlpha = 1;
+}
+function glowAt(x,y,radius,alpha,soft) {
+  if (alpha <= .005) return;
+  ctx.globalCompositeOperation = soft ? "source-over" : "lighter";
+  ctx.globalAlpha = Math.min(1,alpha);
+  ctx.drawImage(sprites.glow,x-radius,y-radius,radius*2,radius*2);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = "source-over";
+}
+function hotColor(h,alpha) {
+  // 0=冷えた黒 → 赤 → だいだい → 黄
+  const keys = [[70,14,6],[214,52,14],[255,132,30],[255,222,120]];
+  const f = clamp(h)*3, i = Math.min(2,f|0), t = f-i, a = keys[i], b = keys[i+1];
+  return `rgba(${lerp(a[0],b[0],t)|0},${lerp(a[1],b[1],t)|0},${lerp(a[2],b[2],t)|0},${alpha.toFixed(3)})`;
+}
+
+function drawDeep(S) {
+  const t = S.time, melt = S.melt;
+  if (melt <= 0) return;
+  const big = 1-.2*smooth(S.chamber);
+  deepPockets.forEach(([, , x, y],index) => {
+    const show = smooth(melt*1.7-index*.05);
+    if (show <= 0) return;
+    const pulse = .5+.5*Math.sin(t*1.7+index*1.9);
+    glowAt(x,y,(46+14*pulse)*big,show*(.5+.3*pulse));
+    const w = (84+10*pulse)*big*(.5+.5*show);
+    paint("melt-"+index,x-w/2,y-w*.27,w,w*.54,show);
+    // 岩石がとけて、しずくが集まる
+    for (let j=0;j<3;j+=1) {
+      const age = (t*.42+index*.37+j*.33)%1, ang = index*2.4+j*2.1;
+      const rad = 38*(1-age)*big;
+      ctx.globalAlpha = show*Math.sin(age*Math.PI)*.9;
+      ctx.fillStyle = "#ffb04a";
+      ctx.beginPath(); ctx.arc(x+Math.cos(ang)*rad*1.5, y+Math.sin(ang)*rad*.6, 1.6+2.2*age, 0, 6.3); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  });
+  // マグマのつぶが上がる
+  if (S.feed > 0) {
+    for (let index=0;index<9;index+=1) {
+      const from = deepPockets[(index*3+2)%14];
+      const age = (t*.3+index*.211)%1;
+      if (index/9 > S.feed) continue;
+      const travel = smooth(age);
+      const tx = CH.x+(index-4)*17, ty = CH.y+22;
+      const x = lerp(from[2],tx,travel)+12*Math.sin(age*6.3+index), y = lerp(from[3],ty,travel);
+      const alpha = smooth(age*5)*(1-smooth((age-.8)/.2))*S.feed;
+      glowAt(x,y,34,alpha*.6);
+      paint("melt-"+(index%14),x-29,y-17,58,34,alpha);
+      ctx.globalAlpha = alpha*.9; ctx.fillStyle = "#ffc15e";
+      ctx.beginPath(); ctx.arc(x,y,3.2,0,6.3); ctx.fill(); ctx.globalAlpha = 1;
+    }
+  }
+}
+
+/* マグマだまり：岩の中に、ふちまでいっぱいにたまったマグマ（断面） */
+const magma = {tex:null, path:null};
+function buildMagma() {
+  // マグマの模様（明るいオレンジ〜黄色に、濃い赤の流れ）。前もって1枚かいておく
+  const W = 256, c = mk(W,W), g = c.getContext("2d"), img = g.createImageData(W,W), d = img.data, P = 6.2832;
+  const ramp = [[104,12,4],[186,34,8],[240,92,14],[255,150,30],[255,204,74],[255,238,160]];
+  for (let y=0;y<W;y+=1) for (let x=0;x<W;x+=1) {
+    const a = x/W*P, b = y/W*P;
+    const w1 = Math.sin(a+2*b+1.3*Math.sin(2*a-b+.7));
+    const w2 = Math.sin(2*a-b+1.7*Math.sin(a+2*b+2.1)+w1*1.2);
+    const w3 = Math.sin(3*a+b+2.2*w2+.4);
+    const w4 = Math.sin(5*a-3*b+1.5*w3+w1);
+    // 明るい地に、濃い赤の細い流れのすじ
+    const streak = Math.exp(-((w3/.2)**2)), fine = Math.exp(-((w4/.26)**2)), pool = Math.exp(-(((w2-.75)/.3)**2));
+    let v = clamp(.66+.16*w1-.6*streak*(.55+.45*w2)-.26*fine+.26*pool)*5;
+    const i = Math.min(4,v|0), f = v-i, p = ramp[i], q = ramp[i+1], o = (y*W+x)*4;
+    d[o] = p[0]+(q[0]-p[0])*f; d[o+1] = p[1]+(q[1]-p[1])*f; d[o+2] = p[2]+(q[2]-p[2])*f; d[o+3] = 255;
+  }
+  g.putImageData(img,0,0);
+  magma.tex = c;
+  // 輪かく：きれいな楕円にせず、岩のすき間に入りこんだ形（中心を 0,0 とする）
+  const N = 140, pts = [];
+  const bumps = [[Math.PI,.2,.2],[-1.5708,.16,.3],[-.5,.14,.2],[.6,.13,.2],[2.3,.13,.22],[-2.55,.1,.18],[1.3,.08,.22],[.05,.1,.16]];
+  for (let i=0;i<N;i+=1) {
+    const th = i/N*P-Math.PI, co = Math.cos(th), si = Math.sin(th);
+    let r = 1+.07*Math.sin(3*th+1)+.05*Math.sin(5*th+2.3)+.035*Math.sin(9*th+.7)+.02*Math.sin(14*th+4);
+    for (const [at,amp,wid] of bumps) {
+      let df = Math.abs(th-at); if (df > Math.PI) df = P-df;
+      r += amp*Math.exp(-((df/wid)**2));
+    }
+    pts.push([co*152*r, si*(si < 0 ? 58 : 62)*r]);
+  }
+  const path = new Path2D();
+  const mid = (p,q) => [(p[0]+q[0])/2,(p[1]+q[1])/2];
+  const m0 = mid(pts[N-1],pts[0]);
+  path.moveTo(m0[0],m0[1]);
+  for (let i=0;i<N;i+=1) {const m = mid(pts[i],pts[(i+1)%N]); path.quadraticCurveTo(pts[i][0],pts[i][1],m[0],m[1]);}
+  path.closePath();
+  magma.path = path;
+}
+function bubble(x,y,radius) {
+  ctx.beginPath(); ctx.arc(x,y,radius,0,6.3);
+  ctx.fillStyle = "rgba(255,248,220,.34)"; ctx.fill();
+  ctx.strokeStyle = "#5a1707"; ctx.lineWidth = 1.7; ctx.stroke();
+  ctx.beginPath(); ctx.arc(x-radius*.3,y-radius*.32,radius*.28,0,6.3);
+  ctx.fillStyle = "rgba(255,255,244,.85)"; ctx.fill();
+}
+const MG = {w:372, h:372*293/840, x0:-372*.5215, y0:-372*293/840/2-4};   // マグマだまりの絵を置く場所（CH が中心）
+function chamberScale(S) { return (.22+.78*smooth(S.chamber))*(1+.06*S.swell); }
+function chamberTip(S) {    // 絵の上の先たん（火道とつながる所）
+  return CH.y+(MG.y0+.05*MG.h)*chamberScale(S)*(1+.05*S.swell);
+}
+function drawChamber(S) {
+  const img = assets["magma-chamber"];
+  if (S.chamber <= 0 || !img?.naturalWidth) return;
+  const t = S.time, cw = img.naturalWidth, ch = img.naturalHeight/2;
+  const pulse = .5+.5*Math.sin(t*1.3);
+  const sc = chamberScale(S)*(1+.008*pulse);
+  const alpha = smooth(S.chamber*3);
+  const hot = clamp(.2+.8*S.swell+.3*S.power);   // 静かなとき 0.2、噴火の前後で 1
+  // まわりの岩に映る弱い赤い照り返し
+  glowAt(CH.x,CH.y-4,(190+60*S.swell+8*pulse)*sc,alpha*(.2+.22*S.swell+.04*pulse));
+  if (!magma.cv) {
+    magma.cv = [0,1].map(() => { const c = document.createElement("canvas"); c.width = cw; c.height = ch; return c; });
+    magma.g = magma.cv.map(c => c.getContext("2d"));
+  }
+  // ゆっくり動く明るい所・暗い所を、絵そのものの模様で作る（質感はそのまま）
+  const kx = cw/MG.w, speed = .07+.05*hot;
+  const patch = (g,n,phase,size) => {
+    g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.clearRect(0,0,cw,ch);
+    for (let i=0;i<n;i+=1) {
+      const a = t*speed*(1+.23*i)+i*2.4+phase;
+      const x = cw*(.5+.36*Math.sin(a)), y = ch*(.58+.2*Math.sin(a*.7+i*1.9));
+      const r = size*kx*(1+.25*Math.sin(i*5.1));
+      g.globalAlpha = .85; g.drawImage(sprites.soft,x-r,y-r*.62,r*2,r*1.24);
+    }
+    g.globalCompositeOperation = "source-in"; g.globalAlpha = 1;
+    g.drawImage(img,0,ch,cw,ch,0,0,cw,ch);
+  };
+  ctx.save();
+  ctx.translate(CH.x,CH.y); ctx.scale(sc,sc*(1+.05*S.swell));
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(img,0,0,cw,ch,MG.x0,MG.y0,MG.w,MG.h);
+  // 静かなときは少し暗く
+  ctx.globalCompositeOperation = "multiply";
+  ctx.globalAlpha = alpha*.3*(1-hot);
+  ctx.drawImage(img,0,ch,cw,ch,MG.x0,MG.y0,MG.w,MG.h);
+  if (quality < 2) {
+    patch(magma.g[0],4,0,58);
+    ctx.globalAlpha = alpha*.3;
+    ctx.drawImage(magma.cv[0],MG.x0,MG.y0,MG.w,MG.h);
+  }
+  // 明るい所（噴火が近いほど明るい）
+  patch(magma.g[1],4,1.7,52);
+  ctx.globalCompositeOperation = "lighter";
+  ctx.globalAlpha = alpha*(.24+.26*hot);
+  ctx.drawImage(magma.cv[1],MG.x0,MG.y0,MG.w,MG.h);
+  ctx.globalAlpha = alpha*(.3*smooth((hot-.2)/.8)+.02*pulse);
+  ctx.drawImage(img,0,ch,cw,ch,MG.x0,MG.y0,MG.w,MG.h);
+  ctx.globalCompositeOperation = "source-over";
+  // 泡（明るいマグマの上でも見えるよう、こいふちどり）
+  if (S.bub > 0) {
+    const amount = S.bub*(.2+.8*S.swell), N = 26;
+    for (let i=0;i<N;i+=1) {
+      const a = clamp(amount*N-i)*S.bub;
+      if (a <= 0) continue;
+      const age = (t*(.22+.2*S.swell)+i*.147)%1;
+      const x = Math.sin(i*2.49+age*1.6)*96*(1-age*.6);
+      const y = 38-age*78;
+      const radius = (2.3+i%4)*(.55+age*1.15)*(1+.35*S.swell);
+      ctx.globalAlpha = alpha*a*Math.min(1,(1-age)*5)*smooth(age*8);
+      bubble(x,y,radius);
+    }
+  }
+  ctx.restore();
+  ctx.globalAlpha = 1;
+  if (S.bub > .6 && S.kind === "F" && S.step === 3) bubble(markedBubble.x,markedBubble.y,7.5+.8*Math.sin(t*4));
+}
+
+/* ---------- 山の層（岩の質感を前もって作っておき、層の形に貼る） ---------- */
+const TK = 1.3;                 // 質感の絵の 1px が、図の何目もりにあたるか
+const tex = {ash:null, rock:null, hot:null, crust:null};
+let G = ctx, capOn = true;      // G=今かいている先（画面 または 前もってかく用の紙）
+let layerId = 0;
+function buildLayerTextures(img) {
+  const strip = (sx,sy,sw,sh,extra) => {
+    const c = mk(sw*2,sh*2), g = c.getContext("2d");
+    g.drawImage(img,sx,sy,sw,sh,0,0,sw,sh);
+    g.save(); g.translate(sw*2,0); g.scale(-1,1); g.drawImage(img,sx,sy,sw,sh,0,0,sw,sh); g.restore();
+    const half = mk(sw*2,sh); half.getContext("2d").drawImage(c,0,0);
+    g.save(); g.translate(0,sh*2); g.scale(1,-1); g.drawImage(half,0,0); g.restore();
+    extra(g,sw*2,sh*2);
+    return c;
+  };
+  // 火山灰の層：細かい粒、うすいしま、火山れきや軽石の粒
+  tex.ash = strip(440,163,600,41,(g,w,h) => {
+    g.globalCompositeOperation = "source-atop";
+    g.fillStyle = "rgba(206,182,144,.44)"; g.fillRect(0,0,w,h);
+    g.globalCompositeOperation = "source-over";
+    const q = rngFrom(31);
+    for (let i=0;i<110;i+=1) {
+      g.fillStyle = q() < .55 ? "rgba(70,46,30,.17)" : "rgba(244,228,196,.16)";
+      g.fillRect(q()*w-30,q()*h,26+q()*90,.9);
+    }
+    const cols = ["#8f7a63","#d6c5a8","#6a5847","#e6d9bd","#a58c70"];
+    for (let i=0;i<3400;i+=1) {g.fillStyle = cols[q()*5|0]; const s = .7+q()*1.1; g.globalAlpha = .75; g.fillRect(q()*w,q()*h,s,s*.8);}
+    g.globalAlpha = 1;
+    for (let i=0;i<120;i+=1) {       // 火山れき
+      const x = q()*w, y = q()*h, r = 1.3+q()*2.4, n = 5;
+      g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.ellipse(x+.6,y+r*.7,r*1.05,r*.45,0,0,6.3); g.fill();
+      g.fillStyle = q() < .5 ? "#3f322c" : "#5a4439";
+      g.beginPath();
+      for (let j=0;j<n;j+=1) {const a = j/n*6.28+q()*.7, rr = r*(.7+q()*.5); g.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr*.85);}
+      g.closePath(); g.fill();
+      g.fillStyle = "rgba(255,232,196,.3)"; g.fillRect(x-r*.5,y-r*.55,r*.7,r*.4);
+    }
+    for (let i=0;i<80;i+=1) {        // 軽石
+      const x = q()*w, y = q()*h, r = 1.4+q()*2;
+      g.fillStyle = "rgba(0,0,0,.2)"; g.beginPath(); g.ellipse(x+.5,y+r*.7,r,r*.4,0,0,6.3); g.fill();
+      g.fillStyle = q() < .5 ? "#e4d6b2" : "#cfbd95";
+      g.beginPath(); g.ellipse(x,y,r*1.15,r*.85,q()*3,0,6.3); g.fill();
+      g.fillStyle = "rgba(90,70,48,.7)"; g.fillRect(x-r*.4,y-r*.2,.9,.9); g.fillRect(x+r*.3,y+r*.1,.8,.8);
+    }
+  });
+  // 溶岩の層：冷えてごつごつした岩。割れ目、角、光の当たる所と影
+  tex.rock = strip(432,223,608,38,(g,w,h) => {
+    const q = rngFrom(53);
+    for (let i=0;i<46;i+=1) {
+      const x = q()*w, y = q()*h, rad = 5+q()*13, gr = g.createRadialGradient(x,y,0,x,y,rad);
+      const col = i%3 ? "128,56,32" : "6,4,4";
+      gr.addColorStop(0,`rgba(${col},.3)`); gr.addColorStop(1,`rgba(${col},0)`);
+      g.fillStyle = gr; g.fillRect(x-rad,y-rad,rad*2,rad*2);
+    }
+    for (let i=0;i<150;i+=1) {       // 角のある面
+      const x = q()*w, y = q()*h, bw = 3+q()*8, bh = 2+q()*4;
+      g.fillStyle = "rgba(214,198,180,.13)"; g.fillRect(x,y,bw,1);
+      g.fillStyle = "rgba(214,198,180,.07)"; g.fillRect(x,y,1,bh);
+      g.fillStyle = "rgba(0,0,0,.24)"; g.fillRect(x+1,y+bh,bw,1); g.fillRect(x+bw,y+1,1,bh);
+    }
+    g.lineWidth = 1;
+    for (let i=0;i<80;i+=1) {        // 割れ目
+      let x = q()*w, y = q()*h; const pts = [[x,y]], vertical = q() < .6;
+      for (let j=0;j<4;j+=1) {x += vertical ? (q()-.5)*5 : 4+q()*8; y += vertical ? 3+q()*6 : (q()-.5)*4; pts.push([x,y]);}
+      g.strokeStyle = "rgba(6,4,4,.62)"; g.beginPath(); for (const p of pts) g.lineTo(p[0],p[1]); g.stroke();
+      g.strokeStyle = "rgba(200,180,160,.16)"; g.beginPath(); for (const p of pts) g.lineTo(p[0]+1,p[1]+.6); g.stroke();
+    }
+  });
+  layerCacheStamp += 1;
+}
+let layerCacheStamp = 0;
+function buildLavaTextures() {
+  const W = 256, Hh = 30;
+  const wrap = (g,x,fn) => {for (const o of [-W,0,W]) {g.save(); g.translate(x+o,0); fn(); g.restore();}};
+  // 流れている溶岩：明るい流れの筋と、黒く冷えた皮のかたまり
+  const hot = mk(W,Hh), g = hot.getContext("2d"), q = rngFrom(91);
+  g.lineCap = "round";
+  for (let i=0;i<6;i+=1) {
+    const y0 = 3+q()*(Hh-6), n = 1+(q()*2|0), amp = 2+q()*4, ph = q()*6.28, wide = 1.6+q()*2.6;
+    const line = () => {g.beginPath(); for (let x=-2;x<=W+2;x+=4) g.lineTo(x,y0+Math.sin(x/W*6.2832*n+ph)*amp);};
+    line(); g.strokeStyle = "rgba(255,120,30,.5)"; g.lineWidth = wide+3; g.stroke();
+    line(); g.strokeStyle = "rgba(255,176,64,.9)"; g.lineWidth = wide+.6; g.stroke();
+    line(); g.strokeStyle = "rgba(255,236,160,.95)"; g.lineWidth = wide*.45; g.stroke();
+  }
+  for (let i=0;i<10;i+=1) {
+    const x = q()*W, y = q()*Hh, r = 6+q()*9;
+    wrap(g,x,() => {const gr = g.createRadialGradient(0,y,0,0,y,r); gr.addColorStop(0,"rgba(255,240,170,.85)"); gr.addColorStop(1,"rgba(255,170,60,0)");
+      g.fillStyle = gr; g.fillRect(-r,y-r,r*2,r*2);});
+  }
+  const plate = (g,x,y,rx,ry,q) => wrap(g,x,() => {
+    const pts = []; const n = 7;
+    for (let j=0;j<n;j+=1) {const a = j/n*6.28, rr = .72+q()*.5; pts.push([Math.cos(a)*rx*rr, y+Math.sin(a)*ry*rr]);}
+    g.beginPath(); for (const p of pts) g.lineTo(p[0],p[1]); g.closePath();
+    g.strokeStyle = "rgba(255,110,28,.75)"; g.lineWidth = 2.2; g.stroke();
+    g.fillStyle = "rgba(30,19,16,.95)"; g.fill();
+    g.fillStyle = "rgba(120,96,84,.4)"; g.fillRect(-rx*.5,y-ry*.55,rx*.8,1.2);
+    g.fillStyle = "rgba(0,0,0,.4)"; g.fillRect(-rx*.4,y+ry*.35,rx*.9,1.2);
+  });
+  for (let i=0;i<10;i+=1) plate(g,q()*W,q() < .7 ? 1+q()*Hh*.3 : q()*Hh,9+q()*11,2.5+q()*3.5,q);
+  tex.hot = hot;
+  // 冷えかけ：黒い皮が広がり、割れ目だけが赤く光る
+  const crust = mk(W,Hh), c = crust.getContext("2d"), r = rngFrom(17);
+  c.fillStyle = "rgba(26,17,15,.93)"; c.fillRect(0,0,W,Hh);
+  for (let i=0;i<60;i+=1) {
+    const x = r()*W, y = r()*Hh, bw = 4+r()*10;
+    c.fillStyle = "rgba(120,100,90,.22)"; c.fillRect(x,y,bw,1);
+    c.fillStyle = "rgba(0,0,0,.35)"; c.fillRect(x+1,y+2+r()*3,bw,1);
+  }
+  c.lineCap = c.lineJoin = "round";
+  for (let i=0;i<4;i+=1) {
+    const y0 = r()*Hh, n = 1+(r()*2|0), amp = 3+r()*5, ph = r()*6.28;
+    const line = () => {c.beginPath(); for (let x=-2;x<=W+2;x+=6) c.lineTo(x,y0+Math.sin(x/W*6.2832*n+ph)*amp+((x/6|0)%2 ? 1.6 : -1.6));};
+    line(); c.strokeStyle = "rgba(230,70,16,.8)"; c.lineWidth = 2.4; c.stroke();
+    line(); c.strokeStyle = "rgba(255,190,90,.85)"; c.lineWidth = .9; c.stroke();
+  }
+  for (let i=0;i<9;i+=1) {
+    const x = r()*W, y0 = r()*Hh*.5, len = 6+r()*12;
+    wrap(c,x,() => {c.beginPath(); c.moveTo(0,y0); c.lineTo((r()-.5)*5,y0+len*.5); c.lineTo((r()-.5)*5,y0+len);
+      c.strokeStyle = "rgba(230,80,20,.75)"; c.lineWidth = 1.8; c.stroke(); c.strokeStyle = "rgba(255,200,110,.7)"; c.lineWidth = .7; c.stroke();});
+  }
+  tex.crust = crust;
+}
+const pebbles = [];
+{
+  const q = rngFrom(404);
+  for (let i=0;i<190;i+=1) pebbles.push({x:120+q()*960, y:Y0-3+q()*q()*13, r:.8+q()*q()*2.6, tone:q()*3|0});
+}
+function bandPath(S,lo,hi,i0,i1) {
+  G.beginPath();
+  for (let i=i0;i<=i1;i+=1) G.lineTo(i*DX, Y0-(capOn ? Math.min(hi[i],S.surf[i]) : hi[i]));
+  for (let i=i1;i>=i0;i-=1) G.lineTo(i*DX, Y0-(capOn ? Math.min(lo[i],S.surf[i]) : lo[i]));
+  G.closePath();
+}
+function topLine(S,L,lo,hi,minThick) {
+  G.beginPath();
+  let open = false;
+  for (let i=Math.max(0,L.i0-1);i<=Math.min(NS-1,L.i1+1);i+=1) {
+    if (hi[i]-lo[i] > minThick) {
+      const y = Y0-(capOn ? Math.min(hi[i],S.surf[i]) : hi[i]);
+      if (open) G.lineTo(i*DX,y); else {G.moveTo(i*DX,y); open = true;}
+    } else open = false;
+  }
+}
+/* 質感の絵を、層の上の面にそわせて細いたんざくで貼る（今のパスで切りぬいてから呼ぶ） */
+function texBand(L,lo,hi,t,uoff,step,scale,stretch) {
+  const x0 = Math.max(0,L.i0-1)*DX, x1 = Math.min(NS-1,L.i1+1)*DX, W = t.width, Hh = t.height;
+  for (let n=0, x=x0; x<x1; n+=1, x=x0+n*step) {
+    const f = x/DX, i = f|0, a = f-i;
+    const top = lerp(hi[i],hi[i+1],a), th = top-lerp(lo[i],lo[i+1],a);
+    if (th < .3) continue;
+    const sx = (((x+uoff)/scale)%W+W)%W, sw = Math.min(step/scale,W-sx);
+    const y = Math.round((Y0-top)*RS)/RS-1/RS, sh = Math.min(Hh,(th+3)/scale);
+    G.drawImage(t,sx,0,sw,sh,x,y,step,sh*scale);
+  }
+}
+function toneGradient(L,k) {
+  const grad = G.createLinearGradient(180,0,1020,0);
+  for (let j=0;j<=7;j+=1) {
+    const v = L.shade*.8+.1*Math.sin(L.phase*(k ? 1.7 : 1)+j*1.9+k);
+    grad.addColorStop(j/7, v < 0 ? `rgba(28,16,9,${(-v).toFixed(3)})` : `rgba(255,238,206,${v.toFixed(3)})`);
+  }
+  return grad;
+}
+/* 層 1 つをかく（火山灰の層と溶岩の層）。質感・1層の中の明るさの変化・さかい目の影 */
+function drawLayer(S,L,step) {
+  const i0 = Math.max(0,L.i0-1), i1 = Math.min(NS-1,L.i1+1);
+  const x = i0*DX, w = (i1-i0)*DX;
+  const parts = [[L.b0,L.b1,tex.ash,L.uA,"#b09c82","rgba(255,240,206,.26)"],[L.b1,L.b2,tex.rock,L.uL,"#3b2d2a","rgba(214,150,110,.3)"]];
+  parts.forEach(([lo,hi,t,uoff,flat,edge],k) => {
+    bandPath(S,lo,hi,i0,i1);
+    G.save(); G.clip();
+    if (t) texBand(L,lo,hi,t,uoff,step,TK,false);
+    else {G.fillStyle = flat; G.fillRect(x,0,w,Y0+2);}
+    G.fillStyle = toneGradient(L,k); G.fillRect(x,0,w,Y0+2);
+    // 下は影、上のふちは光
+    G.lineJoin = "round";
+    topLine(S,L,hi,lo,-1e9); G.strokeStyle = "rgba(10,6,5,.13)"; G.lineWidth = 15; G.stroke();
+    G.strokeStyle = "rgba(10,6,5,.2)"; G.lineWidth = 6; G.stroke();
+    topLine(S,L,lo,hi,.8); G.strokeStyle = edge; G.lineWidth = 4; G.stroke();
+    G.restore();
+  });
+  G.lineWidth = 1.2;
+  topLine(S,L,L.b0,L.b1,.8); G.strokeStyle = "rgba(40,26,18,.5)"; G.stroke();
+  topLine(S,L,L.b1,L.b2,.8); G.strokeStyle = "rgba(10,6,6,.6)"; G.stroke();
+}
+function lavaFlow(te) {
+  const t = te-3.2;
+  if (t <= 2.1) return 58*t;
+  const u = Math.min(1.6,t-2.1);
+  return 58*2.1+58*(u-u*u/3.2);
+}
+/* 流れている溶岩。明るい筋と黒い皮のかたまりが下へ動き、先のふちから冷えて黒くなる */
+function drawHotLava(S,L,step) {
+  const i0 = Math.max(0,L.i0-1), i1 = Math.min(NS-1,L.i1+1);
+  bandPath(S,L.b1,L.b2,i0,i1);
+  ctx.save(); ctx.clip();
+  const x0 = VX-L.LL-45, x1 = VX+L.LR+45;
+  const grad = ctx.createLinearGradient(x0,0,x1,0);
+  for (let s=0;s<=24;s+=1) {
+    const x = lerp(x0,x1,s/24), d = x-VX, Ld = d < 0 ? L.LL : L.LR;
+    const rel = clamp(Math.abs(d)/Ld), heat = fHeat(L.te,rel);
+    grad.addColorStop(s/24, hotColor((.34+.5*(1-rel*.5))*heat, Math.min(1,heat*1.5)*L.g));
+  }
+  ctx.fillStyle = grad; ctx.fillRect(x0,0,x1-x0,Y0+2);
+  if (tex.hot) {
+    const flow = lavaFlow(L.te), W = 256;
+    for (let n=0, x=i0*DX; x<i1*DX; n+=1, x=i0*DX+n*step) {
+      const f = x/DX, i = f|0, a = f-i;
+      const top = lerp(L.b2[i],L.b2[i+1],a), th = top-lerp(L.b1[i],L.b1[i+1],a);
+      if (th < .4) continue;
+      const d = x-VX, ad = Math.abs(d), Ld = d < 0 ? L.LL : L.LR;
+      const heat = fHeat(L.te,clamp(ad/Ld))*L.g;
+      if (heat < .02) continue;
+      const flick = .86+.14*Math.sin(ad*.09-S.time*6+L.phase);
+      const sx = ((ad-flow+L.uL)%W+W)%W, sw = Math.min(step,W-sx), y = Math.round((Y0-top)*RS)/RS-1/RS;
+      ctx.globalAlpha = Math.min(1,heat*1.3)*flick;
+      const sh = Math.min(30,th+3);
+      ctx.drawImage(tex.hot,sx,0,sw,sh,x,y,step,sh);
+      const crust = smooth((.95-heat)/.5)*smooth(heat/.2);
+      if (crust > .02) {
+        const cx = ((ad-flow*.6+L.uA)%W+W)%W;
+        ctx.globalAlpha = crust;
+        ctx.drawImage(tex.crust,cx,0,Math.min(step,W-cx),sh,x,y,step,sh);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+  // 光のにじみと、丸くふくらんだ先の明るさ
+  const hv = fHeat(L.te,.3)*L.g;
+  if (hv > .02) {
+    G = ctx;
+    topLine(S,L,L.b1,L.b2,1.2);
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = `rgba(255,120,30,${.1*hv})`; ctx.lineWidth = 20; ctx.stroke();
+    ctx.strokeStyle = `rgba(255,150,50,${.15*hv})`; ctx.lineWidth = 8; ctx.stroke();
+    const fr = fFront(L.te);
+    if (fr < 1) for (const side of [-1,1]) {
+      const Ld = side < 0 ? L.LL : L.LR, fxp = VX+side*Math.max(0,(Ld+30)*fr-16);
+      if (Math.abs(fxp-VX) < Ld) glowAt(fxp, surfaceY(S,fxp)+4, 30, .7*hv, true);
+    }
+  }
+}
+function drawMountain(S) {
+  let any = false, m = 0;
+  for (let k=0;k<5;k+=1) if (S.layers[k] && S.layers[k].i1 >= 0) any = true;
+  if (!any) return;
+  while (m < 5) {const L = S.layers[m]; if (L && !L.dying && L.g >= 1 && L.te >= T.end && L.i1 >= 0) m += 1; else break;}
+  const step = [2,4,6][quality]/RS;   // 画面の点にぴったり合うはば
+  // できあがった層は、前もってかいた絵を使う（毎コマかき直さない）
+  if (m) {
+    const key = S.layers.slice(0,m).map(L => L.id).join()+"|"+RS+"|"+step+"|"+layerCacheStamp;
+    if (key !== S.cacheKey) {
+      if (!S.cache) S.cache = mk(1,1);
+      S.cache.width = 1200*RS; S.cache.height = (Y0+2)*RS;
+      G = S.cache.getContext("2d"); G.setTransform(RS,0,0,RS,0,0); capOn = false;
+      for (let k=0;k<m;k+=1) drawLayer(S,S.layers[k],step);
+      G = ctx; capOn = true;
+      S.cacheKey = key;
+    }
+  }
+  const outline = () => {
+    ctx.beginPath(); ctx.moveTo(0,Y0+2);
+    for (let i=0;i<NS;i+=1) ctx.lineTo(i*DX,Y0-S.surf[i]);
+    ctx.lineTo(1200,Y0+2); ctx.closePath();
+  };
+  let iL = 0, iR = NS-1;
+  while (iL < NS-1 && S.surf[iL] < .6) iL += 1;
+  while (iR > 0 && S.surf[iR] < .6) iR -= 1;
+  const xL = iL*DX, xR = iR*DX;
+  // すそを地面となじませる（うすく広がった灰と、小さな石）
+  for (const [xt,dir] of [[xL,-1],[xR,1]]) {
+    ctx.save(); ctx.translate(xt+dir*8,Y0+1); ctx.scale(1,.1);
+    const gr = ctx.createRadialGradient(0,0,0,0,0,86);
+    gr.addColorStop(0,"rgba(168,146,116,.62)"); gr.addColorStop(.5,"rgba(160,138,108,.3)"); gr.addColorStop(1,"rgba(160,138,108,0)");
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0,0,86,0,6.3); ctx.fill(); ctx.restore();
+  }
+  const shadow = ctx.createLinearGradient(0,Y0-1,0,Y0+6);
+  shadow.addColorStop(0,"rgba(16,10,7,.42)"); shadow.addColorStop(1,"rgba(16,10,7,0)");
+  ctx.fillStyle = shadow; ctx.fillRect(xL+6,Y0-1,xR-xL-12,7);
+  ctx.save(); outline(); ctx.clip();
+  if (m) ctx.drawImage(S.cache,0,0,1200,Y0+2);
+  capOn = false;
+  for (let k=m;k<5;k+=1) {
+    const L = S.layers[k];
+    if (!L || L.i1 < 0) continue;
+    drawLayer(S,L,step);
+    if (L.te > 3.2 && L.te < T.end) drawHotLava(S,L,step);
+  }
+  capOn = true;
+  // 光の当たる面（左）と影の面（右）
+  const shade = ctx.createLinearGradient(xL,0,xR,0);
+  shade.addColorStop(0,"rgba(255,240,208,.17)"); shade.addColorStop(.47,"rgba(255,240,208,.03)");
+  shade.addColorStop(.56,"rgba(10,6,4,.1)"); shade.addColorStop(1,"rgba(10,6,4,.36)");
+  ctx.fillStyle = shade; ctx.fillRect(xL,0,xR-xL,Y0+2);
+  const rim = ctx.createLinearGradient(xL,0,xR,0);
+  rim.addColorStop(0,"rgba(255,238,200,.42)"); rim.addColorStop(.46,"rgba(255,238,200,.2)");
+  rim.addColorStop(.54,"rgba(0,0,0,.16)"); rim.addColorStop(1,"rgba(0,0,0,.4)");
+  ctx.beginPath(); for (let i=iL;i<=iR;i+=1) ctx.lineTo(i*DX,Y0-S.surf[i]);
+  ctx.lineJoin = "round"; ctx.strokeStyle = rim; ctx.lineWidth = 7; ctx.stroke();
+  // 火口のまわりの岩に映る光
+  const lit = Math.max(S.power, S.lavaGlow*.7, smooth((S.level-.75)/.25)*.5);
+  if (lit > .01) glowAt(VX, ventY(S)+10, 150+40*Math.sin(S.time*9)*lit*.3, .5*lit);
+  ctx.restore();
+  // すそのまわりの小さな石
+  for (const p of pebbles) {
+    const out = p.x < xL ? xL-p.x : p.x > xR ? p.x-xR : 0;
+    const a = out > 0 ? 1-out/80 : clamp(1.4-surfaceY2(S,p.x)/9);
+    if (a <= 0) continue;
+    ctx.globalAlpha = a*.9;
+    ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(p.x+.6,p.y+p.r*.6,p.r*1.1,p.r*.45,0,0,6.3); ctx.fill();
+    ctx.fillStyle = ["#4a3b33","#8d7862","#c3b08e"][p.tone];
+    ctx.beginPath(); ctx.ellipse(p.x,p.y,p.r,p.r*.78,0,0,6.3); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  // 新しい層を一度だけ光らせる
+  for (let k=0;k<5;k+=1) {
+    const L = S.layers[k];
+    if (!L || L.i1 < 0) continue;
+    const u = (L.te-T.flash)/(T.end-T.flash);
+    const still = paused && S.kind === "F" && S.step === 4 && k === S.count-1;
+    if (!(u > 0 && u < 1) && !still) continue;
+    const a = still ? .95 : Math.sin(Math.PI*u);
+    if (!still) {
+      ctx.globalCompositeOperation = "lighter";
+      bandPath(S,L.b0,L.b2,Math.max(0,L.i0-1),Math.min(NS-1,L.i1+1));
+      ctx.fillStyle = `rgba(255,236,170,${.4*a})`; ctx.fill();
+      ctx.globalCompositeOperation = "source-over";
+    }
+    ctx.lineJoin = "round";
+    topLine(S,L,L.b0,L.b2,.8); ctx.strokeStyle = `rgba(255,250,224,${.95*a})`; ctx.lineWidth = 3.5; ctx.stroke();
+  }
+}
+function surfaceY2(S,x) {return Y0-surfaceY(S,x);}   // その場所の山の厚さ
+
+/* 火道（マグマの通り道） */
+function conduitX(y,top) {
+  const k = clamp((y-top)/46);
+  return VX + (7*Math.sin(y*.047+1)+3.6*Math.sin(y*.113+2.3)+1.6*Math.sin(y*.31))*k;
+}
+function drawConduit(S) {
+  if (S.conduit <= 0 || S.crack <= 0) return;
+  const top = ventY(S)+3, t = S.time, BOT = chamberTip(S);
+  // 下のはしはマグマだまりの先たんへ向かう
+  const cx = y => lerp(conduitX(y,top),CH.x,smooth((y-(BOT-60))/60));
+  const yCrack = lerp(BOT,top,S.crack), yHot = lerp(BOT,top,Math.min(S.level,S.crack));
+  const trace = (ya,yb) => {
+    ctx.beginPath();
+    for (let y=ya;y>yb;y-=5) ctx.lineTo(cx(y),y);
+    ctx.lineTo(cx(yb),yb);
+  };
+  ctx.lineJoin = ctx.lineCap = "round";
+  ctx.globalAlpha = S.conduit;
+  trace(BOT+1,yCrack);
+  ctx.strokeStyle = "rgba(24,14,12,.55)"; ctx.lineWidth = 11; ctx.stroke();
+  ctx.strokeStyle = "#140c0b"; ctx.lineWidth = 5.5; ctx.stroke();
+  if (yHot < BOT) {
+    const hot = .6+.4*Math.max(S.power,S.swell);
+    ctx.globalCompositeOperation = "lighter";
+    trace(BOT+1,yHot);
+    ctx.strokeStyle = `rgba(255,96,24,${.13*hot})`; ctx.lineWidth = 34; ctx.stroke();
+    ctx.strokeStyle = `rgba(255,110,30,${.2*hot})`; ctx.lineWidth = 16; ctx.stroke();
+    ctx.globalCompositeOperation = "source-over";
+    ctx.strokeStyle = "#b32c0e"; ctx.lineWidth = 6.5; ctx.stroke();
+    ctx.strokeStyle = hotColor(.5+.25*hot,1); ctx.lineWidth = 4; ctx.stroke();
+    ctx.strokeStyle = hotColor(.72+.28*hot,.9); ctx.lineWidth = 1.8; ctx.stroke();
+    // つなぎ目：下へ行くほど広がって、マグマだまりにとけこむ
+    {
+      const g = ctx.createLinearGradient(0,BOT-24,0,BOT+8);
+      g.addColorStop(0,hotColor(.5+.25*hot,0)); g.addColorStop(.4,hotColor(.5+.25*hot,.9)); g.addColorStop(1,hotColor(.5+.2*hot,1));
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.moveTo(cx(BOT-24)-1.2,BOT-24);
+      ctx.bezierCurveTo(cx(BOT-10)-2,BOT-10, CH.x-3.5,BOT-2, CH.x-10,BOT+8);
+      ctx.lineTo(CH.x+10,BOT+8);
+      ctx.bezierCurveTo(CH.x+3.5,BOT-2, cx(BOT-10)+2,BOT-10, cx(BOT-24)+1.2,BOT-24);
+      ctx.fill();
+      glowAt(CH.x,BOT+4,16,.3+.2*hot);
+    }
+    // 上がっていく明るいかたまりと泡
+    const span = BOT-yHot;
+    for (let i=0;i<7;i+=1) {
+      const age = (t*(.25+.5*hot)+i/7)%1, y = BOT-age*span;
+      glowAt(cx(y),y,9+4*Math.sin(i*3),.5*hot*Math.sin(age*Math.PI));
+    }
+    if (S.bub > 0) for (let i=0;i<8;i+=1) {
+      const a = clamp((S.swell*.9+S.power)*8-i);
+      if (a <= 0) continue;
+      const age = (t*.55+i*.131)%1, y = BOT-age*span;
+      ctx.globalAlpha = S.conduit*a*Math.sin(age*Math.PI);
+      ctx.beginPath(); ctx.arc(cx(y)+(i%2 ? 3 : -3),y,1.6+age*3.2,0,6.3);
+      ctx.fillStyle = "#40231c99"; ctx.fill();
+      ctx.strokeStyle = "#ffe3a4"; ctx.lineWidth = 1.2; ctx.stroke();
+    }
+    ctx.globalAlpha = S.conduit;
+    // 上がってくる先の明るさ
+    if (S.level < .98 && S.active >= 0) glowAt(cx(yHot),yHot,22,.8);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawFx(S) {
+  const vy = ventY(S), pw = S.power, t = S.time;
+  // 降る火山灰
+  for (const a of S.ash) {
+    ctx.globalAlpha = Math.min(.85,a.age*2.5);
+    ctx.fillStyle = a.shade ? "#8a7767" : "#40362f";
+    ctx.fillRect(a.x,a.y,a.size,a.size*.8);
+  }
+  ctx.globalAlpha = 1;
+  // 火口の光
+  glowAt(VX,vy-4,(50+60*pw)*(1+.06*Math.sin(t*17)),.75*pw,true);
+  // 噴煙
+  const k = RS;
+  for (const p of S.puffs) {
+    const u = p.age/p.life;
+    const alpha = (p.steam ? .34 : .93)*smooth(p.age*7)*(1-smooth((u-.55)/.45));
+    if (alpha <= .01) continue;
+    const s = p.size/34, c = Math.cos(p.rot)*s*k, n = Math.sin(p.rot)*s*k;
+    ctx.setTransform(c,n,-n,c,p.x*k,p.y*k);
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(sprites.puffs[p.sprite],-48,-48);
+  }
+  base();
+  // 噴煙の根もとに映る火口の光
+  if (pw > .03) {
+    ctx.globalCompositeOperation = "lighter";
+    for (const p of S.puffs) {
+      if (p.steam || p.age > 1.1) continue;
+      const a = (1-p.age/1.1)*pw*.6, r = p.size*1.15;
+      ctx.globalAlpha = a;
+      ctx.drawImage(sprites.warm,p.x-r,p.y-r,r*2,r*2);
+    }
+    ctx.globalCompositeOperation = "source-over";
+  }
+  ctx.globalAlpha = 1;
+  // 火の粉
+  ctx.globalCompositeOperation = "lighter";
+  ctx.lineCap = "round";
+  for (const s of S.sparks) {
+    const u = s.age/s.life;
+    ctx.strokeStyle = hotColor(1-u*.85, .95*(1-u*u));
+    ctx.lineWidth = s.w;
+    ctx.beginPath(); ctx.moveTo(s.x,s.y); ctx.lineTo(s.x-s.vx*.035,s.y-s.vy*.035); ctx.stroke();
+  }
+  ctx.globalCompositeOperation = "source-over";
+  // 火山弾（弧を描いて飛ぶ）
+  const sheet = assets["bombs"];
+  for (const b of S.bombs) {
+    const fade = b.dead ? 1-b.dead/.5 : 1;
+    if (sheet?.naturalWidth) {
+      const small = sprites.bombSmall;
+      const w = small.width/3, h = small.height;
+      ctx.save(); ctx.translate(b.x,b.y); ctx.rotate(b.rot); ctx.globalAlpha = fade;
+      ctx.drawImage(small,(b.kind||0)*w,0,w,h,-b.size*.75,-b.size*.5,b.size*1.5,b.size);
+      ctx.restore();
+    }
+    if (b.dead) glowAt(b.x,b.y,10,.4*fade,true);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function fragment(index,x,y,width,height,angle = 0,alpha = 1) {
+  const sprite = assets["scene-ejecta"];
+  if (!sprite?.naturalWidth) return;
+  const w = sprite.naturalWidth/2, h = sprite.naturalHeight/2;
+  ctx.save();
+  ctx.translate(x,y); ctx.rotate(angle); ctx.globalAlpha = alpha;
+  ctx.drawImage(sprite,index%2*w,Math.floor(index/2)*h,w,h,-width/2,-height/2,width,height);
+  ctx.restore();
+}
+function drawTargets(S) {
+  const shimmer = Math.sin(S.time*1.4), vent = ventY(S);
+  fragment(0,520+3*shimmer,vent-36,96,105,-.75,.95);
+  const bombs = assets["bombs"];
+  if (bombs?.naturalWidth) {
+    const w = bombs.naturalWidth/3, h = bombs.naturalHeight;
+    ctx.save(); ctx.translate(366+10*shimmer,208-7*shimmer); ctx.rotate(-.12+shimmer*.14);
+    ctx.drawImage(sprites.bombHalf,0,0,w/2,h/2,-46,-30.7,92,61.3);
+    ctx.restore();
+  }
+  fragment(2,410,surfaceY(S,410)-12,96,63,-.07);
+  fragment(3,925,417,105,55,.04);
+  for (let index=0;index<150;index+=1) {
+    const age = (S.time*.23+index*.371)%1;
+    const cross = Math.sin(index*27.41);
+    const x = 790+age*190+cross*(25+42*age);
+    const y = 150+age*170+27*Math.sin(index*4.21);
+    const size = 1.3+(index%7)*.3;
+    ctx.globalAlpha = .75*Math.sin(age*Math.PI);
+    ctx.fillStyle = index%3 ? "#40362f" : "#846f5e";
+    ctx.fillRect(x,y,size,size*.82);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function draw() {
+  const S = current();
+  base();
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+  ctx.clearRect(0,0,1200,800);
+  paint("terrain",0,0,1200,800);
+  drawDeep(S);
+  drawChamber(S);
+  drawMountain(S);
+  drawConduit(S);
+  drawFx(S);
+  if (S.kind === "E") drawTargets(S);
+  drawLabels(S);
+  character(S);
+}
+
+/* ---------- ラベル ---------- */
+const labelOverlay = $("diagram-labels");
+const lineOverlay = labelOverlay.querySelector("svg");
+const labels = [
+  {name:"マグマ", x:310, y:737, elbow:432, tx:507, ty:721},
+  {name:"マグマだまり", x:770, y:668, elbow:750, tx:697, ty:636},
+  {name:"気体（泡）", x:348, y:560, elbow:501, tx:markedBubble.x, ty:markedBubble.y},
+  {name:"積もった層", x:885, y:300, elbow:866, tx:690, ty:400}
+];
+for (const label of labels) {
+  label.text = document.createElement("span");
+  label.text.textContent = label.name;
+  label.text.style.setProperty("--x", label.x/12 + "%");
+  label.text.style.setProperty("--y", label.y/8 + "%");
+  label.text.hidden = true;
+  labelOverlay.append(label.text);
+  label.line = document.createElementNS(lineOverlay.namespaceURI,"path");
+  label.dot = document.createElementNS(lineOverlay.namespaceURI,"circle");
+  label.dot.setAttribute("r","4");
+  label.line.style.display = label.dot.style.display = "none";
+  lineOverlay.append(label.line,label.dot);
+}
+function drawLabels(S) {
+  const on = S.kind === "F";
+  const show = [
+    on && (S.step === 1 || S.step === 2) && S.melt > .5,
+    on && S.step >= 2 && S.chamber > .8,
+    on && S.step === 3 && S.bub > .6,
+    on && S.step === 4 && S.surf[150] > 20
+  ];
+  labels.forEach((label,index) => {
+    const visible = show[index];
+    const ty = index === 3 ? Math.round(Y0-(Y0-surfaceY(S,label.tx))*.5) : label.ty;
+    const key = visible ? "v"+ty : "h";
+    if (label.key === key) return;
+    label.key = key;
+    label.text.hidden = !visible;
+    label.line.style.display = label.dot.style.display = visible ? "" : "none";
+    if (!visible) return;
+    const x = label.x < 600 ? label.x+70 : label.x;
+    label.line.setAttribute("d", `M${x} ${label.y} H${label.elbow} L${label.tx} ${ty}`);
+    label.dot.setAttribute("cx",label.tx);
+    label.dot.setAttribute("cy",ty);
+  });
+}
+
+/* ---------- キャラ ---------- */
+const poses = ["think","explain","yatta","clap","base"];
+for (const pose of poses) {const img = new Image(); img.src = "nagira-"+pose+".webp";}
+let shownPose = "", shownErupt = null, shownFlash = null;
+function character(S) {
+  let pose;
+  const erupting = S.power > .2;
+  if (S.kind === "E") pose = visited.size === 6 ? "clap" : "explain";
+  else if (S.step === 0) pose = "think";
+  else if (S.step < 3) pose = "explain";
+  else if (erupting) pose = "yatta";
+  else if (S.step === 3) pose = "think";
+  else if (S.count === 5 && S.active < 0) pose = "clap";
+  else pose = "base";
+  if (pose !== shownPose) {
+    shownPose = pose;
+    for (const img of document.querySelectorAll(".nagira")) {
+      img.src = "nagira-"+pose+".webp";
+      img.classList.remove("pop"); void img.offsetWidth; img.classList.add("pop");
+    }
+  }
+  const flash = S.flashing;
+  if (erupting !== shownErupt || flash !== shownFlash) {
+    shownErupt = erupting; shownFlash = flash;
+    for (const guide of document.querySelectorAll(".guide")) {
+      guide.classList.toggle("erupting", erupting);
+      guide.classList.toggle("flash", flash && !erupting);
+    }
+  }
+}
+
+/* ---------- 画面の操作 ---------- */
+specimens.forEach(({x,y,mx,my}, index) => {
+  const spot = document.createElement("button");
+  spot.type = "button";
+  spot.className = "spot";
+  spot.textContent = "？";
+  spot.style.setProperty("--x", x + "%");
+  spot.style.setProperty("--y", y + "%");
+  if (mx) {spot.style.setProperty("--mx", mx + "%"); spot.style.setProperty("--my", my + "%");}
+  spot.addEventListener("click", () => {
+    visited.add(index);
+    selection = index;
+    sync();
+  });
+  $("spots").append(spot);
+});
+let selection = -1;
+
+function sync() {
+  const explore = page === "ejecta";
+  const step = F.step, layers = F.count;
+  for (const name of ["formation", "ejecta"]) {
+    if (page === name) $(name).setAttribute("aria-current", "page");
+    else $(name).removeAttribute("aria-current");
+    $(name + "-panel").hidden = page !== name;
+  }
+  $("spots").hidden = !explore;
+  canvas.setAttribute("aria-label", explore ? "噴火している火山の断面" :
+    ["噴火前の平らな地面と地下の断面", "地下深くにできたマグマ", "上がってマグマだまりにたまるマグマ",
+      "気体の泡が増え、地表から噴火", "噴出物が層になって積もる火山"][step]);
+  $("stage").textContent = stages[step][0];
+  $("stage-copy").textContent = stages[step][1];
+  $("layers").hidden = step !== 4;
+  $("layers").textContent = "積もった層 " + layers;
+  [...document.querySelectorAll(".progress li")].forEach((item,index) => {
+    item.classList.toggle("active", index + 1 === step);
+    item.classList.toggle("past", index + 1 < step);
+    if (index + 1 === step) item.setAttribute("aria-current", "step");
+    else item.removeAttribute("aria-current");
+  });
+  $("next").textContent = step < 4 ? ["①","②","③","④"][step] + "へ進む" :
+    layers < 5 ? "もう一度噴火" : "5層積もった";
+  $("next").disabled = step === 4 && layers === 5;
+  $("back").disabled = step === 0;
+  $("reset").disabled = step === 0;
+  $("motion").textContent = paused ? "動きを再開" : "動きを止める";
+  $("motion").setAttribute("aria-pressed", String(paused));
+  document.body.classList.toggle("still", paused);
+  $("count").textContent = "調べた数 " + visited.size + " / 6";
+  [...$("spots").children].forEach((spot, index) => {
+    const known = visited.has(index);
+    spot.textContent = known ? "✓" : "？";
+    spot.classList.toggle("checked", known);
+    spot.setAttribute("aria-pressed", String(selection === index));
+    spot.setAttribute("aria-label", known ? specimens[index].name : "噴出物 " + (index + 1) + " を調べる");
+  });
+  $("prompt").hidden = selection !== -1;
+  $("detail").hidden = selection === -1;
+  if (selection !== -1) {
+    const specimen = specimens[selection];
+    $("specimen-title").textContent = specimen.name;
+    $("size").textContent = specimen.size;
+    $("specimen-copy").textContent = specimen.copy;
+    $("specimen-image").style.backgroundPosition = (selection % 3) * 50 + "% " + (selection < 3 ? 0 : 100) + "%";
+  }
+}
+function changed() {
+  if (paused) settle(current());
+  sync();
+  draw();
+  schedule();
+}
+for (const name of ["formation", "ejecta"]) $(name).addEventListener("click", () => {
+  if (page === name) return;
+  page = name;
+  if (name === "ejecta") settle(E);
+  changed();
+});
+$("next").addEventListener("click", () => {
+  if (F.step < 4) {F.step += 1; if (F.step === 4) F.count = 1;}
+  else if (F.count < 5) F.count += 1;
+  changed();
+});
+$("back").addEventListener("click", () => {
+  if (F.step === 0) return;
+  if (F.step === 4 && F.count > 1) F.count -= 1;
+  else {F.step -= 1; F.count = 0;}
+  changed();
+});
+$("reset").addEventListener("click", () => {
+  F.step = 0; F.count = 0;
+  F.rng = rngFrom(seedParam ? seedParam+1 : Date.now() % 1e9);
+  changed();
+});
+function setPaused(value) {
+  paused = value;
+  if (paused && animation) {cancelAnimationFrame(animation); animation = 0;}
+  lastFrame = 0;
+  sync();
+  draw();
+  schedule();
+}
+$("motion").addEventListener("click", () => setPaused(!paused));
+reducedMotion.addEventListener("change", event => {
+  if (event.matches) settle(current());
+  setPaused(event.matches);
+});
+
+/* ---------- 動かす ---------- */
+let slowFrames = 0, frameCount = 0, frameTime = 0;
+function fitCanvas() {
+  const want = quality === 0 && canvas.clientWidth*(window.devicePixelRatio||1) >= 1380 ? 1.25 : 1;
+  if (want === RS && canvas.width === 1200*RS) return;
+  RS = want;
+  canvas.width = 1200*RS; canvas.height = 800*RS;
+  makePatterns();
+}
+function frame(timestamp) {
+  animation = 0;
+  if (lastFrame) {
+    const real = (timestamp-lastFrame)/1000;
+    const S = current(), dt = Math.min(.05, real);
+    updateState(S,dt);
+    stepParticles(S,dt);
+    // 重い端末では粒を減らす
+    frameCount += 1; frameTime += real;
+    if (frameCount >= 40) {
+      fpsNow = frameCount/frameTime;
+      if (fpsNow < 41 && real < .2) {slowFrames += 1; if (slowFrames >= 2 && quality < 2) {quality += 1; slowFrames = 0; fitCanvas();}}
+      else slowFrames = 0;
+      frameCount = 0; frameTime = 0;
+    }
+  }
+  lastFrame = timestamp;
+  draw();
+  schedule();
+}
+function schedule() {
+  const S = current();
+  const moving = S.kind === "E" || S.step > 0 || S.melt > 0 || S.layers.some(Boolean) || S.puffs.length > 0;
+  if (!paused && moving && !animation) animation = requestAnimationFrame(frame);
+  if (!animation) lastFrame = 0;
+}
+document.addEventListener("visibilitychange", () => {lastFrame = 0;});
+addEventListener("resize", () => {fitCanvas(); draw();});
+
+buildSprites();
+makePatterns();
+fitCanvas();
+buildLavaTextures();
+for (const key of ["terrain","deep-melt","scene-ejecta","volcano","magma-chamber","bombs"]) {
+  const asset = new Image();
+  asset.addEventListener("load",() => {
+    if (key === "deep-melt") splitDeepMelt(asset);
+    if (key === "volcano") buildLayerTextures(asset);
+    if (key === "bombs") {   // 小さくかくときにざらつかないよう、半分ずつ小さくした絵を用意する
+      const shrink = src => {
+        const c = document.createElement("canvas"); c.width = Math.round((src.naturalWidth||src.width)/2); c.height = Math.round((src.naturalHeight||src.height)/2);
+        const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(src,0,0,c.width,c.height); return c;
+      };
+      const half = shrink(asset); sprites.bombHalf = half; sprites.bombSmall = shrink(half);
+    }
+    assets[key] = asset;
+    draw();
+  });
+  asset.src = key + ".webp";
+}
+// 確認用（動きを1コマずつ進める・コマ数を読む）
+window.kazanCheck = {
+  fps:() => fpsNow, quality:() => quality, scale:() => RS,
+  advance(seconds) {const S = current(); for (let t=0;t<seconds-1e-9;t+=1/60) {updateState(S,1/60); stepParticles(S,1/60);} draw();},
+  state:() => {const S = current(); return {step:S.step, count:S.count, active:S.active, te:S.layers.map(L => L && +L.te.toFixed(2)),
+    top:+S.surf[150].toFixed(1), puffs:S.puffs.length, power:+S.power.toFixed(2)};}
+};
+if (paused) settle(F);
+sync();
+draw();
+schedule();
+</script>
+</body>
+</html>
