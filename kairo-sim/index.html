@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<title>回路ラボ</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<!-- ホーム -->
+<div id="home" class="screen">
+  <button class="snd pill" data-sound></button>
+  <h1 class="logo"><span>回路</span>ラボ<svg id="logoBulb" viewBox="-50 -44 100 88" aria-hidden="true"></svg></h1>
+  <p class="tag">つないで、ためして、回路図にしよう</p>
+  <div class="cards">
+    <button class="card c-free" data-go="free"><span class="ic" data-art="free"></span><b>自由にあそぶ</b><small>部品を置いて、つなぐ</small><span class="stars"></span></button>
+    <button class="card c-dia" data-go="toDia"><span class="ic" data-art="toDia"></span><b>回路→回路図</b><small>記号でかく 6問</small><span class="stars" data-stars="toDia"></span></button>
+    <button class="card c-real" data-go="toReal"><span class="ic" data-art="toReal"></span><b>回路図→回路</b><small>図のとおりにつくる 6問</small><span class="stars" data-stars="toReal"></span></button>
+  </div>
+  <div class="party"><img src="chara/senshi-a.webp" alt="戦士A"><img src="chara/nagira-setsumei.png" alt="なぎら"><img src="chara/mizu.webp" alt="水の精霊"></div>
+  <a class="pill navi-link" href="../kairo-navi/index.html">実験ナビをひらく ▶</a>
+</div>
+
+<!-- あそぶ画面 -->
+<div id="play" class="screen" hidden>
+  <header class="top">
+    <button class="pill" id="homeBtn" aria-label="ホーム"><span data-icon="home"></span>ホーム</button>
+    <nav class="tabs" aria-label="あそび方">
+      <button data-mode="free">自由にあそぶ</button><button data-mode="toDia">回路→回路図</button><button data-mode="toReal">回路図→回路</button>
+    </nav>
+    <button class="pill snd" data-sound></button>
+    <button class="pill round" id="helpBtn" aria-label="つかい方">？</button>
+  </header>
+  <main id="main">
+    <section class="qpanel">
+      <div class="qnums" id="qNums"></div>
+      <p class="qtext" id="qText"></p>
+      <div class="paper"><svg id="qSvg" role="img" aria-label="問題の図"></svg></div>
+      <div id="slotQ"></div>
+    </section>
+    <section class="bench">
+      <div class="tip" id="tip"></div>
+      <div class="deskwrap" id="deskWrap">
+        <svg id="desk" viewBox="0 0 800 560" role="application" aria-label="机。部品を置いて端子をつなぐ"></svg>
+        <p class="note" id="note" hidden>※点の動く向きが電流の向き（＋→−）。実物よりゆっくりで、速さや数は電流の大きさを表しません。</p>
+        <p class="strip" id="danger" hidden>⚠ 実物では危険！</p>
+        <div class="banner" id="banner" hidden>正解！</div>
+      </div>
+      <div class="tools">
+        <button id="undoBtn"><span data-icon="undo"></span>もどす</button>
+        <button id="rotBtn"><span data-icon="rot"></span>まわす</button>
+        <button id="delBtn"><span data-icon="del"></span>はずす</button>
+        <button id="clearBtn"><span data-icon="clear"></span>全部消す</button>
+        <span class="gap"></span>
+        <button id="flowBtn" aria-pressed="true"><span data-icon="flow"></span>流れを見る</button>
+        <button id="checkBtn" class="main"><span data-icon="check"></span>こたえあわせ</button>
+      </div>
+    </section>
+    <aside class="side">
+      <div class="shelfbox"><h2 id="shelfTitle">部品の棚</h2><div class="shelf" id="shelf"></div></div>
+      <div id="slotSide"></div>
+    </aside>
+  </main>
+  <div class="chara" id="chara" aria-live="polite"></div>
+</div>
+
+<div class="overlay" id="overlay" hidden></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<script src="js/model.js"></script>
+<script src="js/art.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
