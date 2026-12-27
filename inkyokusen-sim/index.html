@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>陰極線と電流の正体</title>
+<style>
+:root{color-scheme:light;--bg:#FAF8F3;--panel:#fff;--ink:#1A2B4C;--muted:#5B6678;--line:#C9CFDA;--blue:#2E6FB7;--accent:#E55A00;--soft:#EEF2F8}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'BIZ UDPGothic','Hiragino Sans','Yu Gothic',sans-serif;font-size:16px;line-height:1.55;padding:10px max(12px,env(safe-area-inset-right)) 24px max(12px,env(safe-area-inset-left));-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+header{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between}
+h1{font-size:1.35rem;margin:0}
+h2{font-size:1.05rem;margin:0}
+.sub{margin:0;color:var(--muted)}
+button{font:inherit;font-weight:700;min-height:48px;padding:6px 14px;border-radius:10px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer;touch-action:manipulation}
+button[aria-pressed="true"]{background:var(--ink);color:#fff}
+button.main{background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,canvas:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row>button{flex:1 1 auto}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0;padding:0;list-style:none}
+.steps button{width:100%;min-height:52px;font-size:1.1rem;line-height:1.25;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:8px;padding:4px 6px}
+.steps .num{flex:none;width:1.7em;height:1.7em;border-radius:50%;border:2px solid currentColor;display:grid;place-items:center;font-size:.95rem}
+.steps button[aria-current="step"]{background:var(--ink);color:#fff}
+.layout{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.col{display:grid;gap:10px;align-content:start;min-width:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;display:grid;gap:8px;align-content:start;min-width:0}
+canvas{display:block;width:100%;height:clamp(340px,calc(100vh - 290px),540px);border-radius:10px}
+canvas.drag{touch-action:none;cursor:grab}
+canvas.drag:active{cursor:grabbing}
+.cap{margin:0;font-size:.95rem;color:var(--muted)}
+.say{margin:0;font-size:1.05rem}
+.q{margin:0;font-weight:700;color:#B8420A;font-size:1.12rem}
+.note{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.note li{display:flex;gap:8px;align-items:flex-start}
+.note .n{flex:none;width:1.7em;height:1.7em;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700;font-size:.9rem}
+.note .empty{color:var(--muted)}
+/* キャラクター（高さ120px）。図やボタンに重ねない */
+.chara{height:120px;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;pointer-events:none}
+.chara img{flex:none;display:block;height:104px;width:auto;max-width:28%;object-fit:contain;align-self:flex-end}
+.chara img.enemy{height:88px}
+.chara p{flex:1;min-width:0;margin:0;background:var(--soft);border:2px solid var(--ink);border-radius:14px;padding:6px 10px;font-weight:700;font-size:.98rem;line-height:1.45}
+.scroll{display:grid;gap:10px;align-content:start;min-width:0}
+/* 問題 */
+.qhead{display:flex;gap:10px;align-items:center}
+.qhead img{flex:none;height:76px;width:auto}
+.qhead div{display:grid;gap:4px;min-width:0}
+.answers button{word-break:keep-all;overflow-wrap:anywhere;flex:1 1 40%;min-height:56px;font-size:1.08rem}
+.answers button.right{background:var(--ink);color:#fff;opacity:1}
+.answers button.picked{border-style:dashed;border-width:3px;opacity:.75}
+@media (min-width:860px) and (orientation:landscape){.layout{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start}}
+/* 横長の画面は、1画面に収める。長くなる所（わかったこと）だけ中でスクロールする */
+@media (min-width:860px) and (min-height:640px) and (orientation:landscape){
+body{padding-bottom:10px}
+.wrap{height:calc(100vh - 20px);height:calc(100dvh - 20px);grid-template-rows:auto auto minmax(0,1fr)}
+.layout{min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}
+.col{display:flex;flex-direction:column;min-height:0}
+.col>*{flex:none}
+.col:first-child>.panel{flex:1;min-height:0;display:flex;flex-direction:column}
+.col:first-child>.panel>*{flex:none}
+.col:first-child>.panel>canvas{flex:1 1 0;height:0;min-height:230px}
+.col:last-child{overflow-y:auto}
+.col>.scroll{flex:1 1 0;min-height:80px;overflow-y:auto}
+.chara{height:108px}
+.chara img{height:96px}
+}
+@media (max-width:600px){
+body{padding:8px 8px 20px}
+h1{font-size:1.2rem}
+.steps{gap:5px}
+.steps button{flex-direction:column;gap:2px;font-size:.86rem;padding:4px 2px}
+canvas.quiz{height:320px}
+canvas{height:400px}
+.chara img{height:88px;max-width:24%}
+.chara img.enemy{height:72px}
+.chara p{font-size:.92rem}
+}
+.row>button{flex-basis:40%}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>陰極線（いんきょくせん）と電流</h1>
+      <p class="sub">電流の正体は、何だろう？</p>
+    </div>
+    <button id="reset">はじめにもどす</button>
+  </header>
+
+  <ol class="steps" aria-label="学習の段階">
+    <li><button data-stage="1"><span class="num">1</span>十字板の影</button></li>
+    <li><button data-stage="2"><span class="num">2</span>曲がる線</button></li>
+    <li><button data-stage="3"><span class="num">3</span>導線の中</button></li>
+    <li><button data-stage="4"><span class="num">4</span>問題</button></li>
+  </ol>
+
+  <div class="layout">
+    <div class="col">
+      <section class="panel">
+        <canvas id="cv" role="img"></canvas>
+        <p class="cap">※ 模式図です。粒の数・大きさ・速さは、実際とはちがいます。</p>
+      </section>
+    </div>
+    <div class="col">
+      <section class="panel" id="talkPanel">
+        <div class="qhead"><img id="qimg" src="chara/nagira-setsumei.png" alt="なぎら" hidden><div><p class="say" id="say" aria-live="polite"></p>
+        <p class="q" id="ask"></p></div></div>
+        <div class="row answers" id="answers" role="group" aria-label="答えをえらぶ" hidden></div>
+        <div class="row" id="actions"></div>
+      </section>
+      <div class="chara" id="chara"></div>
+      <div class="scroll" id="notePanel">
+      <section class="panel">
+        <h2>わかったこと</h2>
+        <ul class="note" id="note"></ul>
+      </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const TAU = Math.PI*2;
+const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
+const lerp = (a,b,k) => a+(b-a)*k;
+function fit(cv){
+  const dpr=Math.min(window.devicePixelRatio||1,2), w=cv.clientWidth, h=cv.clientHeight;
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}
+  const g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
+  return {g,w,h};
+}
+const FONT = (px,wt=700) => `${wt} ${px}px 'BIZ UDPGothic','Hiragino Sans',sans-serif`;
+function text(g,str,x,y,px,color='#1A2B4C',align='center'){
+  g.font=FONT(px); g.textAlign=align; g.textBaseline='middle'; g.fillStyle=color; g.fillText(str,x,y);
+}
+function pill(g,str,cx,cy,px,{fill='#fff',color='#1A2B4C',border='#1A2B4C'}={}){
+  g.font=FONT(px);
+  const bw=g.measureText(str).width+px*1.3, bh=px*1.7;
+  g.beginPath(); g.roundRect(cx-bw/2,cy-bh/2,bw,bh,bh/2);
+  g.fillStyle=fill; g.fill(); g.lineWidth=2.5; g.strokeStyle=border; g.stroke();
+  text(g,str,cx,cy+1,px,color);
+}
+// ＋と−は、色だけでなく記号と形（＋は白ぬき、−はこい丸）でも見分ける
+function charge(g,x,y,r,sign){
+  g.beginPath(); g.arc(x,y,r,0,TAU);
+  g.fillStyle=sign>0?'#FFF1E6':'#1F5FA8'; g.fill();
+  g.lineWidth=Math.max(1.5,r*0.2); g.strokeStyle=sign>0?'#B8420A':'#0F335C'; g.stroke();
+  g.strokeStyle=sign>0?'#B8420A':'#fff'; g.lineWidth=Math.max(2,r*0.28); g.lineCap='round';
+  g.beginPath(); g.moveTo(x-r*0.55,y); g.lineTo(x+r*0.55,y);
+  if(sign>0){g.moveTo(x,y-r*0.55); g.lineTo(x,y+r*0.55);}
+  g.stroke();
+}
+function arrow(g,x0,y0,x1,y1,width,color){
+  const a=Math.atan2(y1-y0,x1-x0), L=Math.hypot(x1-x0,y1-y0), hl=Math.min(width*2.2,L*0.7);
+  g.strokeStyle=color; g.fillStyle=color; g.lineWidth=width; g.lineCap='butt';
+  g.beginPath(); g.moveTo(x0,y0); g.lineTo(x1-Math.cos(a)*hl*0.8,y1-Math.sin(a)*hl*0.8); g.stroke();
+  g.beginPath(); g.moveTo(x1,y1);
+  g.lineTo(x1-Math.cos(a-0.55)*hl*1.15,y1-Math.sin(a-0.55)*hl*1.15);
+  g.lineTo(x1-Math.cos(a+0.55)*hl*1.15,y1-Math.sin(a+0.55)*hl*1.15); g.fill();
+}
+let noteSig=null;
+function showNotes(list){
+  const s=list.join('|'); if(s===noteSig) return; noteSig=s;
+  $('note').innerHTML=list.length?list.map((t,i)=>`<li><span class="n">${i+1}</span><span>${t}</span></li>`).join(''):'<li class="empty">気づいたことが、ここにたまるよ。</li>';
+}
+// キャラクター：話す1人（file）とせりふ。しくみの場面では敵（enemy）も出す
+const NAMES={nagira:'なぎら','souryo-b':'僧侶B','kaze':'風の精霊',seidenki:'セイデンキ',inkyokusen:'インキョクセン'};
+const altOf = f => NAMES[f.startsWith('nagira')?'nagira':f];
+const srcOf = f => `chara/${f}.${f.startsWith('nagira')?'png':'webp'}`;
+let charaSig=null;
+function chara(file,line,enemy){
+  $('chara').scrollTop=0;
+  const s=[file,line,enemy].join('|'); if(s===charaSig) return; charaSig=s;
+  $('chara').innerHTML=`<img src="${srcOf(file)}" alt="${altOf(file)}"><p>${line}</p>`+(enemy?`<img class="enemy" src="${srcOf(enemy)}" alt="${altOf(enemy)}">`:'');
+}
+const shuffle = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; };
+// 問題の見出し（出題するなぎら）。答えた後は、下の答え合わせでなぎらが出る
+function qhead(show){ $('qimg').hidden=!show; }
+// 答えのボタン。done のときは正解に✓をつける
+function answers(list,done,correct,picked,pick){
+  const box=$('answers'); box.hidden=!list.length; box.textContent='';
+  list.forEach(([v,label])=>{
+    const b=document.createElement('button'); b.textContent=(done&&v===correct?'✓ 正解：':'')+label;
+    if(done){ b.disabled=true; if(v===correct) b.className='right'; else if(v===picked) b.className='picked'; }
+    b.addEventListener('click',()=>pick(v)); box.append(b);
+  });
+}
+// 縦長の画面では、答えた後に図が見える位置へ動かす
+function showFigure(){ if(!matchMedia('(min-width:860px) and (orientation:landscape)').matches) $('cv').scrollIntoView({block:'start',behavior:'smooth'}); }
+// ボタンを並べる。list: [ラベル, 押したときの処理, {on, main, off}]
+function buttons(box,list){
+  const sig=list.map(([l,,o={}])=>[l,o.on,o.main,o.off].join()).join('|');
+  if(box.dataset.sig!==sig){
+    box.dataset.sig=sig;
+    const focus=[...box.children].indexOf(document.activeElement);
+    box.textContent='';
+    list.forEach(([label,,o={}],i)=>{
+      const b=document.createElement('button'); b.textContent=label;
+      if(o.main) b.className='main';
+      if(o.on!==undefined) b.setAttribute('aria-pressed',o.on);
+      b.disabled=!!o.off;
+      b.addEventListener('click',()=>box.fns[i]()); box.append(b);
+    });
+    if(focus>=0&&box.children[focus]) box.children[focus].focus();
+  }
+  box.fns=list.map(x=>x[1]);
+  box.hidden=!list.length;
+}
+const cv=$('cv');
+// power：電源（場面3では「電圧を加える」） swap：＋−の入れかえ
+// see：電子を見る plate：上下の電極板の電圧 top：上の板の符号 arrow：電流の矢印
+const fresh=()=>({power:false,swap:false,see:false,plate:false,top:1,arrow:false});
+const S=Object.assign({stage:1,anim:0,bend:0},fresh());
+const K={};   // 見たこと
+const reduceMotion=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const seeded=i=>{const v=Math.sin(i*127.1+311.7)*43758.5453; return v-Math.floor(v);};
+
+// 電源のたんし。電源が切れているときは、何もかかない丸
+function pole(g,x,y,sign,r){
+  if(!sign){ g.beginPath(); g.arc(x,y,r,0,TAU); g.fillStyle='#fff'; g.fill(); g.lineWidth=2; g.strokeStyle='#5B6678'; g.stroke(); return; }
+  charge(g,x,y,r,sign);
+}
+function wire(g,pts){ g.strokeStyle='#1A2B4C'; g.lineWidth=3; g.lineJoin='round'; g.beginPath(); pts.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p)); g.stroke(); }
+const eDot=(g,x,y,r)=>charge(g,x,y,r,-1);
+
+// ④問題：答える前は、極の記号をかくして ア・イ にする
+let quiz=null;   // {flip, names:[1つめの端子, 2つめの端子], done}
+function letter(g,x,y,ch,r){
+  g.beginPath(); g.arc(x,y,r*1.35,0,TAU); g.fillStyle='#fff'; g.fill(); g.lineWidth=2.5; g.strokeStyle='#1A2B4C'; g.stroke();
+  text(g,ch,x,y+1,r*1.5);
+}
+
+/* ---------- 場面1：十字板の影 ---------- */
+function crossShape(g,x,y,a,t){ g.beginPath(); g.rect(x-t/2,y-a,t,a*2); g.rect(x-a,y-t/2,a*2,t); g.fill(); }
+function drawCross(g,w,h){
+  const wide=w>=560, f=clamp(w*0.028,14,18), r=clamp(w*0.02,10,14);
+  const tw=wide?w*0.69:w, th=wide?h:h*0.62;
+  const cy=th*0.45, x0=tw*0.13, x1=tw*0.38, x3=tw*0.92;
+  const nh=th*0.11, fh=Math.min(th*0.30,tw*0.34);       // 首と端の半分の高さ
+  const ex=x0+tw*0.06, xc=ex+(x3-ex)*0.62, ch=fh*0.42, sh=ch*(x3-ex)/(xc-ex);
+  const flip=!!(quiz&&quiz.flip), X=v=>flip?tw-v:v;
+  g.save(); if(flip){g.translate(tw,0); g.scale(-1,1);}
+  const glass=()=>{g.beginPath(); g.moveTo(x0,cy-nh); g.lineTo(x1,cy-nh); g.lineTo(x3,cy-fh); g.quadraticCurveTo(x3+tw*0.045,cy,x3,cy+fh); g.lineTo(x1,cy+nh); g.lineTo(x0,cy+nh); g.quadraticCurveTo(x0-tw*0.03,cy,x0,cy-nh); g.closePath();};
+  glass(); g.fillStyle=S.power?'#2B3550':'#EEF2F8'; g.fill();
+  // ガラスの右はし（蛍光）
+  const face=(a,b,color)=>{g.strokeStyle=color; g.lineWidth=9; g.lineCap='butt'; g.beginPath();
+    for(let i=0;i<=20;i++){const y=lerp(a,b,i/20), k=(y-cy)/fh, x=x3+tw*0.022*(1-k*k); i?g.lineTo(x,y):g.moveTo(x,y);} g.stroke();};
+  if(S.power){
+    if(!S.swap){ g.save(); g.shadowColor='#8CFF7A'; g.shadowBlur=18; face(cy-fh,cy-sh,'#8CF27A'); face(cy+sh,cy+fh,'#8CF27A'); g.restore(); face(cy-sh,cy+sh,'#33452F'); }
+    else face(cy-fh,cy+fh,'#55714F');
+  }
+  glass(); g.lineWidth=3; g.strokeStyle='#1A2B4C'; g.stroke();
+  // 左の電極
+  const left=S.power?(S.swap?1:-1):0, other=-left;
+  wire(g,[[tw*0.04,th*0.9],[tw*0.04,cy],[ex,cy]]);
+  g.fillStyle='#8792A6'; g.fillRect(ex-4,cy-nh*0.72,8,nh*1.44); g.strokeRect(ex-4,cy-nh*0.72,8,nh*1.44);
+  // 十字板と、下の電極
+  wire(g,[[xc,cy+ch],[xc,th*0.9]]);
+  g.fillStyle='#A9B2C3'; g.fillRect(xc-6,cy-ch,12,ch*2); g.lineWidth=2; g.strokeStyle='#fff'; g.strokeRect(xc-6,cy-ch,12,ch*2);
+  // 電子
+  if(S.power&&S.see){
+    const N=34;
+    for(let i=0;i<N;i++){
+      const u=(seeded(i)+S.anim*0.32)%1;
+      if(!S.swap){
+        const ty=cy+((i+0.5)/N*2-1)*fh*0.96, x=lerp(ex+8,x3,u), k=(x-ex)/(x3-ex), y=cy+(ty-cy)*k;
+        const yc=cy+(ty-cy)*(xc-ex)/(x3-ex);
+        if(x>xc-8&&Math.abs(yc-cy)<=ch) continue;    // 十字板に当たって止まる
+        eDot(g,x,y,r*0.48);
+      } else {                                       // 十字板が−極：左の＋極へ
+        const sy=cy+((i+0.5)/N*2-1)*ch*0.95;
+        eDot(g,lerp(xc-10,ex+8,u),lerp(sy,cy+(sy-cy)*0.3,u),r*0.48);
+      }
+    }
+  }
+  g.restore();
+  const ends=[[X(tw*0.04+(flip?0:r*0.2)),left],[X(xc),other]];
+  if(quiz&&!quiz.done) ends.forEach(([x],i)=>letter(g,x,th*0.9,quiz.names[i],r));
+  else ends.forEach(([x,sign],i)=>{
+    pole(g,x,th*0.9,sign,r);
+    if(!sign) return;
+    const word=(quiz?quiz.names[i]+'：':'')+(sign<0?'−極':'＋極'), rightSide=x>tw*0.85;
+    text(g,word,x+(rightSide?-r*1.6:r*1.6),th*0.9,f,'#1A2B4C',rightSide?'right':'left');
+  });
+  pill(g,'十字板',X(xc),cy-fh-f*1.1,f);
+  // 正面から見たガラス面
+  const R=wide?Math.min(w*0.135,h*0.3):Math.min(h*0.13,w*0.3);
+  const fx=wide?w*0.845:w*0.5, fy=wide?h*0.45:h*0.85;
+  g.beginPath(); g.arc(fx,fy,R,0,TAU);
+  g.fillStyle=!S.power?'#EEF2F8':S.swap?'#55714F':'#8CF27A'; g.fill();
+  if(S.power&&!S.swap){ g.fillStyle='#33452F'; crossShape(g,fx,fy,R*sh/fh,R*0.36); }
+  g.beginPath(); g.arc(fx,fy,R,0,TAU); g.lineWidth=3; g.strokeStyle='#1A2B4C'; g.stroke();
+  const end=quiz?'広いほうの':'右はしの';
+  if(wide){ text(g,end+'ガラス面を',fx,fy-R-f*1.8,f); text(g,'正面から見ると',fx,fy-R-f*0.6,f); }
+  else text(g,end+'ガラス面を正面から見ると',fx,fy-R-f*0.8,f);
+}
+
+/* ---------- 場面2：曲がる線 ---------- */
+function drawBend(g,w,h){
+  const f=clamp(w*0.028,14,18), r=clamp(w*0.022,11,15), cy=h*0.5, H=Math.min(h*0.27,w*0.3);
+  const x0=w*0.09, x1=w*0.91, slit=w*0.27, xe=w*0.83, sh=H*0.66;
+  g.beginPath(); g.roundRect(x0,cy-H,x1-x0,H*2,H*0.35); g.fillStyle=S.power?'#E4E8F0':'#EEF2F8'; g.fill(); g.lineWidth=3; g.strokeStyle='#1A2B4C'; g.stroke();
+  // 蛍光板
+  g.fillStyle=S.power?'#1F3A32':'#5F7D70'; g.fillRect(slit,cy-sh,xe-slit,sh*2); g.strokeRect(slit,cy-sh,xe-slit,sh*2);
+  text(g,'蛍光板',slit+(xe-slit)*0.16,cy+sh-f,f,'#fff');
+  // 左右の電極とスリット
+  const ex=w*0.18;
+  wire(g,[[w*0.035,cy+H+f*2],[w*0.035,cy],[ex,cy]]); wire(g,[[w*0.965,cy+H+f*2],[w*0.965,cy],[w*0.87,cy]]);
+  g.fillStyle='#8792A6'; g.fillRect(ex-4,cy-H*0.3,8,H*0.6); g.fillRect(w*0.87-4,cy-H*0.3,8,H*0.6);
+  g.fillStyle='#1A2B4C'; g.fillRect(slit-7,cy-sh,6,sh-4); g.fillRect(slit-7,cy+4,6,sh-4);
+  const hide=quiz&&!quiz.done;
+  pole(g,w*0.035+1,cy+H+f*2,S.power&&!hide?-1:0,r); pole(g,w*0.965-1,cy+H+f*2,S.power&&!hide?1:0,r);
+  if(S.power&&!hide){ text(g,'−極',w*0.035+r*1.3,cy+H+f*2,f,'#1A2B4C','left'); text(g,'＋極',w*0.965-r*1.3,cy+H+f*2,f,'#1A2B4C','right'); }
+  // 上下の電極板
+  const p0=w*0.36, p1=w*0.72, py=H*0.8, mid=w*0.5;
+  for(const s of [-1,1]){
+    const y=cy+s*py, end=cy+s*(H+h*0.12), sign=S.plate?(s<0?S.top:-S.top):0;
+    wire(g,[[mid,y],[mid,end]]);
+    g.fillStyle='#A9B2C3'; g.fillRect(p0,y-5,p1-p0,10); g.lineWidth=2; g.strokeStyle='#1A2B4C'; g.strokeRect(p0,y-5,p1-p0,10);
+    const name=quiz?quiz.names[s<0?0:1]:'';
+    if(hide){ letter(g,mid,end,name,r); text(g,name+'の電極板',mid+r*1.9,end,f,'#1A2B4C','left'); continue; }
+    pole(g,mid,end,sign,r);
+    text(g,(name?name+'：':'')+(sign?(sign>0?'＋の電極板':'−の電極板'):'電極板（電圧なし）'),mid+r*1.6,end,f,'#1A2B4C','left');
+  }
+  if(!S.power) return;
+  // 光る線：bend が −1 のとき、画面の上へ曲がる
+  const by=x=>{const k=clamp((x-slit)/(xe-slit),0,1); return cy+S.bend*sh*0.78*k*k;};
+  g.save(); g.shadowColor='#B9FF8A'; g.shadowBlur=14; g.strokeStyle='#C8FF9A'; g.lineWidth=5; g.lineCap='round';
+  g.beginPath(); for(let i=0;i<=30;i++){const x=lerp(slit,xe,i/30); i?g.lineTo(x,by(x)):g.moveTo(x,by(x));} g.stroke(); g.restore();
+  if(S.see) for(let i=0;i<13;i++){ const x=lerp(ex+8,xe,(i/13+S.anim*0.3)%1); eDot(g,x,by(x),r*0.52); }
+}
+
+/* ---------- 場面3：導線の中 ---------- */
+const NE=24, EL=[];
+function resetElectrons(){
+  EL.length=0;
+  for(let i=0;i<NE;i++) EL.push({x:((i*7)%NE+0.5)/NE, y:0.08+0.84*seeded(i+5), a:seeded(i+40)*TAU, t:seeded(i+80)*0.6});
+}
+function stepElectrons(dt){
+  const drift=S.power?(S.swap?-1:1)*(quiz?0.2:0.11):0;   // swap していないときは、右が＋極（問題では流れを分かりやすく）
+  for(const e of EL){
+    e.t-=dt; if(e.t<=0){e.a=Math.random()*TAU; e.t=0.2+Math.random()*0.5;}
+    e.x+=(Math.cos(e.a)*(quiz?0.05:0.09)+drift)*dt; e.y+=Math.sin(e.a)*0.28*dt;
+    e.x=((e.x%1)+1)%1;
+    if(e.y<0.06){e.y=0.06; e.a=-e.a;} if(e.y>0.94){e.y=0.94; e.a=-e.a;}
+  }
+}
+function drawWire(g,w,h){
+  const f=clamp(w*0.03,14,19), r=clamp(w*0.028,11,19), x0=w*0.07, x1=w*0.93, y0=h*0.28, y1=h*0.66, ew=Math.min(w*0.04,30);
+  g.beginPath(); g.moveTo(x0,y0); g.lineTo(x1,y0); g.ellipse(x1,(y0+y1)/2,ew,(y1-y0)/2,0,-Math.PI/2,Math.PI/2); g.lineTo(x0,y1); g.ellipse(x0,(y0+y1)/2,ew,(y1-y0)/2,0,Math.PI/2,Math.PI*1.5);
+  g.fillStyle='#FBE8D2'; g.fill(); g.lineWidth=3; g.strokeStyle='#1A2B4C'; g.stroke();
+  g.beginPath(); g.ellipse(x1,(y0+y1)/2,ew,(y1-y0)/2,0,0,TAU); g.stroke();
+  pill(g,'導線（金属）の中を拡大',w/2,h*0.06,f);
+  // 金属の粒（＋）は動かない
+  const cols=w<520?5:8;
+  for(let c=0;c<cols;c++) for(let k=0;k<3;k++){
+    const x=lerp(x0,x1,(c+0.5+(k%2?0.18:-0.18))/cols), y=lerp(y0,y1,(k+0.5)/3);
+    charge(g,x,y,r,1);
+  }
+  if(S.see) for(const e of EL) eDot(g,lerp(x0,x1,e.x),lerp(y0,y1,e.y),r*0.5);
+  if(S.see) text(g,'小さい−＝電子　大きい＋＝金属の粒',w/2,h*0.70,Math.max(14,f*0.85),'#5B6678');
+  // 両はし
+  const right=S.power?(S.swap?-1:1):0;
+  const hide=quiz&&!quiz.done;
+  if(hide){
+    letter(g,x0,h*0.77,quiz.names[0],r*0.9); letter(g,x1,h*0.77,quiz.names[1],r*0.9);
+    text(g,quiz.names[0]+'の側',x0+r*1.6,h*0.77,f,'#1A2B4C','left'); text(g,quiz.names[1]+'の側',x1-r*1.6,h*0.77,f,'#1A2B4C','right');
+    return;
+  }
+  pole(g,x0,h*0.77,-right,r*0.9); pole(g,x1,h*0.77,right,r*0.9);
+  if(right){ text(g,right>0?'−極側':'＋極側',x0+r*1.3,h*0.77,f,'#1A2B4C','left'); text(g,right>0?'＋極側':'−極側',x1-r*1.3,h*0.77,f,'#1A2B4C','right'); }
+  else text(g,'電圧を加えていない',w/2,h*0.77,f,'#5B6678');
+  if(S.power){
+    const a=w*0.28, b=w*0.72, from=(dir)=>dir>0?[a,b]:[b,a];
+    if(S.arrow){ const [s,t]=from(-right); arrow(g,s,h*0.21,t,h*0.21,9,'#E55A00'); text(g,'電流の向き（＋極 → −極）',w/2,h*0.14,f,'#B8420A'); }
+    if(S.see){ const [s,t]=from(right); g.setLineDash([12,6]); arrow(g,s,h*0.85,t,h*0.85,7,'#1F5FA8'); g.setLineDash([]); text(g,'電子が全体として動く向き',w/2,h*0.93,f,'#1F5FA8'); }
+  }
+}
+
+/* ---------- ことばと画面 ---------- */
+/* ---------- ④ 問題 ---------- */
+const Q={i:0,ans:null,done:false,sides:[]};   // sides：各問の正解の位置（0＝左・上、1＝右・下）
+function newQuiz(){
+  const lr=shuffle([0,1,Math.random()<0.5?0:1]);   // 左右の問いは、片方にかたよらない
+  Q.sides=[lr[0],lr[1],Math.random()<0.5?0:1,lr[2]];
+  Q.i=0; Q.done=false; newQuestion();
+}
+function newQuestion(){
+  Q.ans=null; const s=Q.sides[Q.i];
+  Object.assign(S,fresh(),{bend:0});
+  S.power=true;
+  // 1問目は左の端子が−極、2問目は十字板の端子が−極。位置は図の左右反転で変える
+  if(Q.i===1) S.swap=true;
+  if(Q.i===2){S.plate=true; S.top=s===0?1:-1;}
+  if(Q.i===3){S.see=true; S.swap=s===0;}
+  resetElectrons(); setQuiz(); render();
+}
+function setQuiz(){
+  const s=Q.sides[Q.i], flip=Q.i===0?s===1:Q.i===1?s===0:false;
+  const names=Q.i<2&&flip?['イ','ア']:['ア','イ'];   // 画面の左（上）が、いつもア
+  quiz={flip,names,done:Q.ans!==null};
+}
+function answer(v){
+  Q.ans=v; setQuiz();
+  if(Q.i<2) S.see=true;
+  if(Q.i===2) S.see=true;
+  render(); showFigure();
+}
+const QUESTIONS=[
+  ['十字板の影が見えている。','−極はどっち？','影は、−極から出た電子がまっすぐ進み、十字板にさえぎられてできる。だから、左右のはしの電極が−極。'],
+  ['十字板の影が出ていない。','−極はどっち？','電子は−極から出る。影が出ないのは、十字板のほうが−極で、電子が広いほうのガラス面へ向かわないから。'],
+  ['上下の電極板に電圧をかけると、線が曲がった。','＋の電極板はどっち？','電子は−の電気をもつので、＋の電極板の側へ引かれて曲がる。'],
+  ['導線の中の電子が動いている。','＋極の側はどっち？','電子は全体として、−極の側から＋極の側へ動く。向かっていく先が＋極の側。'],
+];
+function quizView(){
+  const done=Q.ans!==null, correct=['ア','イ'][Q.sides[Q.i]];
+  const what=['の端子','の端子','の電極板','の側'][Q.i];
+  if(Q.done) return {say:'4問、おわったよ。',ask:'電子は、何極から何極へ動くのかな？ 自分の言葉で説明してみよう。',list:[],A:[['もう一度はじめから',newQuiz,{main:true}]],done:false,correct};
+  const [say,ask,why]=QUESTIONS[Q.i];
+  const reason=Q.i===0?why.replace('左右のはしの電極が−極','十字板ではないほうの端子（'+correct+'）が−極'):why;
+  const A=[];
+  if(done){
+    A.push(['もう一度',newQuestion]);
+    A.push(Q.i<3?['次の問題',()=>{Q.i++; newQuestion();},{main:true}]:['おわる',()=>{Q.done=true; render();},{main:true}]);
+  }
+  return {say:done?reason:`第${Q.i+1}問（全4問）：${say}`, ask:done?(Q.ans===correct?'正解！':'おしい！図の動きで確かめよう。'):ask,
+    list:[['ア','ア'+what],['イ','イ'+what]],A,done,correct};
+}
+function talk(){
+  if(S.stage===4) return quizView();
+  const st=S.stage, A=[];
+  const tog=(k,label,o={})=>[label,()=>{S[k]=!S[k]; render();},Object.assign({on:S[k]},o)];
+  let say,ask;
+  A.push(tog('power',st===3?(S.power?'電圧を切る':'電圧を加える'):(S.power?'電源を切る':'電源を入れる'),{main:!S.power}));
+  if(st===1){
+    A.push(tog('swap','＋と−を入れかえる'));
+    A.push(tog('see',S.see?'電子をかくす':'電子を見る',{off:!S.power}));
+    if(!S.power){say='真空にしたガラスの管（クルックス管）の中に、金属の十字板がある。'; ask='電源を入れると、ガラス面はどうなるかな？';}
+    else if(!S.see){say=S.swap?'＋と−を入れかえた。ガラス面は、ぼんやり光るだけ。':'ガラス面が光った（蛍光）。'; ask=S.swap?'影はどうなった？ それはなぜだろう。':'光らない所は、何の形？ なぜできるのだろう。';}
+    else {say=S.swap?'電子は、−極になった十字板から出て、左の＋極へ向かう。':'電子は−極から出て、まっすぐ進む。'; ask=S.swap?'右のガラス面に、影ができないのはなぜ？':'影ができる理由を、電子の動きで説明しよう。';}
+  } else if(st===2){
+    A.push(tog('plate',S.plate?'上下の電圧を切る':'上下に電圧をかける',{off:!S.power}));
+    A.push(['上下の＋−を入れかえる',()=>{S.top=-S.top; render();},{off:!S.plate||!S.power}]);
+    A.push(tog('see',S.see?'電子をかくす':'電子を見る',{off:!S.power}));
+    if(!S.power){say='蛍光板を入れたクルックス管。上と下にも電極板がある。'; ask='電源を入れて、蛍光板を見よう。';}
+    else if(!S.plate){say='蛍光板に、まっすぐな光る線が見える。この流れを陰極線（いんきょくせん）という。'; ask='上下の電極板に電圧をかけると、線はどうなる？';}
+    else {say='光る線が曲がった。'; ask=S.see?'電子は、＋と−のどちらの電気をもっている？':'曲がったのは、＋と−のどちらの電極板の側？';}
+  } else {
+    A.push(tog('swap','＋と−を入れかえる',{off:!S.power}));
+    A.push(tog('see',S.see?'電子をかくす':'電子を見る'));
+    A.push(tog('arrow',S.arrow?'電流の矢印を消す':'電流の矢印を出す',{off:!S.power}));
+    say='金属の導線の中を大きくしたところ。金属の粒（＋）は動かない。';
+    if(!S.see) ask='電流が流れるとき、何が動いているのかな？';
+    else if(!S.power) ask='電子は、どの向きに動いている？';
+    else ask=S.arrow?'電流の向きと、電子の向きをくらべよう。':'電圧を加えると、電子の動きはどう変わった？';
+  }
+  return {say,ask,A};
+}
+function talkChara(){
+  const enemy='inkyokusen';
+  if(S.stage===4){
+    if(Q.done) return chara('nagira-hakushu','さいごまで考えたね。おつかれさま！');
+    if(Q.ans===null) return chara('souryo-b',['影は、何がさえぎられてできるのかな？','さっきの影の図と、何がちがうかな？','線は、どちらへ曲がっているかな？','全体では、どっちへ流れているかな？'][Q.i]);
+    return Q.ans===['ア','イ'][Q.sides[Q.i]]?chara('nagira-ok','そのとおり！図でも確かめよう。'):chara('nagira-gattsu','だいじょうぶ。図を見て、もう一回やってみよう。');
+  }
+  if(S.stage===1){
+    if(!S.power) return chara('nagira-kangei','予想してから、電源を入れよう。');
+    if(S.swap) return chara('souryo-b','さっきと、どこがちがうのかな？',enemy);
+    if(!S.see) return chara('kaze','どちらの極から出ている？',enemy);
+    return chara('souryo-b','十字板に当たった粒は、どうなるのかな？',enemy);
+  }
+  if(S.stage===2){
+    if(!S.power) return chara('nagira-setsumei','蛍光板をよく見てね。');
+    if(!S.plate) return chara('souryo-b','電圧をかけたら、線はどうなるかな？',enemy);
+    if(!S.see) return chara('kaze','どちら側へ曲がった？',enemy);
+    return chara('souryo-b','そちらへ引かれるのは、どうしてかな？',enemy);
+  }
+  if(!S.see) return chara('souryo-b','中では、何が動いているのかな？');
+  if(!S.power) return chara('kaze','1つの−を、目で追ってみて！');
+  if(!S.arrow) return chara('kaze','全体では、どっちへ進んでいる？');
+  return chara('nagira-kashige','2本の矢印をくらべると、どうかな？');
+}
+function learn(){
+  if(S.stage===4) return;
+  if(S.stage===1&&S.power){ K[S.swap?'noShadow':'shadow']=true; if(S.see&&!S.swap) K.straight=true; }
+  if(S.stage===2&&S.power&&S.plate){ K.bent=true; if(S.see) K.minus=true; }
+  if(S.stage===3&&S.see){ if(!S.power) K.random=true; else {K.drift=true; if(S.arrow) K.opposite=true;} }
+}
+function render(){
+  if(!S.power&&S.stage<3){S.see=false; S.plate=false;}
+  learn();
+  const t=talk();
+  $('say').textContent=t.say; $('ask').textContent=t.ask;
+  buttons($('actions'),t.A);
+  answers(t.list||[],t.done,t.correct,Q.ans,answer);
+  qhead(S.stage===4&&!t.done&&!Q.done);
+  cv.classList.toggle('quiz',S.stage===4);
+  $('notePanel').hidden=S.stage===4;
+  talkChara();
+  const N=[];
+  if(K.shadow) N.push('電源を入れるとガラス面が光り、<b>十字の影</b>ができる。');
+  if(K.noShadow) N.push('＋と−を入れかえると、<b>十字の影は出なくなる</b>。');
+  if(K.straight) N.push('電子は<b>−極から出てまっすぐ進む</b>。十字板に当たった所は影になる。');
+  if(K.bent) N.push('光る線は、<b>＋の電極板の側</b>へ曲がる。');
+  if(K.minus) N.push('電子は<b>−の電気</b>をもつので、＋の側に引かれる。');
+  if(K.random) N.push('電圧を加えないとき、電子は<b>ばらばらの向き</b>に動く。');
+  if(K.drift) N.push('電圧を加えると、電子は全体として<b>−極側から＋極側へ</b>動く。');
+  if(K.opposite) N.push('<b>電流の向き（＋極→−極）は、電子が動く向きと逆</b>。');
+  showNotes(N);
+  document.querySelectorAll('[data-stage]').forEach(b=>{
+    if(+b.dataset.stage===S.stage) b.setAttribute('aria-current','step'); else b.removeAttribute('aria-current');
+  });
+  cv.setAttribute('aria-label',S.stage===4?`問題の図。${QUESTIONS[Q.i][0]}${['左右のはしがア、十字板の下がイなどの端子','左右の端子','上がアの電極板、下がイの電極板','左がアの側、右がイの側'][Q.i]}`:[
+    `十字板の入ったクルックス管の図。${!S.power?'電源は切':S.swap?'ガラス面に十字の影は出ていない':'ガラス面が光り、十字の影がある'}`,
+    `蛍光板の入ったクルックス管の図。${!S.power?'電源は切':!S.plate?'光る線はまっすぐ':S.top>0?'光る線は上の＋の電極板の側へ曲がる':'光る線は下の＋の電極板の側へ曲がる'}`,
+    `導線の中の図。${S.power?'電圧を加えている':'電圧を加えていない'}`][S.stage-1]);
+
+  paint();
+}
+function paint(){
+  const a=fit(cv); if(a.w) [drawCross,drawBend,drawWire][S.stage===4?[0,0,1,2][Q.i]:S.stage-1](a.g,a.w,a.h);
+}
+function go(n){ quiz=null; Object.assign(S,fresh(),{stage:n,bend:0}); resetElectrons(); if(n===4) newQuiz(); else render(); $('notePanel').scrollTop=0; window.scrollTo({top:0}); }
+document.querySelectorAll('[data-stage]').forEach(b=>b.addEventListener('click',()=>go(+b.dataset.stage)));
+$('reset').addEventListener('click',()=>{for(const k in K) delete K[k]; go(1);});
+
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(0.1,(now-last)/1000); last=now;
+  S.anim+=dt*(reduceMotion?0.3:1);
+  const target=S.plate&&S.power?-S.top:0;
+  S.bend+=(target-S.bend)*Math.min(1,dt*7);
+  if(S.stage===3||(S.stage===4&&Q.i===3)) stepElectrons(dt*(reduceMotion?0.4:1));
+  if((S.stage===3&&S.see)||S.power) paint();
+  requestAnimationFrame(frame);
+}
+window.addEventListener('resize',paint);
+/* 授業で直接開く：#s=2・#s=3・#s=4 をつけて開くと、その場面から始まる */
+{ const s=+new URLSearchParams(location.hash.slice(1)).get('s'); go(s>=2&&s<=4?s:1); }
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

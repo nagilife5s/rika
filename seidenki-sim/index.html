@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>静電気</title>
+<style>
+:root{color-scheme:light;--bg:#FAF8F3;--panel:#fff;--ink:#1A2B4C;--muted:#5B6678;--line:#C9CFDA;--blue:#2E6FB7;--accent:#E55A00;--soft:#EEF2F8}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'BIZ UDPGothic','Hiragino Sans','Yu Gothic',sans-serif;font-size:16px;line-height:1.55;padding:10px max(12px,env(safe-area-inset-right)) 24px max(12px,env(safe-area-inset-left));-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+header{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between}
+h1{font-size:1.35rem;margin:0}
+h2{font-size:1.05rem;margin:0}
+.sub{margin:0;color:var(--muted)}
+button{font:inherit;font-weight:700;min-height:48px;padding:6px 14px;border-radius:10px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer;touch-action:manipulation}
+button[aria-pressed="true"]{background:var(--ink);color:#fff}
+button.main{background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,canvas:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row>button{flex:1 1 auto}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0;padding:0;list-style:none}
+.steps button{width:100%;min-height:52px;font-size:1.1rem;line-height:1.25;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:8px;padding:4px 6px}
+.steps .num{flex:none;width:1.7em;height:1.7em;border-radius:50%;border:2px solid currentColor;display:grid;place-items:center;font-size:.95rem}
+.steps button[aria-current="step"]{background:var(--ink);color:#fff}
+.layout{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.col{display:grid;gap:10px;align-content:start;min-width:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;display:grid;gap:8px;align-content:start;min-width:0}
+canvas{display:block;width:100%;height:clamp(340px,calc(100vh - 290px),540px);border-radius:10px}
+canvas.drag{touch-action:none;cursor:grab}
+canvas.drag:active{cursor:grabbing}
+.cap{margin:0;font-size:.95rem;color:var(--muted)}
+.say{margin:0;font-size:1.05rem}
+.q{margin:0;font-weight:700;color:#B8420A;font-size:1.12rem}
+.note{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.note li{display:flex;gap:8px;align-items:flex-start}
+.note .n{flex:none;width:1.7em;height:1.7em;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700;font-size:.9rem}
+.note .empty{color:var(--muted)}
+/* キャラクター（高さ120px）。図やボタンに重ねない */
+.chara{height:120px;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;pointer-events:none}
+.chara img{flex:none;display:block;height:104px;width:auto;max-width:28%;object-fit:contain;align-self:flex-end}
+.chara img.enemy{height:88px}
+.chara p{flex:1;min-width:0;margin:0;background:var(--soft);border:2px solid var(--ink);border-radius:14px;padding:6px 10px;font-weight:700;font-size:.98rem;line-height:1.45}
+.scroll{display:grid;gap:10px;align-content:start;min-width:0}
+/* 問題 */
+.qhead{display:flex;gap:10px;align-items:center}
+.qhead img{flex:none;height:76px;width:auto}
+.qhead div{display:grid;gap:4px;min-width:0}
+.answers button{word-break:keep-all;overflow-wrap:anywhere;flex:1 1 40%;min-height:56px;font-size:1.08rem}
+.answers button.right{background:var(--ink);color:#fff;opacity:1}
+.answers button.picked{border-style:dashed;border-width:3px;opacity:.75}
+@media (min-width:860px) and (orientation:landscape){.layout{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start}}
+/* 横長の画面は、1画面に収める。長くなる所（わかったこと）だけ中でスクロールする */
+@media (min-width:860px) and (min-height:640px) and (orientation:landscape){
+body{padding-bottom:10px}
+.wrap{height:calc(100vh - 20px);height:calc(100dvh - 20px);grid-template-rows:auto auto minmax(0,1fr)}
+.layout{min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}
+.col{display:flex;flex-direction:column;min-height:0}
+.col>*{flex:none}
+.col:first-child>.panel{flex:1;min-height:0;display:flex;flex-direction:column}
+.col:first-child>.panel>*{flex:none}
+.col:first-child>.panel>canvas{flex:1 1 0;height:0;min-height:230px}
+.col:last-child{overflow-y:auto}
+.col>.scroll{flex:1 1 0;min-height:80px;overflow-y:auto}
+.chara{height:108px}
+.chara img{height:96px}
+}
+@media (max-width:600px){
+body{padding:8px 8px 20px}
+h1{font-size:1.2rem}
+.steps{gap:5px}
+.steps button{flex-direction:column;gap:2px;font-size:.86rem;padding:4px 2px}
+canvas.quiz{height:320px}
+canvas{height:400px}
+.chara img{height:88px;max-width:24%}
+.chara img.enemy{height:72px}
+.chara p{font-size:.92rem}
+}
+.counts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (min-width:860px) and (orientation:landscape){#cv{height:clamp(340px,calc(100vh - 360px),540px)}}
+.count{border:2px solid var(--ink);border-radius:12px;padding:4px 8px;background:var(--soft);text-align:center}
+.count .name{font-weight:700}
+.count .nums{display:flex;justify-content:center;flex-wrap:wrap;gap:0 14px;font-size:1.35rem;font-weight:700;font-variant-numeric:tabular-nums}
+.count .nums .p{color:#B8420A}.count .nums .m{color:#1F5FA8}
+.count .state{font-weight:700;border-radius:999px;background:#fff;border:2px dashed var(--line)}
+.count .state.on{border:2px solid var(--ink);background:var(--ink);color:#fff}
+.total{margin:0;text-align:center;font-weight:700}
+.items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.items button{min-height:44px;padding:2px;font-size:.88rem;line-height:1.2}
+@media (min-width:860px) and (orientation:landscape){.items{grid-template-columns:repeat(4,minmax(0,1fr))}.items button{font-size:.82rem}}
+.qseries{border:2px solid var(--ink);border-radius:12px;padding:4px 6px 6px;font-weight:700}
+.qseries .ends{display:flex;justify-content:space-between;font-size:.9rem}
+.qseries ol{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:3px;margin:2px 0 0;padding:0;list-style:none}
+.qseries li{writing-mode:vertical-rl;justify-self:stretch;display:flex;align-items:center;justify-content:flex-start;height:8.2em;padding:4px 0;border:1px solid var(--line);border-radius:6px;background:var(--soft);font-size:.9rem}
+.qseries li.hit{background:var(--ink);color:#fff;border-color:var(--ink)}
+.counts.quiz .count .nums{font-size:1.1rem}
+.items button b{display:inline-block;margin-right:3px;border-radius:5px;background:var(--accent);color:#fff;padding:0 5px}
+.log{margin:0;padding-left:1.3em}
+.series{display:flex;flex-direction:column;border:2px solid var(--ink);border-radius:12px;padding:6px 10px;font-weight:700}
+.series ol{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0;padding:0;list-style:none}
+.series li{border:1px solid var(--line);border-radius:6px;padding:0 6px;background:var(--soft)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>静電気（せいでんき）</h1>
+      <p class="sub">こすると、何が起こるのだろう？</p>
+    </div>
+    <button id="reset">はじめにもどす</button>
+  </header>
+
+  <ol class="steps" aria-label="学習の段階">
+    <li><button data-stage="1"><span class="num">1</span>こする</button></li>
+    <li><button data-stage="2"><span class="num">2</span>近づける</button></li>
+    <li><button data-stage="3"><span class="num">3</span>帯電列</button></li>
+    <li><button data-stage="4"><span class="num">4</span>問題</button></li>
+  </ol>
+
+  <div class="layout">
+    <div class="col">
+      <section class="panel">
+        <div class="qseries" id="qseries" hidden></div>
+        <canvas id="cv" tabindex="0" role="img"></canvas>
+        <div class="counts" id="counts">
+          <div class="count"><div class="name" id="nameL"></div><div class="nums"><span class="p" id="pL"></span><span class="m" id="mL"></span></div><div class="state" id="sL"></div></div>
+          <div class="count"><div class="name" id="nameR"></div><div class="nums"><span class="p" id="pR"></span><span class="m" id="mR"></span></div><div class="state" id="sR"></div></div>
+        </div>
+        <p class="total" id="total"></p>
+        <p class="cap" id="cap"></p>
+      </section>
+    </div>
+    <div class="col">
+      <section class="panel" id="talkPanel">
+        <div class="qhead"><img id="qimg" src="chara/nagira-setsumei.png" alt="なぎら" hidden><div><p class="say" id="say" aria-live="polite"></p>
+        <p class="q" id="ask"></p></div></div>
+        <div class="row answers" id="answers" role="group" aria-label="答えをえらぶ" hidden></div>
+        <div class="items" id="items" role="group" aria-label="こする2つの物をえらぶ" hidden></div>
+        <div class="row" id="choices" role="group" aria-label="予想をえらぶ"></div>
+        <div class="row" id="actions"></div>
+      </section>
+      <div class="chara" id="chara"></div>
+      <div class="scroll" id="scrollBox">
+      <section class="panel" id="logPanel" hidden>
+        <h2>調べた結果</h2>
+        <ul class="log" id="log"></ul>
+        <div class="series" id="series" hidden></div>
+        <div class="row" id="seriesBtn"></div>
+      </section>
+      <section class="panel" id="notePanel">
+        <h2>わかったこと</h2>
+        <ul class="note" id="note"></ul>
+      </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const TAU = Math.PI*2;
+const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
+const lerp = (a,b,k) => a+(b-a)*k;
+function fit(cv){
+  const dpr=Math.min(window.devicePixelRatio||1,2), w=cv.clientWidth, h=cv.clientHeight;
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}
+  const g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
+  return {g,w,h};
+}
+const FONT = (px,wt=700) => `${wt} ${px}px 'BIZ UDPGothic','Hiragino Sans',sans-serif`;
+function text(g,str,x,y,px,color='#1A2B4C',align='center'){
+  g.font=FONT(px); g.textAlign=align; g.textBaseline='middle'; g.fillStyle=color; g.fillText(str,x,y);
+}
+function pill(g,str,cx,cy,px,{fill='#fff',color='#1A2B4C',border='#1A2B4C'}={}){
+  g.font=FONT(px);
+  const bw=g.measureText(str).width+px*1.3, bh=px*1.7;
+  g.beginPath(); g.roundRect(cx-bw/2,cy-bh/2,bw,bh,bh/2);
+  g.fillStyle=fill; g.fill(); g.lineWidth=2.5; g.strokeStyle=border; g.stroke();
+  text(g,str,cx,cy+1,px,color);
+}
+// ＋と−は、色だけでなく記号と形（＋は白ぬき、−はこい丸）でも見分ける
+function charge(g,x,y,r,sign){
+  g.beginPath(); g.arc(x,y,r,0,TAU);
+  g.fillStyle=sign>0?'#FFF1E6':'#1F5FA8'; g.fill();
+  g.lineWidth=Math.max(1.5,r*0.2); g.strokeStyle=sign>0?'#B8420A':'#0F335C'; g.stroke();
+  g.strokeStyle=sign>0?'#B8420A':'#fff'; g.lineWidth=Math.max(2,r*0.28); g.lineCap='round';
+  g.beginPath(); g.moveTo(x-r*0.55,y); g.lineTo(x+r*0.55,y);
+  if(sign>0){g.moveTo(x,y-r*0.55); g.lineTo(x,y+r*0.55);}
+  g.stroke();
+}
+function arrow(g,x0,y0,x1,y1,width,color){
+  const a=Math.atan2(y1-y0,x1-x0), L=Math.hypot(x1-x0,y1-y0), hl=Math.min(width*2.2,L*0.7);
+  g.strokeStyle=color; g.fillStyle=color; g.lineWidth=width; g.lineCap='butt';
+  g.beginPath(); g.moveTo(x0,y0); g.lineTo(x1-Math.cos(a)*hl*0.8,y1-Math.sin(a)*hl*0.8); g.stroke();
+  g.beginPath(); g.moveTo(x1,y1);
+  g.lineTo(x1-Math.cos(a-0.55)*hl*1.15,y1-Math.sin(a-0.55)*hl*1.15);
+  g.lineTo(x1-Math.cos(a+0.55)*hl*1.15,y1-Math.sin(a+0.55)*hl*1.15); g.fill();
+}
+let noteSig=null;
+function showNotes(list){
+  const s=list.join('|'); if(s===noteSig) return; noteSig=s;
+  $('note').innerHTML=list.length?list.map((t,i)=>`<li><span class="n">${i+1}</span><span>${t}</span></li>`).join(''):'<li class="empty">気づいたことが、ここにたまるよ。</li>';
+}
+// キャラクター：話す1人（file）とせりふ。しくみの場面では敵（enemy）も出す
+const NAMES={nagira:'なぎら','souryo-b':'僧侶B','kaze':'風の精霊',seidenki:'セイデンキ',inkyokusen:'インキョクセン'};
+const altOf = f => NAMES[f.startsWith('nagira')?'nagira':f];
+const srcOf = f => `chara/${f}.${f.startsWith('nagira')?'png':'webp'}`;
+let charaSig=null;
+function chara(file,line,enemy){
+  $('chara').scrollTop=0;
+  const s=[file,line,enemy].join('|'); if(s===charaSig) return; charaSig=s;
+  $('chara').innerHTML=`<img src="${srcOf(file)}" alt="${altOf(file)}"><p>${line}</p>`+(enemy?`<img class="enemy" src="${srcOf(enemy)}" alt="${altOf(enemy)}">`:'');
+}
+const shuffle = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; };
+// 問題の見出し（出題するなぎら）。答えた後は、下の答え合わせでなぎらが出る
+function qhead(show){ $('qimg').hidden=!show; }
+// 答えのボタン。done のときは正解に✓をつける
+function answers(list,done,correct,picked,pick){
+  const box=$('answers'); box.hidden=!list.length; box.textContent='';
+  list.forEach(([v,label])=>{
+    const b=document.createElement('button'); b.textContent=(done&&v===correct?'✓ 正解：':'')+label;
+    if(done){ b.disabled=true; if(v===correct) b.className='right'; else if(v===picked) b.className='picked'; }
+    b.addEventListener('click',()=>pick(v)); box.append(b);
+  });
+}
+// 縦長の画面では、答えた後に図が見える位置へ動かす
+function showFigure(){ if(!matchMedia('(min-width:860px) and (orientation:landscape)').matches) $('cv').scrollIntoView({block:'start',behavior:'smooth'}); }
+// ボタンを並べる。list: [ラベル, 押したときの処理, {on, main, off}]
+function buttons(box,list){
+  const sig=list.map(([l,,o={}])=>[l,o.on,o.main,o.off].join()).join('|');
+  if(box.dataset.sig!==sig){
+    box.dataset.sig=sig;
+    const focus=[...box.children].indexOf(document.activeElement);
+    box.textContent='';
+    list.forEach(([label,,o={}],i)=>{
+      const b=document.createElement('button'); b.textContent=label;
+      if(o.main) b.className='main';
+      if(o.on!==undefined) b.setAttribute('aria-pressed',o.on);
+      b.disabled=!!o.off;
+      b.addEventListener('click',()=>box.fns[i]()); box.append(b);
+    });
+    if(focus>=0&&box.children[focus]) box.children[focus].focus();
+  }
+  box.fns=list.map(x=>x[1]);
+  box.hidden=!list.length;
+}
+/* ---------- 帯電列 ---------- */
+// ＋に帯電しやすい順。出典：東京書籍「2年まとめ」p.111の図3（問題データベース 東書matome2_p111_1_c.png）
+const SERIES=['毛皮','ガラス','ナイロン','ウール','絹','木綿','ポリプロピレン','ポリエステル','アクリル','ポリエチレン','ポリ塩化ビニル'];
+
+const PAIRS=12, MOVE=6;                 // 1つの物の＋−の組の数、こすって移る電子の数
+const ROWS=[2,3,1,4,0,5];               // 移る順（行）
+const S={stage:1, moved:0, fly:[], rubbing:false, travel:0, lastY:0, dy:0, near:0,
+  rubbed:false, seen:{ss:false,st:false}, mode:'ss', dragX:null, drag:false, touched:false,
+  sel:[], pred:null, result:null, log:[], showSeries:false};
+const cv=$('cv');
+
+/* ---------- こする2つの物 ---------- */
+// L・R の名前と、電子をわたす側（giver）
+function pair(){
+  if(S.stage===4){
+    const q=Q.list[Q.i];
+    return {L:q.L,R:q.R,giver:q.minus==='L'?'R':'L'};
+  }
+  if(S.stage===3){
+    if(S.sel.length<2) return null;
+    const [a,b]=S.sel;
+    return {L:a,R:b,giver:SERIES.indexOf(a)<SERIES.indexOf(b)?'L':'R'};
+  }
+  return {L:'ティッシュペーパー',R:'ストロー',giver:'L'};
+}
+const arrived = () => S.moved-S.fly.length;
+const rubLocked = () => S.stage===3&&(S.sel.length<2||!S.pred);
+
+/* ---------- こする場面の図 ---------- */
+function rubGeo(w,h){
+  const bw=Math.min(w*0.40,270), gap=lerp(Math.max(34,w*0.11),6,S.near);
+  const bh=h*0.72, top=h*0.16, r=clamp(Math.min(bw/14,bh/22),6,14);
+  return {w,h,bw,bh,r,
+    L:{edge:w/2-gap/2, dir:-1, y:top},          // dir：こする面から外へ向かう向き
+    R:{edge:w/2+gap/2, dir:1,  y:top+S.dy*h}};
+}
+const px=(G,side,u)=>G[side].edge+G[side].dir*u*G.bw;
+const py=(G,side,row)=>G[side].y+G.bh*(row+0.5)/6;
+const posPlus =(G,side,i)=>[px(G,side,i<6?0.42:0.77)-G.r*1.05, py(G,side,i%6)];
+const posMinus=(G,side,i)=>[px(G,side,i<6?0.42:0.77)+G.r*1.05, py(G,side,i%6)];
+const posExtra=(G,side,k)=>[px(G,side,0.13), py(G,side,ROWS[k])];
+
+function body(g,G,side,name){
+  const x=Math.min(G[side].edge,G[side].edge+G[side].dir*G.bw), y=G[side].y, straw=name==='ストロー';
+  g.beginPath(); g.roundRect(x,y,G.bw,G.bh,straw?G.bw*0.16:8);
+  g.fillStyle=straw?'#E3F3EA':name==='ティッシュペーパー'?'#FFFFFF':'#F3EEE2'; g.fill();
+  if(straw){
+    g.save(); g.clip(); g.strokeStyle='rgba(60,150,100,0.22)'; g.lineWidth=10;
+    for(let k=-G.bh;k<G.bw;k+=44){g.beginPath(); g.moveTo(x+k,y+G.bh); g.lineTo(x+k+G.bh*0.5,y); g.stroke();}
+    g.restore();
+    g.beginPath(); g.roundRect(x,y,G.bw,G.bh,G.bw*0.16);
+  }
+  g.lineWidth=3; g.strokeStyle='#1A2B4C'; g.stroke();
+  const fs=name.length>7&&G.bw<190?13:clamp(G.w*0.032,15,20);
+  pill(g,name,x+G.bw/2,y-fs*1.15,fs);
+}
+function drawRub(g,w,h){
+  const P=pair();
+  if(!P){ text(g,'こする2つの物をえらぼう',w/2,h/2,clamp(w*0.04,16,22),'#5B6678'); return; }
+  const G=rubGeo(w,h), giver=P.giver, taker=giver==='L'?'R':'L';
+  body(g,G,'L',P.L); body(g,G,'R',P.R);
+  if(S.stage===4&&Q.check&&Q.ans===null){
+    for(const side of ['L','R']) pill(g,giver===side?'＋に帯電':'−に帯電',px(G,side,0.5),G[side].y+G.bh/2,clamp(w*0.036,15,22),{fill:'#1A2B4C',color:'#fff'});
+    return;
+  }
+  for(const side of ['L','R']) for(let i=0;i<PAIRS;i++){
+    charge(g,...posPlus(G,side,i),G.r,1);
+    const gone=side===giver&&i<6&&ROWS.indexOf(i)<S.moved;
+    if(gone){ // 電子がぬけた場所
+      g.setLineDash([3,3]); g.lineWidth=1.5; g.strokeStyle='#5B6678'; g.beginPath(); g.arc(...posMinus(G,side,i),G.r*0.9,0,TAU); g.stroke(); g.setLineDash([]);
+    } else charge(g,...posMinus(G,side,i),G.r,-1);
+  }
+  for(let k=0;k<S.moved;k++){
+    const f=S.fly.find(f=>f.k===k);
+    let p=posExtra(G,taker,k);
+    if(f){ const a=posMinus(G,giver,ROWS[k]), t=f.t; p=[lerp(a[0],p[0],t), lerp(a[1],p[1],t)-Math.sin(Math.PI*t)*G.r*2]; }
+    charge(g,...p,G.r,-1);
+  }
+  if(S.stage!==4&&!rubLocked()&&S.moved<MOVE&&!S.rubbing) text(g,'↕ 指で上下に往復して、こする',w/2,h*0.95,clamp(w*0.036,14,18),'#B8420A');
+}
+
+/* ---------- 近づける場面の図 ---------- */
+function nearGeo(w,h){
+  const sw=clamp(w*0.07,28,48), ow=S.mode==='ss'?sw:sw*2.3, bh=h*0.44;
+  const pivot=w*0.30, maxDef=Math.min(w*0.11,sw*1.8), minD=maxDef+(sw+ow)/2+10, maxX=w-ow/2-10;
+  return {w,h,sw,ow,bh,pivot,maxDef,minD,maxX};
+}
+function drawNear(g,w,h){
+  const G=nearGeo(w,h), rep=S.mode==='ss';
+  const x=clamp(S.dragX===null?G.maxX:S.dragX*w, G.pivot+G.minD, G.maxX), d=x-G.pivot;
+  const F=Math.pow(G.minD/d,2), def=S.touched?F*G.maxDef*(rep?-1:1):0, hx=G.pivot+def;
+  const top=h*0.21, fs=clamp(w*0.032,15,19);
+  // 糸と台
+  g.strokeStyle='#1A2B4C'; g.lineWidth=5; g.beginPath(); g.moveTo(G.pivot-40,h*0.04); g.lineTo(G.pivot+40,h*0.04); g.stroke();
+  g.lineWidth=1.5; g.beginPath(); g.moveTo(G.pivot,h*0.04); g.lineTo(hx,top); g.stroke();
+  g.setLineDash([4,6]); g.strokeStyle='#C9CFDA'; g.beginPath(); g.moveTo(G.pivot,top); g.lineTo(G.pivot,top+G.bh); g.stroke(); g.setLineDash([]);
+  const obj=(cx,wd,sign,straw)=>{
+    g.beginPath(); g.roundRect(cx-wd/2,top,wd,G.bh,straw?wd*0.45:8);
+    g.fillStyle=straw?'#E3F3EA':'#fff'; g.fill(); g.lineWidth=3; g.strokeStyle='#1A2B4C'; g.stroke();
+    for(let i=0;i<MOVE;i++){
+      const r=clamp(G.sw*0.27,8,13);
+      charge(g,cx+(straw?0:(i%2?0.22:-0.22)*wd),top+G.bh*(i+0.7)/6.4,r,sign);
+    }
+  };
+  obj(hx,G.sw,-1,true); obj(x,G.ow,rep?-1:1,rep);
+  pill(g,'つるしたストロー',Math.max(G.pivot,fs*5),top+G.bh+fs*1.3,fs);
+  pill(g,rep?'ストロー':'ティッシュ',Math.min(x,w-fs*3.6),top-fs*1.2,fs);
+  if(!S.touched) text(g,'↔ 指で左右に動かせる',w/2,h*0.84,fs*0.95,'#B8420A');
+  if(S.touched){
+    const len=14+F*Math.min(w*0.16,110), lw=4+F*7;
+    // 力の矢印は、物の下に2段でかく。近いほど長く、太い
+    const s1=rep?-1:1;   // つるした側の矢印の向き
+    arrow(g,hx,h*0.77,clamp(hx+s1*len,4,w-4),h*0.77,lw,'#E55A00');
+    arrow(g,x,h*0.845,clamp(x-s1*len,4,w-4),h*0.845,lw,'#E55A00');
+    g.fillStyle='#E55A00'; for(const [cx,cy] of [[hx,h*0.77],[x,h*0.845]]){g.beginPath(); g.arc(cx,cy,lw*0.75,0,TAU); g.fill();}
+    const word=(rep?'しりぞけ合う力':'引き合う力')+'：'+(F>0.6?'大きい':F>0.3?'中くらい':'小さい');
+    pill(g,word,w/2,h*0.93,fs,{border:'#E55A00'});
+  }
+}
+function moveNear(clientX){
+  const rect=cv.getBoundingClientRect(), G=nearGeo(rect.width,rect.height);
+  S.dragX=clamp(clientX-rect.left,G.pivot+G.minD,G.maxX)/rect.width;
+  S.touched=true; S.seen[S.mode]=true; render();
+}
+
+/* ---------- ことばと画面 ---------- */
+const signName = d => d>0?'＋に帯電':d<0?'−に帯電':'帯電していない';
+function counts(){
+  const P=pair(), show=S.stage!==2&&!!P&&(S.stage!==4||Q.ans!==null);
+  $('counts').hidden=!show; $('total').hidden=!show||S.stage===4;
+  $('counts').classList.toggle('quiz',S.stage===4);
+  if(!show) return;
+  for(const side of ['L','R']){
+    const giver=P.giver===side, plus=PAIRS, minus=PAIRS+(giver?-S.moved:arrived()), d=plus-minus;
+    $('name'+side).textContent=P[side];
+    $('p'+side).textContent=`＋ ${plus}こ`; $('m'+side).textContent=`− ${minus}こ`;
+    $('s'+side).textContent=signName(d); $('s'+side).classList.toggle('on',d!==0);
+  }
+  $('total').textContent=`−の粒（電子）の合計：${PAIRS*2}こ`;
+}
+function finishCheck(){
+  if(arrived()<MOVE) return;
+  if(S.stage===1) S.rubbed=true;
+  if(S.stage===3&&!S.result){
+    const P=pair(), minus=P.giver==='L'?P.R:P.L, plus=P.giver==='L'?P.L:P.R;
+    S.result={minus,plus,hit:S.pred===minus};
+    S.log=S.log.filter(e=>!(S.sel.includes(e.minus)&&S.sel.includes(e.plus)));
+    S.log.push(S.result);
+  }
+}
+function talkChara(){
+  const enemy='seidenki';
+  if(S.stage===4){
+    if(Q.done) return chara('nagira-hakushu','さいごまで考えたね。おつかれさま！');
+    if(Q.ans===null) return chara('souryo-b',Q.check?'どちらの粒が、どちらへ動いたんだっけ？':Q.i?'2つの物は、帯電列のどこにあるかな？':'こすったとき、粒はどう動いたかな？');
+    const q=Q.list[Q.i], ok=Q.ans===(Q.check?`${q[q.minus==='L'?'R':'L']}>${q[q.minus]}`:q[q.minus]);
+    return ok?chara('nagira-ok','そのとおり！図でも確かめよう。'):chara('nagira-gattsu','だいじょうぶ。図を見て、もう一回やってみよう。');
+  }
+  if(S.stage===1){
+    if(!S.moved) return chara('souryo-b','こすると、何か変わるのかな？');
+    if(arrived()<MOVE) return chara('kaze','動いたのはどっち？',enemy);
+    return chara('nagira-hakushu','数の変化をよく見たね。次は近づけてみよう。',enemy);
+  }
+  if(S.stage===2){
+    if(!S.touched) return chara('souryo-b','近づけたら、どうなるかな？');
+    if(S.seen.ss&&S.seen.st) return chara('nagira-annai','2つの組み合わせを、くらべてみよう。');
+    return chara('kaze','矢印の長さを見て！');
+  }
+  if(!pair()) return chara('nagira-setsumei','こする物を2つえらんでね。');
+  if(!S.pred) return chara('souryo-b','どっちが−になるかな？');
+  if(!S.result) return chara('kaze','動いたのはどっち？',enemy);
+  return chara('nagira-unazuku','予想と結果を、くらべよう。');
+}
+/* ---------- ④ 問題 ---------- */
+// [＋になる物, −になる物]。2〜4問目は、帯電列で6つ以上はなれた組み合わせから3つ出す
+const POOL=[['毛皮','アクリル'],['ガラス','ポリエステル'],['ナイロン','ポリエチレン'],['ウール','ポリ塩化ビニル']];
+const Q={i:0,ans:null,check:false,done:false,list:[],dirs:[],t:0,next:0};
+function newQuiz(){
+  const sides=shuffle(['L','L','R','R']);   // −になる物の位置は、左右2問ずつ
+  Q.list=[['ティッシュペーパー','ストロー'],...shuffle(POOL).slice(0,3)].map(([plus,minus],i)=>
+    sides[i]==='L'?{L:minus,R:plus,minus:'L'}:{L:plus,R:minus,minus:'R'});
+  Q.i=0; Q.check=false; Q.done=false; newQuestion();
+}
+function newQuestion(){ Q.ans=null; S.auto=false; resetRub(); }
+function answer(v){
+  Q.ans=v; S.auto=true; Q.t=0; Q.next=0.5;
+  render(); showFigure();
+}
+function quizView(){
+  const q=Q.list[Q.i], minus=q[q.minus], plus=q[q.minus==='L'?'R':'L'], done=Q.ans!==null;
+  let say, ask, list=[], correct=null, acts=[];
+  if(Q.done){
+    say='4問とたしかめが、おわったよ。'; ask='こすると、何が移って帯電するのかな？ 自分の言葉で説明してみよう。';
+    acts.push(['もう一度はじめから',()=>{newQuiz();},{main:true}]);
+  } else if(Q.check){
+    say=`たしかめ：「${plus}」は＋、「${minus}」は−に帯電した。`; ask='−が移ったのは、どちらからどちら？';
+    correct=`${plus}>${minus}`;
+    list=Q.dirs.map(v=>[v,v.split('>')[0]+' → '+v.split('>')[1]]);
+    if(done){
+      ask=Q.ans===correct?'そのとおり！':'おしい！図の動きで確かめよう。';
+      say=`−の粒（電子）が「${plus}」から「${minus}」へ移った。だから、受けとった「${minus}」が−になる。`;
+      acts.push(['もう一度',newQuestion],['おわる',()=>{Q.done=true; render();},{main:true}]);
+    }
+  } else {
+    say=`第${Q.i+1}問（全4問）：「${q.L}」と「${q.R}」をこする。`; ask='どちらが−になる？';
+    correct=minus; list=[[q.L,q.L],[q.R,q.R]];
+    if(done){
+      ask=Q.ans===correct?'正解！':'おしい！図の動きで確かめよう。';
+      say=Q.i===0
+        ?'こすると、−の粒（電子）がティッシュペーパーからストローへ移る。だから、ストローが−になる。'
+        :`帯電列で「${minus}」は「${plus}」より−の側にある。だから、−の粒（電子）が「${minus}」へ移る。`;
+      acts.push(['もう一度',newQuestion]);
+      if(Q.i<3) acts.push(['次の問題',()=>{Q.i++; newQuestion();},{main:true}]);
+      else acts.push(['次へ：たしかめ',()=>{Q.check=true; Q.dirs=shuffle([`${plus}>${minus}`,`${minus}>${plus}`]); newQuestion();},{main:true}]);
+    }
+  }
+  return {say,ask,list,correct,acts,done};
+}
+function quizSeries(){
+  const show=S.stage===4&&!Q.check&&Q.i>0&&!Q.done, box=$('qseries');
+  box.hidden=!show; if(!show) return;
+  const q=Q.list[Q.i], hit=Q.ans===null?[]:[q.L,q.R];
+  box.innerHTML=`<div class="ends"><span>← ＋に帯電しやすい</span><span>−に帯電しやすい →</span></div><ol>${SERIES.map(n=>`<li${hit.includes(n)?' class="hit"':''}>${n}</li>`).join('')}</ol>`;
+}
+function render(){
+  finishCheck();
+  let say='', ask='', choices=[], acts=[], cap='※ 模式図です。粒の数・大きさ・速さは、実際とはちがいます。';
+  const st=S.stage;
+  cv.classList.toggle('drag',st===2||(st!==4&&!rubLocked()));
+  cv.classList.toggle('quiz',st===4);
+  const V=st===4?quizView():null;
+  if(V){ say=V.say; ask=V.ask; acts=V.acts; }
+  else if(st===1){
+    if(S.moved===0){ say='こする前。ティッシュペーパーとストローには、＋と−が同じ数ずつあるよ。'; ask='こすると、＋と−の数はどうなるかな？'; }
+    else if(arrived()<MOVE){ say='こすると、粒が動いた。'; ask='もっとこすって、＋と−の数の変化を見よう。'; }
+    else { say='ティッシュペーパーの−の粒（電子）が、ストローへ移った。＋の粒は動いていない。'; ask='帯電したのは、何が変わったから？'; acts.push(['次へ：近づける',()=>go(2),{main:true}]); }
+    if(S.moved) acts.push(['こする前にもどす',resetRub]);
+  } else if(st===2){
+    choices=[['ストローとストロー',()=>mode('ss'),{on:S.mode==='ss'}],['ストローとティッシュ',()=>mode('st'),{on:S.mode==='st'}]];
+    say='こすった後のストローを、糸でつるしたよ。図の＋と−は、多くなった分だけをかいている。';
+    ask=S.touched?'近いときと遠いときで、力はどうちがう？':(S.mode==='ss'?'ストローをもう1本近づけると、どうなる？':'ティッシュペーパーを近づけると、どうなる？');
+    if(S.seen.ss&&S.seen.st) acts.push(['次へ：帯電列',()=>go(3),{main:true}]);
+  } else {
+    const P=pair();
+    if(!P){ say=S.sel.length?`1つめは「${S.sel[0]}」。`:'どちらが−になるかは、こする相手で決まるのかな？'; ask=S.sel.length?'2つめの物をえらぼう。':'こする2つの物をえらぼう。'; }
+    else if(!S.pred){ say=`「${P.L}」と「${P.R}」をこするよ。`; ask='−に帯電するのは、どっち？ 予想しよう。';
+      choices=[P.L,P.R].map(n=>[n,()=>{S.pred=n; render();}]); }
+    else if(!S.result){ say=`きみの予想：「${S.pred}」が−`; ask='上下に往復してこすって、確かめよう。'; }
+    else { say=`${S.result.hit?'予想どおり！':'予想とはちがったね。'} −に帯電したのは「${S.result.minus}」、＋に帯電したのは「${S.result.plus}」。`; ask='ほかの組み合わせでも調べよう。';
+      acts.push(['ほかの2つをえらぶ',()=>{S.sel=[]; resetRub();},{main:true}]); }
+    cap+='<br>どちらが−になるかは教科書の資料による。実際は、しめり気や表面のようすで変わることがある。';
+  }
+  $('say').textContent=say; $('ask').textContent=ask;
+  buttons($('choices'),choices); buttons($('actions'),acts);
+  answers(V?V.list:[],V&&V.done,V&&V.correct,Q.ans,answer);
+  qhead(!!V&&!V.done&&!Q.done);
+  quizSeries();
+  $('notePanel').hidden=st===4;
+  $('cap').innerHTML=cap;
+  talkChara();
+  $('items').hidden=st!==3;
+  [...$('items').children].forEach(b=>{
+    const i=S.sel.indexOf(b.dataset.n);
+    b.setAttribute('aria-pressed',i>=0);
+    b.innerHTML=(i>=0?`<b>${i+1}</b>`:'')+b.dataset.n;
+  });
+  $('logPanel').hidden=st!==3||!S.log.length;
+  $('log').innerHTML=S.log.map(e=>`<li>${e.plus}（＋）と ${e.minus}（−）</li>`).join('');
+  buttons($('seriesBtn'),S.log.length>=3?[[S.showSeries?'順番の表をかくす':'順番の表を見る',()=>{S.showSeries=!S.showSeries; render();}]]:[]);
+  $('series').hidden=!(S.showSeries&&S.log.length>=3);
+  counts();
+  const N=[];
+  if(S.rubbed) N.push('こすると、<b>−の粒（電子）だけ</b>が移る。＋の粒は動かない。','−が多くなった物は−に、−が少なくなった物は＋に帯電する。');
+  if(S.seen.ss) N.push('<b>同じ種類</b>の電気どうしは、しりぞけ合う。');
+  if(S.seen.st) N.push('<b>ちがう種類</b>の電気どうしは、引き合う。');
+  if(S.seen.ss||S.seen.st) N.push('近いほど、力は大きい。');
+  if(S.log.length>=2) N.push('どちらが−になるかは、<b>こする2つの物の組み合わせ</b>で決まる。');
+  showNotes(N);
+  document.querySelectorAll('[data-stage]').forEach(b=>{
+    const n=+b.dataset.stage;
+    if(n===S.stage) b.setAttribute('aria-current','step'); else b.removeAttribute('aria-current');
+  });
+  const P=pair();
+  cv.setAttribute('aria-label',st===4?`${P.L}と${P.R}の図。${Q.ans===null?'答えをえらぶと、動きが見える。':'移った電子は'+S.moved+'こ。'}`:st===2?'つるしたストローに物を近づける図':P?`${P.L}と${P.R}をこする図。移った電子は${S.moved}こ。`:'こする物をえらぶ前の図');
+  paint();
+}
+function paint(){
+  const a=fit(cv); if(!a.w) return;
+  (S.stage===2?drawNear:drawRub)(a.g,a.w,a.h);
+}
+
+/* ---------- 操作 ---------- */
+function resetRub(){ S.moved=0; S.fly=[]; S.travel=0; S.dy=0; S.near=0; S.rubbing=false; S.pred=null; S.result=null; render(); }
+function go(n){ S.stage=n; S.drag=false; S.touched=false; S.dragX=null; if(n===3) S.sel=[]; S.auto=false; if(n===4) newQuiz(); else resetRub(); $('scrollBox').scrollTop=0; window.scrollTo({top:0}); }
+function mode(m){ S.mode=m; S.touched=false; S.dragX=null; render(); }
+function rubBy(dist){
+  if(rubLocked()||S.moved>=MOVE) return;
+  S.travel+=dist;
+  if(S.travel>=200){ S.travel=0; S.fly.push({k:S.moved,t:0}); S.moved++; render(); }
+}
+cv.addEventListener('pointerdown',e=>{
+  if(S.stage===4) return;
+  if(S.stage===2){S.drag=true; cv.setPointerCapture(e.pointerId); moveNear(e.clientX); return;}
+  if(rubLocked()) return;
+  S.rubbing=true; S.lastY=e.clientY; cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove',e=>{
+  if(S.stage===2){ if(S.drag) moveNear(e.clientX); return; }
+  if(!S.rubbing) return;
+  const d=e.clientY-S.lastY; S.lastY=e.clientY;
+  S.dy=clamp(S.dy+d/cv.clientHeight,-0.07,0.07);
+  rubBy(Math.abs(d)); paint();
+});
+const up=()=>{S.rubbing=false; S.drag=false; paint();};
+cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
+cv.addEventListener('keydown',e=>{           // キーボードでも操作できる
+  if(S.stage===4) return;
+  if(S.stage===2&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){
+    e.preventDefault(); const r=cv.getBoundingClientRect(), x=(S.dragX===null?nearGeo(r.width,r.height).maxX/r.width:S.dragX)+(e.key==='ArrowLeft'?-0.05:0.05);
+    moveNear(r.left+x*r.width);
+  } else if(S.stage!==2&&(e.key==='ArrowUp'||e.key==='ArrowDown')&&!rubLocked()){
+    e.preventDefault(); S.near=1; S.dy=e.key==='ArrowUp'?-0.06:0.06; rubBy(100); paint();
+  }
+});
+SERIES.slice().sort((a,b)=>a.localeCompare(b,'ja')).forEach(n=>{   // 答えの順が分からないように、五十音順で並べる
+  const b=document.createElement('button'); b.dataset.n=n; b.textContent=n;
+  b.addEventListener('click',()=>{
+    if(S.sel.includes(n)) S.sel=S.sel.filter(x=>x!==n);
+    else S.sel=S.sel.length<2?[...S.sel,n]:[n];
+    resetRub();
+  });
+  $('items').append(b);
+});
+$('series').innerHTML=`<span>＋に帯電しやすい</span><ol>${SERIES.map(n=>`<li>${n}</li>`).join('')}</ol><span style="align-self:flex-end">−に帯電しやすい</span>`;
+document.querySelectorAll('[data-stage]').forEach(b=>b.addEventListener('click',()=>go(+b.dataset.stage)));
+$('reset').addEventListener('click',()=>{S.rubbed=false; S.seen={ss:false,st:false}; S.mode='ss'; S.log=[]; S.showSeries=false; go(1);});
+
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(0.1,(now-last)/1000); last=now;
+  const auto=S.stage===4&&S.auto;
+  const target=S.rubbing||auto?1:0;
+  let moving=false;
+  if(auto){               // 答えたあと：自動でこすって、電子が移るようすを見せる
+    Q.t+=dt; S.dy=Math.sin(Q.t*9)*0.05; moving=true;
+    if(Q.t>=Q.next&&S.moved<MOVE){ S.fly.push({k:S.moved,t:0}); S.moved++; Q.next+=0.3; render(); }
+    if(S.moved>=MOVE&&!S.fly.length) S.auto=false;
+  }
+  if(S.stage!==2&&(Math.abs(S.near-target)>0.001||(!S.rubbing&&Math.abs(S.dy)>0.001))){
+    S.near+=(target-S.near)*Math.min(1,dt*14);
+    if(!S.rubbing&&!auto) S.dy*=Math.max(0,1-dt*10);
+    moving=true;
+  }
+  if(S.fly.length){
+    S.fly.forEach(f=>f.t+=dt/0.55);
+    const n=S.fly.length; S.fly=S.fly.filter(f=>f.t<1);
+    if(S.fly.length<n) render(); else moving=true;
+  }
+  if(moving) paint();
+  requestAnimationFrame(frame);
+}
+window.addEventListener('resize',paint);
+/* 授業で直接開く：#s=2・#s=3・#s=4 をつけて開くと、その場面から始まる */
+{ const s=+new URLSearchParams(location.hash.slice(1)).get('s'); if(s>=2&&s<=4) go(s); else render(); }
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

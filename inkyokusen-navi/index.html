@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>陰極線の観察ナビ</title>
+<style>
+:root{color-scheme:light;--bg:#FAF8F3;--panel:#fff;--ink:#1A2B4C;--muted:#5B6678;--line:#C9CFDA;--blue:#2E6FB7;--accent:#E55A00;--soft:#EEF2F8;--ok:#1E7A46}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'BIZ UDPGothic','Hiragino Sans','Yu Gothic',sans-serif;font-size:17px;line-height:1.55;padding:10px max(12px,env(safe-area-inset-right)) 100px max(12px,env(safe-area-inset-left));-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.wrap{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+header small{display:block;color:var(--muted);font-size:.85rem}
+h1{font-size:1.35rem;margin:0;line-height:1.3}
+h2{font-size:1.25rem;margin:0;line-height:1.4}
+h2 small{font-weight:400;font-size:.9rem;color:var(--muted)}
+h3{font-size:1.05rem;margin:0;line-height:1.4}
+p{margin:0}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+button{font:inherit;font-weight:700;color:var(--ink);background:var(--panel);border:2px solid var(--ink);border-radius:10px;min-height:48px;padding:6px 12px;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-content:start;min-width:0}
+.chk{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border-color:var(--line);line-height:1.4}
+.chk .box{flex:none;width:28px;height:28px;border:2px solid var(--ink);border-radius:6px;display:grid;place-items:center;color:#fff}
+.chk[aria-checked="true"]{border-color:var(--ok)}
+.chk[aria-checked="true"] .box{background:var(--ok);border-color:var(--ok)}
+svg.fig{display:block;width:100%;height:auto}
+svg.fig text{font-family:inherit;font-weight:700}
+.chara{display:flex;align-items:center;gap:8px;min-width:0;pointer-events:none}
+.chara img{flex:none;display:block;height:84px;width:auto;max-width:26%;object-fit:contain}
+.chara p{flex:0 1 auto;min-width:0;background:var(--soft);border:2px solid var(--ink);border-radius:14px;padding:6px 12px;font-weight:700;font-size:1rem}
+.foot{display:flex;justify-content:flex-end;margin-top:6px}
+.foot button{font-size:.9rem;border-color:var(--line);color:var(--muted)}
+.foot button.warn{border-color:var(--accent);color:#A33F00}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px max(12px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.bar div{max-width:760px;margin:0 auto;display:grid;grid-template-columns:1fr 2fr;gap:10px}
+.bar button{min-height:56px;font-size:1.15rem}
+.bar .next{background:var(--ink);color:#fff}
+@media (max-width:600px){body{font-size:16px;padding-left:8px;padding-right:8px}.chara img{height:72px}.chara p{font-size:.93rem}.bar button{font-size:1rem;padding:6px 2px}h1{font-size:1.2rem}}
+.promise{display:grid;gap:10px}
+.promise .chk{font-size:1.2rem;min-height:60px}
+.where{display:flex;flex-wrap:wrap;gap:6px}
+.where span{border:2px solid var(--line);border-radius:999px;padding:0 12px;background:#fff;font-size:.9rem}
+.where span[aria-current="step"]{border-color:var(--ink);background:var(--ink);color:#fff;font-weight:700}
+.two{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:start}
+.side{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-content:start}
+.zoom{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.zoom svg.fig{touch-action:pan-y;height:auto;max-height:calc(100vh - 340px);min-height:220px;cursor:grab}
+.zbtn{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.q{font-size:1.5rem;font-weight:700}
+.teacher{border:3px dashed var(--blue);border-radius:12px;background:#fff;padding:4px 14px}
+.teacher summary{font-weight:700;cursor:pointer;line-height:40px}
+.teacher ul{margin:4px 0;padding-left:1.2em}
+@media (min-width:860px) and (orientation:landscape){.two{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}}
+main h2{word-break:keep-all;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><small>2年　電気の世界　第4〜5時</small><h1>陰極線の観察ナビ</h1></header>
+  <div id="teacher"></div>
+  <main id="main"></main>
+  <div class="foot"><button type="button" id="reset">チェックを全部消す</button></div>
+</div>
+<nav class="bar" id="bar"><div><button type="button" id="back">もどる</button><button type="button" class="next" id="next">次へ</button></div></nav>
+<script>
+'use strict';
+const KEY='inkyokusen-navi-v1';
+const $ = id => document.getElementById(id);
+let checks = {};
+try{ checks = JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(checks)); }catch(e){} }
+const chk = (id,label) => `<button type="button" class="chk" role="checkbox" aria-checked="${!!checks[id]}" data-id="${id}"><span class="box">${checks[id]?'✓':''}</span><span>${label}</span></button>`;
+function toggle(b){
+  const id=b.dataset.id; checks[id]=!checks[id]; save();
+  b.setAttribute('aria-checked',!!checks[id]); b.querySelector('.box').textContent=checks[id]?'✓':'';
+}
+const NAMES = {'nagira-setsumei':'なぎら','nagira-annai':'なぎら','souryo-b':'僧侶B','kaze':'風の精霊'};
+const chara = (who,line) => `<div class="chara"><img src="chara/${who}.${who.startsWith('nagira')?'png':'webp'}" alt="${NAMES[who]}"><p>${line}</p></div>`;
+
+/* ---- SVGの部品 ---- */
+const T = (x,y,s,size=17,anchor='middle',color='#1A2B4C') => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="${anchor}" fill="${color}" stroke="#fff" stroke-width="4" paint-order="stroke">${s}</text>`;
+const L = (x1,y1,x2,y2,w=2,color='#1A2B4C') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${w}" stroke-linecap="round"/>`;
+const P = (d,fill='none',color='#1A2B4C',w=2.5) => `<path d="${d}" fill="${fill}" stroke="${color}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+const R = (x,y,w,h,fill,rx=4,color='#1A2B4C',sw=2.5) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}" stroke="${color}" stroke-width="${sw}"/>`;
+const C = (x,y,r,fill,color='#1A2B4C',sw=2.5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${color}" stroke-width="${sw}"/>`;
+function AR(x1,y1,x2,y2,both){ /* 手を動かす向きの矢印 */
+  const head=(x,y,a)=>P(`M${x} ${y}L${x-14*Math.cos(a-.5)} ${y-14*Math.sin(a-.5)}L${x-14*Math.cos(a+.5)} ${y-14*Math.sin(a+.5)}Z`,'#E55A00','#E55A00',2);
+  const a=Math.atan2(y2-y1,x2-x1);
+  return L(x1,y1,x2,y2,5,'#E55A00')+head(x2,y2,a)+(both?head(x1,y1,a+Math.PI):'');
+}
+/* ---- 2回押しで「チェックを全部消す」 ---- */
+function setupReset(after){
+  const b=$('reset'); let armed=null;
+  const back=()=>{armed=null; b.classList.remove('warn'); b.textContent='チェックを全部消す';};
+  b.onclick=()=>{
+    if(!armed){ b.classList.add('warn'); b.textContent='もう一度押すと消える'; armed=setTimeout(back,4000); return; }
+    clearTimeout(armed); back(); checks={}; save(); after();
+  };
+}
+
+/* ---- 図：見る所を示すだけ。光る線・影・曲がる向きは、かかない ---- */
+const svg=(label,body)=>`<svg class="fig" viewBox="0 0 480 320" role="img" aria-label="${label}">${body}</svg>`;
+/* ＋は白丸に＋、−はこい丸に− */
+const sign=(x,y,s)=>C(x,y,15,s>0?'#FFF1E6':'#1F5FA8',s>0?'#B8420A':'#0F335C',3)+L(x-8,y,x+8,y,4,s>0?'#B8420A':'#fff')+(s>0?L(x,y-8,x,y+8,4,'#B8420A'):'');
+const look='fill="none" stroke="#E55A00" stroke-width="4" stroke-dasharray="10 7"';
+const pole=s=>s>0?'＋極':'−極';
+const spark=()=>svg('誘導コイルの2本の放電極。すきまを見る',
+  R(90,218,300,70,'#3D5A80',8)+T(240,260,'誘導コイル',20)+R(120,120,22,98,'#C9CFD8')+R(338,120,22,98,'#C9CFD8')+
+  L(131,120,212,120,8,'#6B7385')+L(349,120,268,120,8,'#6B7385')+C(216,120,9,'#C9CFD8')+C(264,120,9,'#C9CFD8')+
+  `<ellipse cx="240" cy="120" rx="56" ry="42" ${look}/>`+T(240,56,'ここを見る',20)+T(96,100,'放電極')+T(386,100,'放電極'));
+function cross(swap){
+  const a=swap?1:-1;
+  return svg(`十字板の入ったクルックス管。細いはしが${pole(a)}、十字板が${pole(-a)}`,
+    L(296,224,296,284,14,'#6B7385')+R(242,284,108,18,'#8E97A6')+
+    P('M70 126L150 124C200 118 240 58 340 56C420 56 436 98 436 140C436 182 420 224 340 224C240 222 200 162 150 156L70 154Z','#EAF3FB')+
+    R(98,126,8,28,'#6B7385',2)+L(66,140,98,140,4)+
+    L(262,168,262,250,4)+P('M254 102L272 106L272 126L292 130L292 148L272 144L272 172L254 168L254 140L236 136L236 118L254 122Z','#8E97A6')+
+    P('M70 140L40 140L40 290L76 290')+P('M262 250L262 260L196 260L196 290L166 290')+R(76,272,90,36,'#fff')+T(121,296,'誘導コイル',14)+
+    sign(40,140,a)+sign(216,260,-a)+T(40,110,pole(a))+T(216,236,pole(-a))+
+    `<ellipse cx="398" cy="140" rx="46" ry="94" ${look}/>`+T(398,30,'ここを見る',20)+T(262,86,'十字板'));
+}
+function bend(v){ /* v=0:電圧なし 1:上が＋ -1:上が− */
+  let h=L(338,214,338,284,14,'#6B7385')+R(284,284,108,18,'#8E97A6')+
+   R(76,98,330,120,'#EAF3FB',50)+R(62,144,22,28,'#C9CFD8')+R(398,144,22,28,'#C9CFD8')+
+   R(132,128,236,60,'#2F4A6E',2)+R(120,128,7,24,'#8E97A6',1)+R(120,164,7,24,'#8E97A6',1)+
+   R(190,110,120,9,'#C58B3B',2)+R(190,197,120,9,'#C58B3B',2)+L(250,110,250,62,4)+L(250,206,250,254,4)+
+   C(250,62,8,'#C9CFD8')+C(250,254,8,'#C9CFD8')+
+   P('M62 158L34 158L34 290L70 290')+P('M420 158L456 158L456 314L180 314L180 290L160 290')+R(70,272,90,36,'#fff')+T(115,296,'誘導コイル',14)+
+   sign(34,158,-1)+sign(456,158,1)+T(34,128,'−極')+T(450,128,'＋極')+
+   `<rect x="138" y="134" width="224" height="48" rx="6" ${look}/>`+T(92,66,'ここを見る',20)+L(110,74,146,132,3,'#E55A00')+
+   T(394,70,'上の電極板',15)+L(380,78,306,112,1.5)+T(414,252,'下の電極板',15)+L(386,236,308,204,1.5);
+  if(v) h+=P('M250 62L250 26L190 26')+P('M250 254L250 262L196 262')+sign(190,26,v)+sign(196,262,-v);
+  else h+=T(250,34,'電圧をかけていない',17);
+  return svg(v?`電極板入りのクルックス管。上の電極板が${pole(v)}、下が${pole(-v)}`:'電極板入りのクルックス管。上下の電極板に電圧をかけていない',h);
+}
+
+const PARTS=['放電','十字板','電極板'];
+const PAGES=[
+ {part:0,t:'放電',fig:spark,who:'kaze',say:'光る所を見て。'},
+ {part:1,t:'十字板のクルックス管',fig:()=>cross(false),who:'kaze',say:'光る所を見て。'},
+ {part:1,t:'＋と−をつなぎかえると？',fig:()=>cross(true),who:'souryo-b',say:'さっきと、何かちがうかな？'},
+ {part:2,t:'電極板入りのクルックス管：<wbr>電圧をかける前',fig:()=>bend(0),who:'nagira-setsumei',say:'ここから見よう。'},
+ {part:2,t:'上下に電圧をかけると？',fig:()=>bend(1),who:'souryo-b',say:'さっきと、どうちがうかな？'},
+ {part:2,t:'上下の＋と−を入れかえると？',fig:()=>bend(-1),who:'kaze',say:'ここをよく見て。'}
+];
+const PROMISE=['<b>1m以上</b> はなれて見る','装置や導線にさわらない','先生の合図で始める'];
+let page=-1; /* -1:約束  PAGES.length:おわり */
+let zoom={k:1,x:240,y:160};
+
+function render(){
+  let h;
+  if(page<0){
+    h=chara('nagira-annai','ここから見よう。まず、約束を確かめよう。')+
+      `<section class="panel"><h2>観察の前の約束</h2><div class="promise">${PROMISE.map((t,i)=>chk('p'+i,t)).join('')}</div><p>先生が見せる実験です。</p></section>`+
+      chara('souryo-b','何が見えるのかな？')+chara('kaze','図の点線が、見る所だよ。');
+  }else if(page>=PAGES.length){
+    h=chara('nagira-setsumei','スケッチを見直そう。')+
+      `<section class="panel"><h2>観察はここまで</h2><p>ワークシートのスケッチを見直そう。</p><p>気づいたことを、書き足そう。</p></section>`;
+  }else{
+    const p=PAGES[page];
+    h=`<div class="where">${PARTS.map((n,i)=>`<span ${i===p.part?'aria-current="step"':''}>${i+1} ${n}</span>`).join('')}</div>
+      <h2>${p.t}</h2><div class="two">
+      <div class="side"><div class="zoom">${p.fig()}</div>
+        <div class="zbtn"><button type="button" data-z="1.5">＋ 大きく</button><button type="button" data-z="0.667">− 小さく</button><button type="button" data-z="0">元の大きさ</button></div>
+        <p><small>図は、指2本で広げても大きくできます。形や大きさは、実物と少しちがいます。</small></p></div>
+      <div class="side">${chara(p.who,p.say)}<section class="panel"><p class="q">何が見えた？</p><p>ワークシートにスケッチしよう。</p>${chk('v'+page,'スケッチした')}</section></div></div>`;
+  }
+  $('main').innerHTML=h;
+  $('back').disabled=page<0;
+  $('next').textContent=page<0?'始める':page<PAGES.length-1?'次へ':page===PAGES.length-1?'おわりへ':'最初にもどる';
+  zoom={k:1,x:240,y:160};
+  const s=document.querySelector('.zoom svg'); if(s) setupZoom(s);
+}
+/* ---- 図を指で拡大する ---- */
+function applyZoom(s){
+  zoom.k=Math.min(4,Math.max(1,zoom.k));
+  const w=480/zoom.k, h=320/zoom.k;
+  zoom.x=Math.min(480-w/2,Math.max(w/2,zoom.x)); zoom.y=Math.min(320-h/2,Math.max(h/2,zoom.y));
+  s.setAttribute('viewBox',`${zoom.x-w/2} ${zoom.y-h/2} ${w} ${h}`);
+  s.style.touchAction=zoom.k>1?'none':'pan-y';
+}
+function setupZoom(s){
+  const pts=new Map();
+  const unit=()=>{const r=s.getBoundingClientRect(), v=s.viewBox.baseVal; return Math.min(r.width/v.width,r.height/v.height)};
+  s.onpointerdown=e=>{pts.set(e.pointerId,[e.clientX,e.clientY]); try{s.setPointerCapture(e.pointerId)}catch(_){}};
+  s.onpointerup=s.onpointercancel=e=>pts.delete(e.pointerId);
+  s.onpointermove=e=>{
+    if(!pts.has(e.pointerId)) return;
+    const before=[...pts.values()];
+    pts.set(e.pointerId,[e.clientX,e.clientY]);
+    const now=[...pts.values()];
+    const mid=a=>{const b=a[1]||a[0]; return [(a[0][0]+b[0])/2,(a[0][1]+b[1])/2]};
+    const m0=mid(before), m1=mid(now), u=unit();
+    zoom.x-=(m1[0]-m0[0])/u; zoom.y-=(m1[1]-m0[1])/u;
+    if(now.length>1){const d=a=>Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]); if(d(before)>0) zoom.k*=d(now)/d(before);}
+    applyZoom(s);
+  };
+}
+function go(n){page=n; render(); window.scrollTo(0,0)}
+$('main').addEventListener('click',ev=>{
+  const b=ev.target.closest('button'); if(!b) return;
+  if(b.dataset.id) toggle(b);
+  else if(b.dataset.z!==undefined){
+    const f=+b.dataset.z;
+    zoom=f?{k:zoom.k*f,x:zoom.x,y:zoom.y}:{k:1,x:240,y:160};
+    applyZoom(document.querySelector('.zoom svg'));
+  }
+});
+$('back').onclick=()=>go(page-1);
+$('next').onclick=()=>go(page>=PAGES.length?-1:page+1);
+/* 先生用のメモは、末尾に #teacher を付けて開いたときだけ作る */
+function teacher(){
+  $('teacher').innerHTML=location.hash!=='#teacher'?'':`<details class="teacher" open><summary>先生用のメモ</summary><ul>
+  <li>誘導コイルの放電極を必ず使い、間を20mm以下にする。</li>
+  <li>出力は、線が見える範囲でいちばん低くする。</li>
+  <li>生徒は1m以上離す。</li>
+  <li>見せる時間は、合計10分ほど。</li>
+  <li>弱いX線が出ることがある。</li>
+  <li>この条件は研究者の暫定ガイドライン（2019年ごろ）で、絶対の安全を約束するものではない。</li></ul></details>`;
+}
+addEventListener('hashchange',teacher);
+setupReset(render);
+teacher(); render();
+</script>
+</body>
+</html>
