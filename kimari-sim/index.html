@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<title>きまりラボ</title>
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/kimari.css">
+</head>
+<body>
+<!-- ホーム -->
+<div id="home" class="screen" hidden>
+  <button class="snd pill" data-sound></button>
+  <h1 class="logo"><span>きまり</span>ラボ</h1>
+  <p class="tag">はかって、くらべて、電流と電圧のきまりを見つけよう</p>
+  <div class="cards">
+    <button class="card c-free" data-go="lab"><span class="ic" data-art="lab"></span><b>しらべる</b><small>点をはかって、式をつくる</small><span class="ruleslots" id="homeRules"></span></button>
+    <button class="card c-dia" data-go="quizI"><span class="ic" data-art="quizI"></span><b>電流の問題</b><small>のこりの点は？ 6問</small><span class="stars" data-stars="I"></span></button>
+    <button class="card c-real" data-go="quizV"><span class="ic" data-art="quizV"></span><b>電圧の問題</b><small>のこりの値は？ 6問</small><span class="stars" data-stars="V"></span></button>
+  </div>
+  <div class="party"><img src="chara/senshi-a.webp" alt="戦士A"><img src="chara/nagira-setsumei.webp" alt="なぎら"><img src="chara/mizu.webp" alt="水の精霊"></div>
+  <p class="navilinks"><button class="pill" id="compareBtn">4つのきまりをくらべる</button><a class="pill" href="../denryu-navi/index.html">電流の実験ナビ ▶</a><a class="pill" href="../denatsu-navi/index.html">電圧の実験ナビ ▶</a></p>
+</div>
+
+<div id="play" class="screen">
+  <header class="top">
+    <button class="pill" id="homeBtn" aria-label="ホーム"><span data-icon="home"></span>ホーム</button>
+    <nav class="tabs" id="qTabs" aria-label="電流か電圧か"><button data-q="I">電流</button><button data-q="V">電圧</button></nav>
+    <nav class="tabs" id="connTabs" aria-label="直列か並列か"><button data-conn="s">直列</button><button data-conn="p">並列</button></nav>
+    <button class="pill" id="modeBtn">問題へ</button>
+    <button class="pill snd" data-sound></button>
+    <button class="pill round" id="helpBtn" aria-label="つかい方">？</button>
+  </header>
+
+  <main id="lab">
+    <section class="bench">
+      <div class="tip" id="tip"></div>
+      <div class="deskwrap" id="deskWrap">
+        <svg id="desk" viewBox="0 0 800 500" role="application" aria-label="回路。光っている所を押すと、はかれる"></svg>
+        <p class="note" id="note"></p>
+        <div class="banner" id="banner" hidden></div>
+      </div>
+      <div class="tools">
+        <button id="waterBtn" aria-pressed="false"><span data-icon="water"></span>水で見る</button>
+        <button id="pairBtn"><span data-icon="swap"></span>抵抗器をかえる</button>
+        <button id="moveBtn" aria-pressed="true"><span data-icon="flow"></span>うごき</button>
+        <span class="gap"></span>
+        <button id="redoBtn"><span data-icon="undo"></span>はかり直す</button>
+        <button id="ruleBtn" class="main"><span data-icon="check"></span>式をつくる</button>
+      </div>
+    </section>
+    <aside class="side">
+      <div class="meterbox">
+        <p id="meterName"></p>
+        <svg id="meter" viewBox="0 0 320 190" role="img"></svg>
+        <p class="readout" id="readout"></p>
+      </div>
+      <div class="vals">
+        <h2>はかった値</h2>
+        <div id="vals"></div>
+        <p class="ruleslots" id="labRules"></p>
+      </div>
+      <div id="slotSide"></div>
+    </aside>
+  </main>
+
+  <main id="quiz" hidden>
+    <section class="qfig">
+      <div class="qnums" id="qNums"></div>
+      <p class="qtext" id="qText"></p>
+      <div class="paper"><svg id="qSvg" role="img" aria-label="問題の回路図"></svg></div>
+    </section>
+    <section class="pad">
+      <output id="answer"></output>
+      <div class="keys" id="keys"></div>
+      <div id="slotQuiz"></div>
+    </section>
+  </main>
+  <div class="chara" id="chara" aria-live="polite"></div>
+</div>
+
+<div class="overlay" id="overlay" hidden></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<script src="js/model.js"></script>
+<script src="js/art.js"></script>
+<script src="js/meters.js"></script>
+<script src="js/circuit.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

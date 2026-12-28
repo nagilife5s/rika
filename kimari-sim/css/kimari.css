@@ -1,0 +1,191 @@
+/* きまりラボだけの配置（共通の見た目は app.css＝回路ラボの写し） */
+main[hidden]{display:none!important}
+#lab{display:grid;gap:10px;padding:10px;min-height:0;grid-template-columns:minmax(0,1fr) clamp(290px,27vw,400px);grid-template-rows:minmax(0,1fr)}
+#lab>.bench{grid-area:1/1}
+#lab>.side{grid-area:1/2}
+.tabs{margin:0}
+#qTabs{margin-left:auto}
+#connTabs{margin-right:auto}
+#modeBtn{background:linear-gradient(180deg,#FFB04D,#F27A1A);color:#2A1400;border-color:#fff}
+.card .ic svg{height:clamp(70px,14vh,120px);width:100%;max-width:220px}
+.navilinks{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:0 10px}
+.ruleslots{display:flex;gap:6px;justify-content:center}
+.slot{width:46px;height:54px;border-radius:10px;border:2px dashed #6B76B8;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:1.1rem;line-height:1;color:#3A2200;font-weight:900}
+.slot small{font-size:.62rem;line-height:1.15;color:var(--muted);font-weight:700}
+.slot.got{background:linear-gradient(160deg,#FFE66B,#FFA42E);border:2px solid #fff;animation:tipin .5s ease-out}
+.slot.got small{color:#3A2200}
+
+/* ---- 回路の机 ---- */
+#desk{touch-action:manipulation}
+.pt{cursor:pointer}
+.pt:focus{outline:none}
+.pt:focus-visible>rect{stroke:var(--gold);stroke-width:4}
+.deskwrap.water{background-color:#2C5F86}
+.deskwrap .note{left:8px;right:8px;bottom:6px;text-align:center;max-width:none}
+.dots{animation:dots 1s linear infinite;pointer-events:none}
+@keyframes dots{to{stroke-dashoffset:var(--gap)}}
+.stream{stroke-dasharray:16 30;animation:stream 1.1s linear infinite}
+@keyframes stream{to{stroke-dashoffset:-46}}
+.fall{stroke-dasharray:22 20;stroke-linecap:round;animation:fall .6s linear infinite}
+@keyframes fall{to{stroke-dashoffset:-42}}
+.wheel{animation:wheel 3s linear infinite}
+@keyframes wheel{to{transform:rotate(360deg)}}
+.bobsvg{animation:bobsvg 2.4s ease-in-out infinite}
+@keyframes bobsvg{50%{transform:translateY(-5px)}}
+.still{animation:none}
+body.stop .dots,body.stop .pulse,body.stop .stream,body.stop .fall,body.stop .wheel,body.stop .imgs img{animation:none!important}
+.tools button.ready{animation:nudge 1.2s ease-in-out infinite}
+.tools button.main:disabled{opacity:.5}
+
+/* ---- 右の列 ---- */
+.side{gap:8px}
+.meterbox{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:6px 10px 8px;text-align:center}
+#meterName{font-weight:700;line-height:1.3}
+#meterName small{margin-left:8px;color:var(--muted)}
+#meter{display:block;width:100%;height:auto;max-height:20vh}
+.needle{transition:transform .6s cubic-bezier(.3,1.5,.5,1)}
+.readout{display:flex;justify-content:center;align-items:baseline;gap:12px;min-height:36px;font-weight:700}
+.readout span{font-size:.9rem;color:var(--muted)}
+.readout b{font-size:1.7rem;color:var(--gold)}
+.vals{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:6px 8px;display:flex;flex-direction:column;gap:5px}
+.vals h2{font-size:.92rem;text-align:center}
+#vals{display:grid;gap:4px}
+#vals button{display:grid;grid-template-columns:1fr 3.2em 5.4em;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:12px;background:#FFFDF6;color:var(--ink);font-weight:700;text-align:left}
+#vals button[aria-pressed="true"]{box-shadow:0 0 0 3px var(--orange) inset}
+#vals button.todo{background:#FFF3CC}
+#vals i{font-style:normal;color:#4C5578}
+#vals b{text-align:right;font-size:1.15rem}
+#vals sub,.formula sub,.rulecard sub,.cmp sub{font-size:.65em}
+#slotSide .imgs img[alt="水の精霊"]{filter:drop-shadow(0 4px 4px rgba(0,0,0,.4))}
+#slotSide .chara,#slotQuiz .chara{flex-direction:row;gap:8px;align-items:center;justify-content:center}
+#slotSide .imgs,#slotQuiz .imgs{width:auto;flex:none;height:clamp(64px,13vh,150px);max-width:40%}
+#slotSide .say,#slotQuiz .say{flex:1;width:auto}
+#slotSide .say::before{display:none}
+.say em{display:block;font-style:normal;font-size:.78em;border-radius:999px;background:var(--blue);color:#fff;padding:0 8px;margin-bottom:2px}
+.say.guess{border:3px dashed #E5679E;background:#FFF0F6}
+.say.guess em{background:#C23B77}
+.say.aha{border-color:var(--gold);background:#FFF8DA}
+.say.aha em{background:#C2660A}
+.say small{font-weight:400}
+
+/* ---- 重ねる窓 ---- */
+.win{position:relative}
+.win .x{position:absolute;right:10px;top:8px;width:46px;height:46px;border-radius:50%;background:#0C1234;border:2px solid var(--line);font-size:1.5rem}
+.win h2{padding:0 44px}
+.win .lead{color:#fff;margin-bottom:10px}
+.win .go:disabled{opacity:.4}
+.win .go.sub{background:#0C1234;color:#fff}
+.rulewin{max-width:860px}
+.formula{display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0 12px;flex-wrap:nowrap}
+.term{background:#FFFDF6;color:var(--ink);border-radius:14px;padding:6px 8px;min-width:0;flex:1;max-width:170px;line-height:1.3}
+.term span{display:block;font-size:1.6rem;font-weight:900}
+.term b{font-size:1.15rem;display:block}
+.term small{font-size:.72rem;color:#4C5578}
+.op{flex:none;width:64px;height:64px;border-radius:16px;background:#FFD45C;color:#2A1400;border:3px solid #fff;font-size:2.2rem;font-weight:900;box-shadow:0 5px 0 rgba(0,0,0,.35)}
+.op:empty{background:#0C1234;border:3px dashed var(--gold)}
+.op:empty::after{content:"□";color:var(--gold);font-size:1.6rem}
+.ng{display:flex;align-items:center;gap:12px;background:#FFF0F6;color:var(--ink);border-radius:16px;padding:8px 14px;margin-bottom:10px;text-align:left;font-weight:700}
+.ng img{height:76px;flex:none}
+.ng p{margin:0}
+.ng.aha{background:#FFF8DA}
+.rulecard{background:linear-gradient(160deg,#FFF9E0,#FFE29A);color:var(--ink);border:5px solid #fff;border-radius:20px;padding:10px;margin:0 auto 12px;max-width:520px;box-shadow:0 0 30px rgba(255,212,92,.7);animation:winIn .5s ease-out}
+.rulecard p{font-size:2rem;font-weight:900;margin:0}
+.rulecard p b{color:#C2410C}
+.cmp{width:100%;border-collapse:separate;border-spacing:6px;margin-bottom:10px}
+.cmp th{color:var(--gold);font-size:1.15rem;white-space:nowrap;padding:0 6px}
+.cmp td{background:#FFFDF6;color:var(--ink);border-radius:14px;padding:12px 6px;font-size:1.3rem;font-weight:900;width:45%}
+.cmp td b{color:#C2410C}
+.cmp td.none{background:#0C1234}
+.cmp td button{color:#fff;font-size:.95rem;min-height:44px}
+.pairs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pairs button{background:#FFF9EC;color:var(--ink);border-radius:16px;padding:12px 6px;border:4px solid transparent;font-size:1.05rem;display:flex;flex-direction:column;box-shadow:0 5px 0 rgba(0,0,0,.35)}
+.pairs button b{font-size:1.4rem}
+.pairs button[aria-pressed="true"]{border-color:var(--orange);background:#FFF0D0}
+
+/* ---- 問題 ---- */
+#quiz{display:grid;gap:10px;padding:10px;min-height:0;grid-template-columns:minmax(0,1fr) clamp(300px,32vw,460px);grid-template-rows:minmax(0,1fr)}
+.qfig{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0;background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:10px}
+.qfig .qtext{text-align:center;font-size:1.2rem;background:#FFF3CC;color:#4A3200;border-radius:14px;padding:4px 10px}
+.qfig .qtext strong{font-size:1.25em}
+.qfig .paper.green{background:#2F7C72;border-color:#8A5A30}
+.pad{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0}
+#answer{display:flex;justify-content:flex-end;align-items:center;gap:10px;background:#FFFDF6;color:var(--ink);border-radius:16px;border:4px solid var(--blue);padding:2px 18px;font-size:2rem;font-weight:900;min-height:64px}
+#answer.ok{border-color:var(--gold);background:#FFF3CC}
+#answer.ng{border-color:var(--red);animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.keys button{min-height:clamp(46px,8.5vh,80px);border-radius:14px;background:var(--panel);border:2px solid var(--line);font-size:1.5rem;font-weight:700;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.keys button:active{transform:translateY(3px);box-shadow:none}
+.keys button.main{grid-column:1/-1;background:linear-gradient(180deg,#FFB04D,#F27A1A);color:#2A1400;border-color:#fff;font-size:1.25rem}
+#slotQuiz{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end}
+
+@media (max-height:700px){
+  #lab,#quiz{padding:6px;gap:8px}
+  .meterbox{padding:3px 8px}#meter{max-height:15vh}.readout{min-height:28px}.readout b{font-size:1.3rem}
+  #vals button{min-height:32px}.vals h2{display:none}.slot{height:40px;width:40px}
+  #slotSide .imgs{height:60px}#slotSide .say,#slotQuiz .say{font-size:.74rem}
+  .keys button{min-height:46px}#answer{min-height:52px;font-size:1.6rem}
+}
+@media (orientation:portrait), (max-width:859px){
+  #play{grid-template-rows:auto minmax(0,1fr) auto}
+  #lab{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  #lab>.side{grid-area:2/1}
+  #lab .side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:stretch}
+  .meterbox{display:flex;flex-direction:column;justify-content:center}
+  #meter{max-height:18vh}
+  #slotSide,#slotQuiz{display:none}
+  #play>.chara{flex-direction:row;padding:0 12px 8px;gap:10px;height:104px}
+  #play>.chara .imgs{width:auto;height:100%;flex:none}
+  #play>.chara .say{width:auto;flex:1}
+  #play>.chara .say br{display:none}
+  #quiz{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  .keys{grid-template-columns:repeat(6,1fr)}.keys button{min-height:54px}
+  .tabs button{padding:0 12px}
+  .tools button{min-width:0}
+  .top{gap:6px;padding:8px}
+}
+@media (max-width:600px){
+  #lab .side{grid-template-columns:minmax(0,1fr)}
+  .meterbox{display:none}
+  .top .pill{padding:0 8px}.tabs button{padding:0 8px;font-size:.8rem}#helpBtn{display:none}
+  .tools button{font-size:.66rem;padding:2px 3px}.tools button.main{flex:1 1 100%}
+  .formula{gap:3px}.op{width:40px;height:44px;font-size:1.4rem}.term{padding:4px 2px}.term span{font-size:1.1rem}.term b{font-size:.8rem}.term small{display:none}
+  .pairs{grid-template-columns:repeat(2,1fr)}
+  .rulecard p{font-size:1.3rem}
+}
+@media (min-width:1600px) and (min-height:850px){
+  #lab{grid-template-columns:minmax(0,1fr) 520px}
+  #quiz{grid-template-columns:minmax(0,1fr) 560px}
+  #meter{max-height:23vh}#meterName{font-size:1.3rem}.readout b{font-size:2.6rem}.readout span{font-size:1.3rem}
+  #vals button{min-height:58px;font-size:1.3rem}#vals b{font-size:1.7rem}.vals h2{font-size:1.3rem}
+  .slot{width:70px;height:80px;font-size:1.6rem}.slot small{font-size:.9rem}
+  #slotSide .imgs,#slotQuiz .imgs{height:180px}
+  #slotSide .say,#slotQuiz .say{font-size:1.4rem}
+  .qfig .qtext{font-size:1.8rem}.keys button{font-size:2.2rem}#answer{font-size:3rem}
+  .win{max-width:1100px;font-size:1.35rem}.win h2{font-size:2.2rem}.rulecard p{font-size:3rem}.cmp td{font-size:2rem}.term span{font-size:2.4rem}.term b{font-size:1.6rem}.op{width:96px;height:96px;font-size:3rem}
+}
+@media (prefers-reduced-motion:reduce){.dots,.stream,.fall,.wheel,.bobsvg,.slot.got,.tools button.ready,.needle,#answer.ng{animation:none!important;transition:none}}
+#desk{height:calc(100% - 28px)}
+
+/* ---- 1回目のレビューの直し ---- */
+.blink{animation:blink .9s ease-in-out infinite alternate}
+@keyframes blink{to{stroke:#FF5A1A;stroke-width:8}}
+body.stop .blink{animation:none}
+#meterName em{display:block;font-style:normal;font-weight:400;font-size:.7rem;color:var(--muted)}
+.op:empty::after{content:"？";animation:nudge 1.2s ease-in-out infinite;display:block}
+.keys button.main:disabled,.tools button.main:disabled{opacity:1;background:#333C6E;color:#B7C0EA;border-color:#59639C}
+.slot{width:56px}.slot small{font-size:.78rem}
+.rulecard{animation:flip .7s ease-out}
+@keyframes flip{from{transform:rotateY(90deg) scale(.8)}}
+@media (max-height:700px){.slot{width:52px;height:42px}.slot small{font-size:.68rem}#meterName em{display:none}}
+@media (min-width:1600px) and (min-height:850px){.deskwrap .note{font-size:1.15rem}.slot{width:86px}.slot small{font-size:1.1rem}#meterName em{font-size:1rem}}
+@media (prefers-reduced-motion:reduce){.blink,.rulecard,.op:empty::after{animation:none}}
+
+svg.medal{display:block;width:84px;height:98px;margin:0 auto}
+.say,#chara p,.tip{text-wrap:balance}
+.card .ruleslots{max-width:100%}
+.card .slot{flex:0 1 auto;min-width:0}
+@media (max-width:860px){.card .ruleslots{gap:2px}.card .slot{flex:1 1 0;width:auto}}
+
+.cmp td.none button b{display:block;font-size:1.8em;line-height:1.1}
+.cmp td.none button small{font-size:.7em;font-weight:700}

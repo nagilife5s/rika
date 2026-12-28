@@ -40,7 +40,7 @@ main{overflow:auto;padding:10px 12px 14px;-webkit-overflow-scrolling:touch}
 .ws{background:#FFE7C2;color:#4A2C00;border-left:10px solid var(--orange);border-radius:12px;padding:8px 14px;font-weight:700}
 ol.do{list-style:none;display:grid;gap:8px;counter-reset:n}
 ol.do button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;min-height:44px;border-radius:12px}
-ol.do button[aria-pressed="true"]{background:#E9FAF2}
+ol.do button[aria-pressed="true"]{background:#E9FAF2;color:var(--ink)}
 ol.do i{font-style:normal;flex:none;width:1.7em;height:1.7em;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:700}
 ol.do button[aria-pressed="true"] i{background:var(--green)}
 .badge{justify-self:center;background:var(--gold);color:#3A2200;border:3px solid #fff;border-radius:999px;padding:2px 24px;font-weight:900;font-size:1.25rem}
