@@ -1,0 +1,1108 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>地震の波シミュレーター｜遠い所ほど、ゆれ方はどう変わる？</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#0f1b26;color:#f3f6f8;font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{min-height:100vh}
+#app{display:grid;gap:8px 12px;padding:10px 12px;height:100vh;height:100dvh;min-height:600px;max-width:2000px;margin:0 auto;
+ grid-template-columns:minmax(0,1fr) clamp(196px,16vw,300px);grid-template-rows:auto minmax(0,1fr) auto auto;
+ grid-template-areas:"head head" "stage chars" "ctl chars" "note chars"}
+header{grid-area:head;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+h1{margin:0;font-size:clamp(19px,2.1vw,36px);line-height:1.3}
+h1 span{display:inline-block}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+button{font:inherit;font-weight:700;font-size:clamp(15px,1.15vw,22px);min-height:48px;min-width:48px;padding:0 16px;border-radius:10px;border:2px solid #5a7385;background:#213543;color:#fff;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button[aria-pressed=true]{background:#eef3f6;color:#12202c;border-color:#eef3f6}
+button:focus-visible,input:focus-visible{outline:3px solid #ffe27a;outline-offset:2px}
+button:disabled{cursor:default}
+#toQuiz{border-color:#8fd0a8;background:#1f4535}
+#stage{grid-area:stage;display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0}
+.cv{position:relative;min-height:0;min-width:0;border-radius:12px;overflow:hidden;background:#f8f5ea}
+.cv canvas{position:absolute;top:0;left:0;width:100%;height:100%;display:block}
+#sceneBox{flex:1.55 1 0}#recBox{flex:1 1 0}
+#ctl{grid-area:ctl;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+#play{background:#f5b82e;border-color:#f5b82e;color:#14212c;min-width:150px}
+#time{display:flex;align-items:center;gap:10px;flex:1 1 220px;font-weight:700;font-size:clamp(15px,1.15vw,22px)}
+#t{flex:1;min-width:80px;height:48px;margin:0;accent-color:#f5b82e;cursor:pointer}
+#to{min-width:3.4em;text-align:right;font-variant-numeric:tabular-nums}
+#note{grid-area:note;margin:0;font-size:clamp(15px,.95vw,18px);color:#dbe5ec;line-height:1.5}
+#note span{display:inline-block}
+
+/* キャラクター */
+#chars{grid-area:chars;display:flex;flex-direction:column;justify-content:space-around;gap:6px;min-height:0;min-width:0}
+.ch{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-height:0;flex:1 1 0;gap:6px}
+.say{position:relative;background:#fff;color:#17242f;border-radius:14px;padding:6px 10px;font-weight:700;font-size:clamp(14px,1.15vw,22px);line-height:1.65;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+.say::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top-color:#fff}
+.say span{display:inline-block}
+rt{font-size:.55em;font-weight:700}
+.fig{position:relative;flex:1 1 0;min-height:46px;width:100%;max-height:190px}
+.fig img{position:absolute;left:50%;bottom:4px;height:calc(100% - 4px);max-width:100%;object-fit:contain;object-position:bottom;transform:translateX(-50%);transform-origin:50% 100%;pointer-events:none}
+#spirit .fig::before{content:"";position:absolute;left:8%;right:8%;bottom:0;height:12px;border-radius:8px;background:linear-gradient(#7fae55 0 40%,#8a6543 40%);transform:translate(var(--gx,0px),var(--gy,0px))}
+#spirit img{animation:touch 2.6s ease-in-out infinite}
+@keyframes touch{0%,100%{transform:translateX(-50%) rotate(0)}45%,65%{transform:translateX(-50%) translateY(3px) rotate(-7deg) scale(1.03,.96)}}
+#spirit.quake img{animation:none;transform:translate(calc(-50% + var(--gx,0px)),var(--gy,0px)) rotate(-6deg)}
+.pop{animation:pop .35s ease-out}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+
+/* 問題 */
+#quizBox{display:none}
+body.quiz #app{grid-template-areas:"head head" "stage chars" "quiz chars" "note chars"}
+body.quiz #quizBox{grid-area:quiz;display:flex;flex-direction:column;gap:8px}
+body.quiz #sceneBox,body.quiz #ctl,body.quiz #viewSeg,body.quiz #toQuiz,body.quiz #budoka,body.quiz #spirit{display:none}
+body:not(.quiz) #back,body:not(.quiz) .qz,body.quiz .main,body:not(.quiz) #note .qz,body.quiz #note .main{display:none}
+body.quiz #recBox{flex:1 1 0}
+body.quiz #chars{justify-content:center}
+body.quiz #nagira{flex:0 1 420px}
+body.quiz #nagira .fig{max-height:260px}
+#qtext span{display:inline-block}
+#qtext{margin:0;font-size:clamp(17px,1.6vw,28px);font-weight:700}
+#choices{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#choices button{font-size:clamp(17px,1.7vw,30px);min-height:56px;padding:0 4px;font-variant-numeric:tabular-nums}
+#choices button.ng{opacity:.45;text-decoration:line-through;border-color:#d98b7a}
+#choices button.ok{background:#8fe0ae;color:#0d2b1b;border-color:#8fe0ae}
+#qfoot{display:flex;gap:10px;align-items:center;justify-content:space-between;min-height:52px}
+#result{flex:1 1 0;min-width:0;margin:0;font-size:clamp(15px,1.35vw,24px);font-weight:700;line-height:1.5}
+#result span{display:inline-block}
+#next{flex:none;background:#f5b82e;border-color:#f5b82e;color:#14212c;white-space:nowrap}
+
+/* 仕上げ：面・押し心地 */
+body{background:radial-gradient(120% 80% at 70% 0,#1b3044 0,#0f1b26 60%) fixed,#0f1b26}
+button{background:linear-gradient(#2d4659,#1f3240);box-shadow:0 4px 0 #0a121a,inset 0 1px 0 rgba(255,255,255,.14);margin-bottom:4px;transition:transform .08s,box-shadow .08s,filter .15s;-webkit-user-select:none;user-select:none}
+button:hover:not(:disabled){filter:brightness(1.1)}
+button:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #0a121a,inset 0 1px 0 rgba(255,255,255,.14)}
+button[aria-pressed=true]{background:linear-gradient(#fff,#dbe6ec)}
+.seg{align-items:center}
+#viewSeg{gap:0}
+#viewSeg button{border-radius:0}
+#viewSeg button:first-child{border-radius:12px 0 0 12px}
+#viewSeg button:last-child{border-radius:0 12px 12px 0;border-left-width:0}
+#toQuiz{background:linear-gradient(#2a6247,#1d4533)}
+#play,#next{background:linear-gradient(#ffd25a,#f0a818);box-shadow:0 4px 0 #9a6406,inset 0 1px 0 rgba(255,255,255,.55)}
+#play{display:inline-flex;align-items:center;justify-content:center;gap:.45em;white-space:nowrap}
+#play:active,#next:active{box-shadow:0 1px 0 #9a6406!important}
+#play svg{width:1em;height:1em;fill:currentColor;flex:none}
+#play.invite{animation:invite 1.8s ease-in-out infinite}
+@keyframes invite{0%,100%{box-shadow:0 4px 0 #9a6406,0 0 0 0 rgba(255,205,80,.7)}60%{box-shadow:0 4px 0 #9a6406,0 0 0 10px rgba(255,205,80,0)}}
+#t{-webkit-appearance:none;appearance:none;background:transparent;--p:0%}
+#t::-webkit-slider-runnable-track{height:12px;border-radius:6px;background:linear-gradient(90deg,#f5b82e var(--p),#33495a var(--p));box-shadow:inset 0 1px 3px rgba(0,0,0,.55)}
+#t::-webkit-slider-thumb{-webkit-appearance:none;width:32px;height:32px;margin-top:-10px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ffe6a0 45%,#f0a818);border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.55)}
+#t::-moz-range-track{height:12px;border-radius:6px;background:#33495a}
+#t::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:#f5b82e;border:3px solid #fff}
+.cv{box-shadow:0 8px 22px rgba(0,0,0,.4)}
+.cv::after{content:"";position:absolute;top:0;left:0;right:0;bottom:0;border-radius:12px;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),inset 0 0 26px rgba(8,18,30,.16)}
+@media (orientation:landscape) and (min-width:760px){
+ #chars{background:linear-gradient(rgba(120,170,205,.13),rgba(120,170,205,.04));border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:10px 8px}
+}
+.fade{animation:fade .4s ease-out}
+@keyframes fade{from{opacity:.15}}
+
+/* 縦長の画面・スマホ */
+@media (orientation:portrait),(max-width:759px){
+ #app,body.quiz #app{height:auto;min-height:100dvh;grid-template-columns:minmax(0,1fr);grid-template-rows:none;align-content:start}
+ #app{grid-template-areas:"head" "stage" "ctl" "chars" "note"}
+ body.quiz #app{grid-template-areas:"head" "chars" "stage" "quiz" "note"}
+ #sceneBox{flex:none;height:clamp(290px,43vh,660px)}
+ #recBox{flex:none;height:clamp(250px,29vh,420px)}
+ body.quiz #recBox{flex:none;height:clamp(330px,46vh,620px)}
+ #chars{flex-direction:row;align-items:stretch}
+ .ch{justify-content:flex-end;min-width:0}
+ .fig{flex:none;height:clamp(80px,11vh,150px)}
+ body.quiz #nagira{flex:1 1 0;flex-direction:row-reverse;align-items:center;justify-content:center;gap:4px}
+ body.quiz #nagira .fig{width:96px;height:104px;flex:none}
+ body.quiz .say::after{left:auto;right:-8px;bottom:50%;margin:0 0 -8px;border:8px solid transparent;border-right:0;border-left-color:#fff}
+}
+@media (orientation:portrait) and (min-width:760px){
+ body.quiz #recBox{height:clamp(330px,56vh,760px)}
+}
+@media (orientation:portrait) and (min-width:760px){
+ #sceneBox{height:43vh;height:clamp(360px,41vh,660px);height:clamp(360px,41svh,660px)}
+ #recBox{height:29vh;height:clamp(280px,28vh,420px);height:clamp(280px,28svh,420px)}
+}
+@media (max-width:759px){
+ #app,body.quiz #app{padding:8px;gap:6px}
+ h1{font-size:clamp(16px,4.9vw,22px)}
+ header{gap:6px}
+ header>.seg{width:100%;justify-content:space-between}
+ button{padding:0 10px;min-height:44px;font-size:15px}
+ #sceneBox{height:32vh;height:clamp(196px,32svh,330px)}
+ #recBox{height:26vh;height:clamp(170px,26svh,290px)}
+ #ctl{gap:6px;flex-wrap:nowrap}
+ #play{min-width:0;width:108px;flex:none;padding:0 6px}
+ #time{flex:1 1 0;min-width:0;gap:4px;font-size:13px}
+ #time .lb{display:none}
+ #t{min-width:0;height:44px}
+ #to{min-width:2.7em}
+ #n{flex:none;padding:0 8px;font-size:13px}
+ .say{font-size:13.5px;padding:5px 7px}
+ #note{font-size:15px}
+ body.quiz #recBox{height:40vh;height:clamp(264px,38svh,440px)}
+ body.quiz #nagira .fig{width:74px;height:80px}
+}
+@media (max-width:759px){
+ body:not(.quiz) #chars{display:block}
+ body:not(.quiz) .ch{display:none}
+ body:not(.quiz) .ch.on{display:flex;flex-direction:row-reverse;align-items:center;justify-content:center;gap:12px}
+ body:not(.quiz) .ch.on .fig{width:64px;height:68px;flex:none}
+ body:not(.quiz) .ch.on .say{font-size:15px}
+ body:not(.quiz) .ch.on .say::after{left:-8px;right:auto;top:50%;bottom:auto;margin:-8px 0 0;border:8px solid transparent;border-left:0;border-right-color:#fff}
+}
+/* 横向きのスマホ：景色と記録を横にならべる */
+@media (orientation:landscape) and (max-height:520px){
+ #app,body.quiz #app{height:auto;min-height:0;padding:6px 8px;gap:6px;grid-template-columns:minmax(0,1fr) 132px;grid-template-rows:none;align-content:start}
+ #app{grid-template-areas:"head head" "stage chars" "ctl chars" "note note"}
+ body.quiz #app{grid-template-areas:"head head" "stage chars" "quiz chars" "note note"}
+ h1{font-size:16px}
+ header{flex-wrap:nowrap;gap:8px}
+ header>.seg{width:auto;flex:none;flex-wrap:nowrap}
+ button{min-height:44px;font-size:14px;padding:0 10px}
+ #stage{flex-direction:row;gap:6px}
+ #sceneBox,#recBox{flex:1 1 0;height:calc(100vh - 124px);height:calc(100svh - 124px);min-height:180px}
+ body.quiz #recBox{flex:1 1 0;height:calc(100vh - 206px);height:calc(100svh - 206px);min-height:170px}
+ #ctl{flex-wrap:nowrap;gap:8px}
+ #time .lb{display:none}
+ #chars,body.quiz #chars{display:flex;flex-direction:column;justify-content:center;background:none;border:0;padding:0}
+ body:not(.quiz) .ch{display:none}
+ body:not(.quiz) .ch.on{display:flex;flex-direction:column;flex:none;gap:8px}
+ body:not(.quiz) .ch.on .fig,body.quiz #nagira .fig{width:100%;height:84px;flex:none}
+ body:not(.quiz) .ch.on .say{font-size:13px}
+ body:not(.quiz) .ch.on .say::after{left:50%;right:auto;top:auto;bottom:-8px;margin:0 0 0 -8px;border:8px solid transparent;border-bottom:0;border-top-color:#fff}
+ body.quiz #nagira{flex:none;flex-direction:column}
+ body.quiz #nagira .say{font-size:13px}
+ body.quiz #nagira .say::after{left:50%;right:auto;top:auto;bottom:-8px;margin:0 0 0 -8px;border:8px solid transparent;border-bottom:0;border-top-color:#fff}
+ body.quiz #quizBox{gap:4px}
+ #qtext{font-size:15px}
+ #choices button{min-height:44px;font-size:17px}
+ #qfoot{min-height:44px}
+ #result{font-size:13px}
+}
+@media (prefers-reduced-motion:reduce){
+ #spirit img,.pop,.fade,#play.invite{animation:none}
+}
+</style>
+</head>
+<body>
+<div id="app">
+ <header>
+  <h1 class="main"><span>遠い所ほど、</span><span>ゆれ方はどう変わる？</span></h1>
+  <h1 class="qz"><span>ゆれの記録から、</span><span><ruby>震源<rt>しんげん</rt></ruby>までの距離を当てよう</span></h1>
+  <div class="seg">
+   <div class="seg" id="viewSeg"><button id="vs" aria-pressed="true">横から見る</button><button id="vm" aria-pressed="false">上から見る</button></div>
+   <button id="toQuiz">問題</button><button id="back">← 地震を見る</button>
+  </div>
+ </header>
+ <div id="stage">
+  <div class="cv" id="sceneBox"><canvas id="scene" role="img" aria-label="震源から広がる2つの波と、A・B・Cの3地点のようす"></canvas></div>
+  <div class="cv" id="recBox"><canvas id="rec" role="img" aria-label="ゆれの記録。横は時間で0秒から40秒"></canvas></div>
+ </div>
+ <div id="ctl">
+  <button id="play" class="invite">地震</button>
+  <label id="time"><span class="lb">時間</span><input id="t" type="range" min="0" max="40" step="0.1" value="0"><output id="to">0秒</output></label>
+  <button id="n" aria-pressed="false">名前を見る</button>
+ </div>
+ <section id="quizBox" aria-live="polite">
+  <p id="qtext"></p>
+  <div id="choices"></div>
+  <div id="qfoot"><p id="result"></p><button id="next" hidden>次の問題 →</button></div>
+ </section>
+ <div id="chars">
+  <div class="ch" id="nagira"><div class="say"></div><div class="fig"><img src="img/nagira-think.webp" alt="なぎら"></div></div>
+  <div class="ch" id="budoka"><div class="say"></div><div class="fig"><img src="img/budoka.webp" alt="武闘家"></div></div>
+  <div class="ch" id="spirit"><div class="say"></div><div class="fig"><img src="img/spirit.webp" alt="土の精霊"></div></div>
+ </div>
+ <p id="note"><span class="main">動きは実際の約4倍の速さ。</span><span class="main">ゆれは大きく見せています。</span><span class="qz">P波は秒速6km、S波は秒速3kmとします。</span><span>波の速さは計算しやすい数です。</span></p>
+</div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const VP = 6, VS = 3, DEP = 20, END = 40, RATE = 4;
+const PCOL = '#38a9f5', SCOL = '#ff8a2b';
+const ST = [['A', 30, '#c8482f'], ['B', 60, '#2e6fa8'], ['C', 90, '#4d7d33']]
+  .map(([l, d, c]) => ({ l, d, c, km: Math.sqrt(d * d - DEP * DEP) }));
+const KM0 = -11, KM1 = 101;               // 画面の左はしと右はし（震央からのきょり km）
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const FONT = '"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif';
+
+/* ---------- ゆれの計算（景色も記録も、この1つの式だけを使う） ---------- */
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const att = r => clamp(1.15 - r * .0048, .55, 1);   // 遠いほど少し弱い
+function dsp(r, t) {
+  const tp = r / VP, ts = r / VS;
+  if (t < tp) return 0;
+  const u = t - tp;
+  const small = .19 * Math.sin(u * 9) * (.74 + .26 * Math.sin(u * 3.3 + 1.3));
+  if (t < ts) return small;
+  const w = t - ts;
+  return att(r) * (.26 + .74 * Math.exp(-w / 8)) * Math.sin(w * 4.3) * (.9 + .1 * Math.cos(w * 1.7)) + small * (1 - .65 * Math.min(1, w * 1.5));
+}
+function level(r, t) {                      // ゆれの大きさ（0〜1）
+  if (t < r / VP) return 0;
+  if (t < r / VS) return .18;
+  return att(r) * (.26 + .74 * Math.exp(-(t - r / VS) / 8));
+}
+/* 景色の動きは、小さいゆれを気づけるように2.2倍にする（記録は変えない） */
+function dspScene(r, t) {
+  const g = 2.2 - 1.2 * clamp((t - r / VS) * 2, 0, 1);
+  return dsp(r, t) * g;
+}
+const isSmall = (d, t) => t >= d / VP && t < d / VS;
+
+/* ---------- 状態 ---------- */
+let t = 0, running = false, raf = 0, last = 0, names = false, map = false;
+let quiz = false;
+
+/* ---------- 描画の道具 ---------- */
+let seed = 1;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+function layer(w, h, dpr, paint) {
+  const o = document.createElement('canvas');
+  o.width = Math.max(1, Math.round(w * dpr)); o.height = Math.max(1, Math.round(h * dpr));
+  const q = o.getContext('2d'); q.scale(o.width / w, o.height / h); paint(q); return o;
+}
+function lin(q, x0, y0, x1, y1, ...stops) {
+  const a = q.createLinearGradient(x0, y0, x1, y1);
+  stops.forEach((c, i) => a.addColorStop(i / (stops.length - 1), c)); return a;
+}
+function glow(q, x, y, r, c0, c1) {
+  const a = q.createRadialGradient(x, y, 0, x, y, r); a.addColorStop(0, c0); a.addColorStop(1, c1);
+  q.fillStyle = a; q.fillRect(x - r, y - r, r * 2, r * 2);
+}
+function text(q, s, x, y, size, color, align, halo, weight) {
+  q.font = (weight || 700) + ' ' + size + 'px ' + FONT;
+  q.textAlign = align || 'center'; q.textBaseline = 'middle';
+  if (halo) { q.strokeStyle = halo; q.lineWidth = Math.max(3, size * .3); q.lineJoin = 'round'; q.strokeText(s, x, y); }
+  q.fillStyle = color; q.fillText(s, x, y);
+}
+function rrect(q, x, y, w, h, r) {
+  q.beginPath(); q.moveTo(x + r, y); q.arcTo(x + w, y, x + w, y + h, r); q.arcTo(x + w, y + h, x, y + h, r);
+  q.arcTo(x, y + h, x, y, r); q.arcTo(x, y, x + w, y, r); q.closePath();
+}
+function noise(sd) {                        // なめらかな乱数（地形用）
+  const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7 + sd * 74.7) * 43758.5453; return s - Math.floor(s); };
+  const n = (x, y) => {
+    const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g);
+    return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v;
+  };
+  return (x, y) => n(x, y) * .55 + n(x * 2.1, y * 2.1) * .27 + n(x * 4.3, y * 4.3) * .12 + n(x * 9, y * 9) * .06;
+}
+
+/* ---------- 画面の大きさ ---------- */
+const scv = $('scene'), sg = scv.getContext('2d'), rcv = $('rec'), rg = rcv.getContext('2d');
+let S = null, R = null;
+
+function size(cv) {
+  const b = cv.parentElement.getBoundingClientRect();
+  const w = Math.max(10, Math.round(b.width)), h = Math.max(10, Math.round(b.height));
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  return { w, h, dpr };
+}
+
+/* ---------- 景色の下ごしらえ ---------- */
+function release() {
+  if (!S) return;
+  const all = [S.sky, S.land, S.soil, S.bg];
+  for (const list of [S.clouds, S.props, S.homes]) if (list) for (const o of list) all.push(o.sp ? o.sp.c : o.c);
+  for (const c of all) if (c) c.width = c.height = 0;
+}
+function buildScene() {
+  release();
+  const { w, h, dpr } = size(scv);
+  const F = clamp(Math.min(w / 62, h / 22), 13.5, 26);
+  /* 横から見る図は、縦と横の1kmを同じ長さにする（波の輪が円になる） */
+  const under = F * 1.6;                                  // 震源より下の余白
+  const sx = map ? w / (KM1 - KM0) : Math.min(w / (KM1 - KM0), (h * .66 - under) / DEP);
+  const k0 = (KM0 + KM1) / 2 - w / sx / 2, k1 = k0 + w / sx;
+  const X = km => (km - k0) * sx;
+  const sy = sx;
+  const GY = Math.round(clamp(h - DEP * sy * 1.3, h * .34, Math.min(h * .62, h - DEP * sy - under)));
+  const U = clamp(Math.min(w / 14.5, h / 5.2, (GY - F * 1.8) / 1.6), 28, 108);   // 家の大きさの基準
+  S = { w, h, dpr, F, sx, sy, X, k0, k1, GY, U, HY: GY + DEP * sy, amp: clamp(h * .022, 4.5, 13) };
+  if (map) buildMap(); else buildSection();
+}
+
+/* 雲：丸をつないだ1つの形を、下を平らにして、ふちをやわらかくする */
+function cloud(q, x, y, s) {
+  const puffs = [[-1.45, .14, .5], [-.75, -.08, .72], [.05, -.34, .92], [.85, -.06, .7], [1.5, .18, .46], [-.2, .1, .75], [.5, .14, .66]];
+  const list = puffs.map(([dx, dy, r]) => [x + (dx + (rnd() - .5) * .22) * s, y + (dy + (rnd() - .5) * .12) * s, r * s * (.9 + rnd() * .2)]);
+  q.save();
+  q.beginPath(); q.rect(x - s * 3, y - s * 1.5, s * 6, s * 1.95); q.clip();
+  q.beginPath();
+  for (const [cx, cy, r] of list) { q.moveTo(cx + r, cy); q.arc(cx, cy, r, 0, 7); }
+  q.shadowColor = 'rgba(255,255,255,.95)'; q.shadowBlur = s * .5;
+  q.fillStyle = lin(q, 0, y - s, 0, y + s * .5, 'rgba(255,255,255,.96)', 'rgba(248,251,255,.92)', 'rgba(190,212,232,.8)'); q.fill();
+  q.shadowBlur = 0;
+  q.clip();
+  for (const [cx, cy, r] of list) glow(q, cx - r * .25, cy - r * .35, r * .8, 'rgba(255,255,255,.8)', 'rgba(255,255,255,0)');
+  q.restore();
+}
+/* 尾根ごとに光と影をつけた山 */
+function mountains(q, w, base, amp, step, sd, lit, shade, foot, haze) {
+  seed = sd;
+  const nz = noise(sd);
+  const peaks = [];
+  for (let x = -step; x < w + step * 2; x += step * (.7 + rnd() * .6)) peaks.push([x, base - amp * (.55 + rnd() * .45)]);
+  const pts = [];
+  for (let i = 0; i < peaks.length - 1; i++) {
+    const [x0, y0] = peaks[i], [x1, y1] = peaks[i + 1];
+    const vy = base - amp * (.18 + rnd() * .22), vx = x0 + (x1 - x0) * (.35 + rnd() * .3);
+    for (const [ax, ay, bx, by] of [[x0, y0, vx, vy], [vx, vy, x1, y1]])
+      for (let k = 0; k < 14; k++) {
+        const f = k / 14, x = ax + (bx - ax) * f;
+        pts.push([x, ay + (by - ay) * f + (nz(x / (step * .16), sd) - .5) * amp * .2 * Math.sin(Math.PI * f) ** .5]);
+      }
+  }
+  q.beginPath(); q.moveTo(-step * 2, base + 40); pts.forEach(p => q.lineTo(p[0], p[1])); q.lineTo(w + step * 2, base + 40); q.closePath();
+  q.fillStyle = lin(q, 0, base - amp, 0, base, lit, foot); q.fill();
+  q.save(); q.clip();
+  for (const [px, py] of peaks) {
+    q.beginPath(); q.moveTo(px, py - 3);
+    let x = px, y = py;
+    for (let k = 1; k <= 8; k++) { x = px + k * step * .022 + (rnd() - .5) * step * .09; y = py + (base - py) * k / 8; q.lineTo(x, y); }
+    q.lineTo(px + step * .62, base + 8); q.lineTo(px + step * .5, py + amp * .35); q.closePath();
+    q.fillStyle = lin(q, 0, py, 0, base, shade, 'rgba(60,90,100,0)'); q.fill();
+    q.strokeStyle = 'rgba(30,60,80,.16)'; q.lineWidth = 1.6;
+    for (let s = 0; s < 5; s++) {
+      q.beginPath(); let ax = px - s * step * .03, ay = py + s * amp * .08; q.moveTo(ax, ay);
+      for (let k = 0; k < 5; k++) { ax -= step * (.02 + rnd() * .04); ay += amp * (.07 + rnd() * .07); q.lineTo(ax, ay); }
+      q.stroke();
+    }
+  }
+  const area = w * amp;
+  for (let i = 0; i < area / 38; i++) {
+    const x = rnd() * w, y = base - amp + rnd() * amp, d = 1.4 + rnd() * 3.2;
+    q.fillStyle = 'rgba(20,52,58,' + (.08 + (nz(x / (step * .2), y / (amp * .2)) > .52 ? .2 : 0)) + ')';
+    q.beginPath(); q.moveTo(x, y - d * 1.3); q.lineTo(x + d * .8, y + d * .6); q.lineTo(x - d * .8, y + d * .6); q.fill();
+    if (rnd() < .3) { q.fillStyle = 'rgba(232,244,220,.16)'; q.fillRect(x - d, y - d, d, d * .7); }
+  }
+  q.fillStyle = lin(q, 0, base - amp * .45, 0, base, 'rgba(255,255,255,0)', haze);
+  q.fillRect(0, base - amp * .45, w, amp * .45 + 40);
+  q.restore();
+}
+function conifer(q, x, y, s, dark, light) {
+  q.fillStyle = '#4a3425'; q.fillRect(x - s * .06, y - s * .25, s * .12, s * .25);
+  for (let i = 0; i < 3; i++) {
+    const top = y - s * (1.15 - i * .24), bot = top + s * .48, half = s * (.2 + i * .09);
+    q.fillStyle = dark; q.beginPath(); q.moveTo(x, top); q.lineTo(x + half, bot); q.quadraticCurveTo(x, bot + s * .06, x - half, bot); q.fill();
+    q.fillStyle = light; q.beginPath(); q.moveTo(x, top); q.lineTo(x - half, bot); q.quadraticCurveTo(x - half * .4, bot, x - half * .1, bot - s * .04); q.fill();
+  }
+}
+function broadleaf(q, x, y, s) {
+  q.strokeStyle = '#573d28'; q.lineWidth = s * .12; q.lineCap = 'round';
+  q.beginPath(); q.moveTo(x, y); q.lineTo(x, y - s * .55); q.moveTo(x, y - s * .35); q.lineTo(x - s * .18, y - s * .6); q.moveTo(x, y - s * .4); q.lineTo(x + s * .18, y - s * .65); q.stroke();
+  const blobs = [[0, -.82, .34], [-.25, -.66, .25], [.26, -.68, .26], [-.1, -.98, .23], [.14, -.94, .24], [0, -.66, .27]];
+  for (const [dx, dy, r] of blobs) {
+    const cx = x + dx * s, cy = y + dy * s, a = q.createRadialGradient(cx - r * s * .4, cy - r * s * .5, r * s * .1, cx, cy, r * s);
+    a.addColorStop(0, '#8fbf55'); a.addColorStop(.6, '#4f8a3a'); a.addColorStop(1, '#2f5f2e');
+    q.fillStyle = a; q.beginPath(); q.arc(cx, cy, r * s, 0, 7); q.fill();
+  }
+  for (let i = 0; i < 40; i++) {
+    q.fillStyle = rnd() < .5 ? 'rgba(190,225,120,.55)' : 'rgba(30,70,30,.35)';
+    q.beginPath(); q.arc(x + (rnd() - .5) * s * .8, y - s * (.6 + rnd() * .5), s * .022, 0, 7); q.fill();
+  }
+}
+/* 家。原点は土台のまん中。u＝かべの幅 */
+function houseShape(q, u, roof, wall, floors) {
+  const H = u * (floors > 1 ? .92 : .6), W = u, D = u * .34, RH = u * .46;
+  q.fillStyle = '#8d8a84'; q.fillRect(-W * .52, -u * .07, W * 1.04, u * .09);
+  q.fillStyle = lin(q, 0, -H, 0, 0, '#fffaf0', wall); q.fillRect(-W / 2, -H, W, H - u * .05);
+  q.fillStyle = lin(q, W / 2, 0, W / 2 + D, 0, '#b9aa8d', '#998b72');
+  q.beginPath(); q.moveTo(W / 2, -H); q.lineTo(W / 2 + D, -H - D * .45); q.lineTo(W / 2 + D, -u * .2); q.lineTo(W / 2, -u * .05); q.fill();
+  q.fillStyle = 'rgba(60,35,20,.28)'; q.fillRect(-W / 2, -H, W, u * .1);
+  q.fillStyle = roof;
+  q.beginPath(); q.moveTo(-W * .62, -H + u * .03); q.lineTo(-W * .34, -H - RH); q.lineTo(W * .4, -H - RH); q.lineTo(W * .6, -H + u * .03); q.closePath(); q.fill();
+  q.beginPath(); q.moveTo(W * .4, -H - RH); q.lineTo(W * .4 + D, -H - RH - D * .42); q.lineTo(W * .6 + D, -H - D * .45); q.lineTo(W * .6, -H + u * .03); q.closePath(); q.fill();
+  q.fillStyle = 'rgba(0,0,0,.28)'; q.beginPath(); q.moveTo(W * .4, -H - RH); q.lineTo(W * .4 + D, -H - RH - D * .42); q.lineTo(W * .6 + D, -H - D * .45); q.lineTo(W * .6, -H + u * .03); q.fill();
+  q.strokeStyle = 'rgba(0,0,0,.25)'; q.lineWidth = Math.max(.7, u * .016);
+  for (let i = 1; i < 5; i++) { const f = i / 5; q.beginPath(); q.moveTo(-W * (.62 - .28 * f), -H - RH * f + u * .03 * (1 - f)); q.lineTo(W * (.6 - .2 * f), -H - RH * f + u * .03 * (1 - f)); q.stroke(); }
+  q.strokeStyle = 'rgba(255,255,255,.45)'; q.lineWidth = Math.max(1, u * .035); q.beginPath(); q.moveTo(-W * .34, -H - RH); q.lineTo(W * .4, -H - RH); q.stroke();
+  const win = (x, y, ww, hh) => {
+    q.fillStyle = '#5d4633'; q.fillRect(x - u * .02, y - u * .02, ww + u * .04, hh + u * .04);
+    q.fillStyle = lin(q, x, y, x + ww, y + hh, '#cfeaf5', '#5b93b5'); q.fillRect(x, y, ww, hh);
+    q.fillStyle = '#eee3cd'; q.fillRect(x + ww / 2 - u * .008, y, u * .016, hh); q.fillRect(x, y + hh / 2 - u * .008, ww, u * .016);
+  };
+  win(-W * .38, -u * .46, W * .3, u * .24);
+  if (floors > 1) { win(-W * .38, -u * .8, W * .3, u * .2); win(W * .08, -u * .8, W * .3, u * .2); }
+  q.fillStyle = lin(q, W * .1, 0, W * .34, 0, '#8a5b37', '#6a4228'); q.fillRect(W * .1, -u * .46, W * .24, u * .41);
+  q.fillStyle = '#e8c55a'; q.beginPath(); q.arc(W * .3, -u * .25, u * .022, 0, 7); q.fill();
+}
+function sprite(w, h, dpr, ox, oy, paint) {
+  return { c: layer(w, h, dpr, q => { q.translate(ox, oy); paint(q); }), w, h, ox, oy };
+}
+function houseSprite(u, roof, wall, floors) {
+  return sprite(u * 1.8, u * 1.75, S.dpr, u * .75, u * 1.65, q => houseShape(q, u, roof, wall, floors));
+}
+
+function buildSection() {
+  const { w, h, dpr, GY, U, X, sx, sy, HY, F } = S;
+  const k = h / 520;
+  S.sky = layer(w, h, dpr, q => {
+    q.fillStyle = lin(q, 0, 0, 0, GY, '#3f86c4', '#86bce0', '#d5ecf2', '#fbefd4'); q.fillRect(0, 0, w, h);
+    glow(q, w * .9, GY * .16, GY * .55, 'rgba(255,246,200,.9)', 'rgba(255,246,200,0)');
+    glow(q, w * .9, GY * .16, GY * .15, '#fffdf0', 'rgba(255,250,220,0)');
+    q.fillStyle = '#fffdf0'; q.beginPath(); q.arc(w * .9, GY * .16, GY * .08, 0, 7); q.fill();
+    /* 日の光のすじ */
+    q.save(); q.translate(w * .9, GY * .16);
+    for (let i = 0; i < 9; i++) {
+      const a = 1.4 + i * .24;
+      const ray = q.createRadialGradient(0, 0, GY * .1, 0, 0, GY * 1.7);
+      ray.addColorStop(0, 'rgba(255,248,214,' + (i % 2 ? .1 : .18) + ')'); ray.addColorStop(1, 'rgba(255,248,214,0)'); q.fillStyle = ray;
+      q.beginPath(); q.moveTo(0, 0); q.lineTo(Math.cos(a) * GY * 1.9, Math.sin(a) * GY * 1.9); q.lineTo(Math.cos(a + .09) * GY * 1.9, Math.sin(a + .09) * GY * 1.9); q.fill();
+    }
+    q.restore();
+  });
+  seed = 41;
+  const nc = Math.max(3, Math.round(w / 260));
+  S.clouds = [];
+  for (let i = 0; i < nc; i++) {
+    const x = (i + .2 + rnd() * .6) * w / nc, y = GY * (.1 + rnd() * .28), r = GY * (.09 + rnd() * .07), keep = seed;
+    S.clouds.push({ x, y, v: .5 + rnd() * .7, w: r * 6, h: r * 3, c: layer(r * 6, r * 3, dpr, q => cloud(q, r * 3, r * 1.5, r)) });
+    seed = keep + 977;
+  }
+  S.land = layer(w, h, dpr, q => {
+    const step = Math.max(130, w / 5.5);
+    mountains(q, w, GY, GY * .7, step * 1.15, 11, '#7b9fbd', 'rgba(52,86,122,.55)', '#a8c2cd', 'rgba(225,238,240,.85)');
+    mountains(q, w, GY, GY * .46, step * .8, 23, '#57877c', 'rgba(28,68,68,.55)', '#7fa58c', 'rgba(214,232,214,.7)');
+    /* 手前の丘と森 */
+    const hill = x => GY - GY * (.13 + .07 * Math.sin(x / w * 17 + 1) + .045 * Math.sin(x / w * 41));
+    q.beginPath(); q.moveTo(0, h); for (let x = 0; x <= w + 4; x += 4) q.lineTo(x, hill(x)); q.lineTo(w, h); q.closePath();
+    q.fillStyle = lin(q, 0, GY * .75, 0, GY, '#5f8c48', '#8db35c'); q.fill();
+    seed = 7;
+    const ts = Math.max(8, U * .26);
+    for (let x = 0; x < w; x += ts * .42) {
+      const y = hill(x) + rnd() * GY * .06 + ts * .3;
+      if (Math.sin(x / w * 29) + rnd() > .2) conifer(q, x, y, ts * (.7 + rnd() * .6), '#2c5537', '#4e7e48');
+    }
+    /* 町の地面と畑 */
+    q.fillStyle = lin(q, 0, GY - GY * .085, 0, GY, '#a9c468', '#7fa84a');
+    q.beginPath(); q.moveTo(0, h); for (let x = 0; x <= w + 4; x += 6) q.lineTo(x, GY - GY * (.055 + .012 * Math.sin(x * .02))); q.lineTo(w, h); q.fill();
+    seed = 19;
+    for (let i = 0; i < w / 45; i++) {
+      const x = rnd() * w, y = GY - GY * (.005 + rnd() * .04), fw = 26 + rnd() * 50;
+      q.fillStyle = ['rgba(227,205,120,.7)', 'rgba(104,150,62,.75)', 'rgba(180,200,100,.7)'][i % 3];
+      q.beginPath(); q.moveTo(x, y); q.lineTo(x + fw, y - 1); q.lineTo(x + fw - 7, y + GY * .018); q.lineTo(x - 7, y + GY * .018); q.fill();
+    }
+    /* 遠くの家並み */
+    seed = 5;
+    for (const s of ST) for (let i = 0; i < 7; i++) {
+      const x = X(s.km) + (rnd() - .5) * U * 2.7, u = U * (.2 + rnd() * .1);
+      q.save(); q.translate(x, GY - GY * (.025 + rnd() * .03));
+      houseShape(q, u, ['#8d5a4c', '#56697e', '#6b6560', '#7d6a4a'][i % 4], '#dccfb6', 1);
+      q.restore();
+    }
+    q.fillStyle = 'rgba(205,228,232,.2)'; q.fillRect(0, GY * .7, w, GY * .3);
+    /* 右上の日ざしと、左側のかげ */
+    q.globalCompositeOperation = 'source-atop';
+    q.fillStyle = lin(q, w, 0, w * .25, GY, 'rgba(255,214,130,.3)', 'rgba(255,214,130,0)'); q.fillRect(0, 0, w, h);
+    q.fillStyle = lin(q, 0, 0, w * .55, 0, 'rgba(24,44,92,.2)', 'rgba(24,44,92,0)'); q.fillRect(0, 0, w, h);
+  });
+
+  S.soil = layer(w, h, dpr, q => {
+    const top = GY - 30, nz = noise(3);
+    q.fillStyle = '#6d4d33'; q.fillRect(0, top, w, h - top);
+    const D = h - GY;
+    const bands = [[0, '#9a7049', '#7f5a39'], [.13, '#c29c65', '#a78050'], [.27, '#96765a', '#7d6049'], [.43, '#8b857c', '#706b64'], [.6, '#6e625c', '#584e49'], [.76, '#575256', '#443f44'], [.91, '#453c3d', '#2f292b']];
+    const ly = (x, i) => GY + D * bands[i][0] + (i ? (nz(x / (w / 7), i * 3.7) - .5) * D * .09 + Math.sin(x / w * 7 + i) * D * .012 : -30);
+    bands.forEach(([b, c1, c2], i) => {
+      const path = () => { q.beginPath(); for (let x = 0; x <= w + 5; x += 5) q.lineTo(x, ly(x, i)); };
+      path(); q.lineTo(w, h); q.lineTo(0, h); q.closePath();
+      q.fillStyle = lin(q, 0, GY + D * b, 0, GY + D * (b + .2), c1, c2); q.fill();
+      if (i) {
+        q.save(); q.translate(0, -3); path(); q.strokeStyle = 'rgba(30,18,10,.28)'; q.lineWidth = 5; q.stroke(); q.restore();
+        path(); q.strokeStyle = 'rgba(255,232,196,.38)'; q.lineWidth = 1.6; q.stroke();
+      }
+    });
+    seed = 99;
+    const area = w * D;
+    for (let i = 0; i < area / 55; i++) {
+      q.fillStyle = rnd() < .5 ? 'rgba(255,236,204,.13)' : 'rgba(25,14,8,.17)';
+      q.fillRect(rnd() * w, GY + rnd() * D, 1 + rnd() * 2.2, .6 + rnd() * 1.4);
+    }
+    /* 地層のすじ */
+    for (let i = 0; i < area / 3200; i++) {
+      const x = rnd() * w, y = GY + D * (.3 + rnd() * .7), l = 8 + rnd() * 30;
+      q.strokeStyle = rnd() < .6 ? 'rgba(20,12,10,.28)' : 'rgba(255,238,214,.2)'; q.lineWidth = 1 + rnd();
+      q.beginPath(); q.moveTo(x, y); q.quadraticCurveTo(x + l * .5, y + (rnd() - .5) * 7, x + l, y + (rnd() - .5) * 9); q.stroke();
+    }
+    /* 小石 */
+    for (let i = 0; i < w / 6; i++) {
+      const x = rnd() * w, y = GY + D * (.04 + Math.pow(rnd(), 1.4) * .58), r = (1.2 + rnd() * rnd() * 6) * clamp(k, .55, 1.4), rot = rnd() * 3;
+      q.fillStyle = 'rgba(25,14,6,.35)'; q.beginPath(); q.ellipse(x + 1, y + 1.5, r * 1.4, r, rot, 0, 7); q.fill();
+      q.fillStyle = ['#bfae91', '#9a876d', '#7d6e5e', '#c9a97c'][i % 4]; q.beginPath(); q.ellipse(x, y, r * 1.4, r, rot, 0, 7); q.fill();
+      q.fillStyle = 'rgba(255,245,220,.4)'; q.beginPath(); q.ellipse(x - r * .35, y - r * .35, r * .6, r * .35, rot, 0, 7); q.fill();
+    }
+    /* 木の根 */
+    q.strokeStyle = 'rgba(228,200,158,.4)'; q.lineWidth = 1.1;
+    for (let i = 0; i < w / 34; i++) {
+      let x = rnd() * w, y = GY + 5; q.beginPath(); q.moveTo(x, y);
+      for (let j = 0; j < 4; j++) { x += (rnd() - .5) * 9; y += 2 + rnd() * D * .02; q.lineTo(x, y); }
+      q.stroke();
+    }
+    q.fillStyle = lin(q, 0, h - D * .35, 0, h, 'rgba(10,6,12,0)', 'rgba(10,6,12,.45)'); q.fillRect(0, h - D * .35, w, D * .35);
+    q.fillStyle = lin(q, 0, GY, 0, GY + D * .1, 'rgba(45,25,10,.55)', 'rgba(45,25,10,0)'); q.fillRect(0, GY, w, D * .1);
+  });
+
+  /* 地面といっしょに動く物 */
+  S.props = [];
+  seed = 73;
+  const trees = [0, 1, 2].map(i => sprite(U * 1.1, U * 1.45, dpr, U * .55, U * 1.4, q => {
+    if (i === 2) conifer(q, 0, 0, U * 1.1, '#2b5a34', '#5c9150'); else broadleaf(q, 0, 0, U * (i ? .82 : 1.05));
+  }));
+  const clear = x => ST.every(s => Math.abs(X(s.km) - x) > U * 1.35) && Math.abs(X(0) - x) > U * .3;
+  for (let x = U * .3; x < w; x += U * (.42 + rnd() * .55)) if (clear(x) && rnd() < .72)
+    S.props.push({ x, sp: trees[Math.floor(rnd() * 3)], k: .55 + rnd() * .4, lean: .09 });
+  const side = U * .62;
+  ST.forEach((s, i) => {
+    const x = X(s.km);
+    S.props.push({ x: x - U * 1.02, sp: houseSprite(side, '#5d6f86', '#ddd3bd', 1), k: 1, lean: .13 });
+    S.props.push({ x: x + U * .98, sp: houseSprite(side * .95, '#8a6a52', '#e6dcc4', i % 2 ? 2 : 1), k: 1, lean: .13 });
+  });
+  S.homes = ST.map(s => ({ s, x: X(s.km), sp: houseSprite(U, s.c, '#e2d3b4', 2) }));
+}
+
+/* ---------- 上から見た地図の下ごしらえ ---------- */
+function buildMap() {
+  const { w, h, dpr, X, sx, U, F } = S;
+  S.MY = Math.round(h * .55);
+  S.bg = layer(w, h, dpr, q => {
+    const res = 2.2, mw = Math.ceil(w / res), mh = Math.ceil(h / res);
+    const img = document.createElement('canvas'); img.width = mw; img.height = mh;
+    const ig = img.getContext('2d'), data = ig.createImageData(mw, mh);
+    const nz = noise(8), nz2 = noise(31);
+    const unit = w / 112;                              // 1km
+    const coast = kx => h * .86 - (nz(kx / 17, 2.5) - .5) * h * .26;   // 南（下）が海
+    const elev = (x, y) => {
+      const kx = x / unit, ky = y / unit;
+      let e = nz(kx / 13, ky / 13) * 1.25 - .34;
+      e += clamp((h * .38 - y) / h, 0, .4) * 1.2;      // 北は山地
+      e -= Math.max(0, 1 - Math.abs(y - S.MY) / (h * .2)) * .3;   // 町のあたりは平ら
+      return e;
+    };
+    for (let j = 0; j < mh; j++) for (let i = 0; i < mw; i++) {
+      const x = i * res, y = j * res, c = coast(x / unit) - y, p = (j * mw + i) * 4;
+      let r, g, b;
+      if (c < 0) {
+        const d = clamp(-c / (h * .12), 0, 1), v = (nz2(x / unit, y / unit * 2.4) - .5) * 16;
+        r = 92 - 58 * d + v; g = 165 - 72 * d + v; b = 190 - 52 * d + v;
+        if (c > -3) { r = 228; g = 240; b = 238; }
+      } else {
+        const e = elev(x, y), e2 = elev(x + 3, y + 3);
+        const shade = clamp((e - e2) * 9, -.42, .42);
+        const f = clamp((e - .3) / .35, 0, 1), m = clamp((e - .66) / .3, 0, 1);
+        const v = (nz2(x / unit * 1.7, y / unit * 1.7) - .5) * 46;
+        r = 156 - 76 * f + 56 * m + v * .5; g = 180 - 60 * f + 10 * m + v * .75; b = 112 - 44 * f + 32 * m + v * .35;
+        const l = 1 + shade; r *= l; g *= l; b *= l;
+        if (c < 5) { r = 232; g = 217; b = 168; }
+      }
+      data.data[p] = r; data.data[p + 1] = g; data.data[p + 2] = b; data.data[p + 3] = 255;
+    }
+    ig.putImageData(data, 0, 0); q.drawImage(img, 0, 0, mw * res, mh * res);
+    const line = (pts, width, color) => {
+      q.strokeStyle = color; q.lineWidth = width; q.lineCap = 'round'; q.beginPath();
+      q.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 6) q.bezierCurveTo(...pts.slice(i, i + 6)); q.stroke();
+    };
+    /* 田畑 */
+    seed = 61;
+    for (let i = 0; i < w * h / 1900; i++) {
+      const x = rnd() * w, y = S.MY + (rnd() - .5) * h * .34, a = unit * (1 + rnd() * 1.8);
+      if (y > coast(x / unit) - a || y < h * .25) continue;
+      q.fillStyle = ['rgba(216,205,118,.75)', 'rgba(140,178,84,.75)', 'rgba(186,200,110,.75)', 'rgba(112,152,76,.7)'][i % 4];
+      q.save(); q.translate(x, y); q.rotate(-.12 + rnd() * .1); q.fillRect(0, 0, a * 1.4, a * .8);
+      q.strokeStyle = 'rgba(245,240,200,.6)'; q.lineWidth = 1; q.strokeRect(0, 0, a * 1.4, a * .8); q.restore();
+    }
+    /* 川と道 */
+    const rx = X(41);
+    line([rx + unit * 4, -5, rx - unit * 5, h * .2, rx + unit * 7, h * .42, rx, h * .62, rx - unit * 5, h * .74, rx + unit * 2, h * .82, rx - unit, h * .94], Math.max(5, unit * 1.3), '#cfe4e3');
+    line([rx + unit * 4, -5, rx - unit * 5, h * .2, rx + unit * 7, h * .42, rx, h * .62, rx - unit * 5, h * .74, rx + unit * 2, h * .82, rx - unit, h * .94], Math.max(3, unit * .8), '#4f98bd');
+    for (const [wd, c] of [[Math.max(5, unit * .9), '#8d8674'], [Math.max(3, unit * .5), '#f4ecd2']])
+      line([0, h * .66, w * .2, h * .5, w * .34, h * .67, w * .52, h * .6, w * .68, h * .52, w * .84, h * .65, w, h * .53], wd, c);
+    /* 森 */
+    seed = 17;
+    for (let i = 0; i < w * h / 500; i++) {
+      const x = rnd() * w, y = rnd() * h * .82;
+      if (elev(x, y) < .42 || y > coast(x / unit) - 8) continue;
+      const r = unit * (.35 + rnd() * .4);
+      q.fillStyle = 'rgba(25,50,30,.35)'; q.beginPath(); q.arc(x + r * .45, y + r * .45, r, 0, 7); q.fill();
+      q.fillStyle = ['#4c7a43', '#5d8b4a', '#3f6d3e'][i % 3]; q.beginPath(); q.arc(x, y, r, 0, 7); q.fill();
+      q.fillStyle = 'rgba(200,230,140,.3)'; q.beginPath(); q.arc(x - r * .3, y - r * .3, r * .5, 0, 7); q.fill();
+    }
+    /* 町 */
+    seed = 29;
+    for (const s of ST) for (let i = 0; i < 46; i++) {
+      const a = rnd() * 7, d = Math.sqrt(rnd()) * U * 1.25, x = X(s.km) + Math.cos(a) * d * 1.15, y = S.MY + Math.sin(a) * d;
+      const b = unit * (.8 + rnd() * .8);
+      q.fillStyle = 'rgba(30,40,20,.35)'; q.fillRect(x + 2, y + 2, b * 1.3, b);
+      q.fillStyle = ['#d9cdb8', '#b9735f', '#7d92a4', '#e8e2d3'][i % 4]; q.fillRect(x, y, b * 1.3, b);
+      q.fillStyle = 'rgba(0,0,0,.18)'; q.fillRect(x, y + b / 2, b * 1.3, b / 2);
+    }
+  });
+  S.homes = ST.map(s => ({ s, x: X(s.km), sp: houseSprite(U * .74, s.c, '#e2d3b4', 1) }));
+}
+
+/* ---------- 景色を描く ---------- */
+function ringShape(q, cx, cy, rx, ry, color, dashed) {
+  if (rx <= 0 || ry <= 0) return;
+  const band = clamp(S.w * .022, 10, 30), inner = Math.max(0, 1 - band / rx);
+  q.save(); q.translate(cx, cy); q.scale(1, ry / rx);
+  const a = q.createRadialGradient(0, 0, rx * inner, 0, 0, rx);
+  a.addColorStop(0, color + '00'); a.addColorStop(1, color + '9c');
+  q.fillStyle = a; q.beginPath(); q.arc(0, 0, rx, 0, 7); q.arc(0, 0, rx * inner, 7, 0, true); q.fill();
+  q.restore();
+  const lw = clamp(S.w * .0042, 3, 6.5);
+  q.beginPath(); q.ellipse(cx, cy, rx, ry, 0, 0, 7);
+  q.setLineDash([]); q.strokeStyle = 'rgba(12,20,30,.6)'; q.lineWidth = lw + 3; q.stroke();
+  q.setLineDash(dashed ? [lw * 3, lw * 1.6] : []); q.strokeStyle = color; q.lineWidth = lw; q.stroke(); q.setLineDash([]);
+}
+function blit(q, sp, x, y, k, shear) {
+  q.save(); q.translate(x, y); if (shear) q.transform(1, 0, shear, 1, 0, 0);
+  q.drawImage(sp.c, -sp.ox * k, -sp.oy * k, sp.w * k, sp.h * k); q.restore();
+}
+function star(q, x, y, r) {
+  const p = reduce.matches ? 1 : 1 + .14 * Math.sin(t * 5);
+  glow(q, x, y, r * 2.6, 'rgba(255,220,100,.7)', 'rgba(255,220,100,0)');
+  q.beginPath();
+  for (let i = 0; i < 20; i++) { const rr = (i % 2 ? r * .5 : r) * p, a = i * Math.PI / 10; q.lineTo(x + rr * Math.cos(a), y + rr * Math.sin(a)); }
+  q.closePath(); q.fillStyle = '#ffe36e'; q.fill(); q.strokeStyle = '#9b2f0e'; q.lineWidth = 2.5; q.stroke();
+}
+function shakeLines(q, x, y, r, m) {
+  if (m < .3 || reduce.matches) return;
+  q.save(); q.lineCap = 'round'; q.globalAlpha = Math.min(1, (m - .25) * 2.2);
+  for (const side of [-1, 1]) for (let i = 0; i < 2; i++) {
+    const a = side > 0 ? 0 : Math.PI;
+    q.beginPath(); q.arc(x, y, r + i * r * .2, a - .42, a + .42);
+    q.strokeStyle = 'rgba(60,30,10,.55)'; q.lineWidth = 6; q.stroke(); q.strokeStyle = '#fff'; q.lineWidth = 3; q.stroke();
+  }
+  q.restore();
+}
+/* 小さいゆれ：細い線を1組 */
+function fineLines(q, x, y, r) {
+  if (reduce.matches) return;
+  q.save(); q.lineCap = 'round';
+  for (const a of [0, Math.PI]) {
+    q.beginPath(); q.arc(x, y, r, a - .28, a + .28);
+    q.strokeStyle = 'rgba(60,30,10,.5)'; q.lineWidth = 3.6; q.stroke(); q.strokeStyle = '#fff'; q.lineWidth = 1.8; q.stroke();
+  }
+  q.restore();
+}
+const WAVES = [[VP, '80,184,255'], [VS, '255,142,40']];
+/* 波が地点に届いた瞬間の光と輪（時刻だけで決まるので、つまみで戻しても同じ） */
+function burst(q, x, y, d, U, flat) {
+  if (reduce.matches) return;
+  for (const [v, c] of WAVES) {
+    const a = t - d / v; if (a <= 0 || a >= 3.2) continue;
+    const p = a / 3.2, fade = 1 - p;
+    glow(q, x, y, U * (.7 + p * .5), 'rgba(' + c + ',' + (.85 * fade * fade) + ')', 'rgba(' + c + ',0)');
+    for (const k of [1, .62]) {
+      const r = U * k * (.45 + 1.5 * p);
+      q.beginPath(); q.ellipse(x, y, r, r * flat, 0, 0, 7);
+      q.strokeStyle = 'rgba(255,255,255,' + fade * .9 + ')'; q.lineWidth = 2 + 6 * fade; q.stroke();
+      q.strokeStyle = 'rgba(' + c + ',' + fade + ')'; q.lineWidth = 1 + 3.5 * fade; q.stroke();
+    }
+  }
+}
+function dust(q, x, y, U, d) {
+  const a = t - d / VS;
+  if (reduce.matches || a <= 0 || a >= 6) return;
+  const p = a / 6;
+  for (let i = 0; i < 14; i++) {
+    const r1 = (i * .618) % 1, r2 = (i * .377) % 1, side = i % 2 ? 1 : -1;
+    const px = x + side * U * (.5 + r1 * .35 + p * r2 * .8), py = y - U * (.04 + Math.sin(Math.min(1, p * 1.4) * Math.PI * .7) * r2 * .42);
+    const rad = U * (.11 + r1 * .13) * (.6 + p * 1.4);
+    glow(q, px, py, rad, 'rgba(205,176,128,' + .95 * (1 - p) + ')', 'rgba(214,192,150,0)');
+  }
+}
+
+/* 見出し札（地点の名前と、震源からのきょり） */
+function plate(q, s, x, y) {
+  const F = S.F, label = (S.w >= 700 ? '震源から' : '') + s.d + 'km';
+  q.font = '700 ' + F + 'px ' + FONT;
+  const tw = q.measureText(label).width, wpx = tw + F * 2.2, hpx = F * 1.6;
+  x = clamp(x, wpx / 2 + 3, S.w - wpx / 2 - 3);
+  /* せまい画面では、となりの札と重ならないようにBを1段上げる */
+  if (s.l === 'B' && (ST[2].km - ST[1].km) * S.sx < wpx + 6) y = Math.max(hpx / 2 + 2, y - hpx - 3);
+  rrect(q, x - wpx / 2, y - hpx / 2, wpx, hpx, hpx / 2);
+  q.fillStyle = 'rgba(255,255,255,.95)'; q.fill(); q.strokeStyle = s.c; q.lineWidth = 2.5; q.stroke();
+  q.fillStyle = s.c; q.beginPath(); q.arc(x - wpx / 2 + hpx / 2, y, hpx / 2 - 2, 0, 7); q.fill();
+  text(q, s.l, x - wpx / 2 + hpx / 2, y + 1, F, '#fff');
+  text(q, label, x + F * .72, y + 1, F, '#14212c');
+}
+function ruby(q, main, sub, x, y, size, color, halo, align) {
+  text(q, main, x, y, size, color, align, halo);
+  q.font = '700 ' + size + 'px ' + FONT;
+  const mw = q.measureText(main).width;
+  const cx = align === 'left' ? x + mw / 2 : x;
+  text(q, sub, cx, y - size * .86, Math.max(10, size * .58), color, 'center', halo);
+}
+
+function drawSection() {
+  const q = sg, { w, h, F, sx, sy, X, GY, U, HY, amp } = S;
+  const soft = reduce.matches ? .35 : 1;
+  const disp = (x, at = t) => { const km = x / sx + S.k0; return dspScene(Math.hypot(km, DEP), at); };
+  const surf = x => GY - disp(x) * amp * soft;
+  const step = w > 900 ? 3 : 2;
+  const pts = []; for (let x = 0; x < w + step; x += step) pts.push(surf(x));
+  const trace = (dy, f) => { q.beginPath(); pts.forEach((y, i) => q.lineTo(i * step, GY + (y - GY) * f + dy)); };
+
+  q.drawImage(S.sky, 0, 0, w, h);
+  for (const c of S.clouds) {
+    const span = w + c.w, x = ((c.x + (reduce.matches ? 0 : t * c.v * w / 900) + c.w / 2) % span) - c.w / 2;
+    q.drawImage(c.c, x - c.w / 2, c.y - c.h / 2, c.w, c.h);
+  }
+  q.drawImage(S.land, 0, 0, w, h);
+  q.save(); trace(0, 1); q.lineTo(w + step, h); q.lineTo(0, h); q.closePath(); q.clip();
+  q.drawImage(S.soil, 0, 0, w, h);
+  /* 波が通った所は、地面がうねる */
+  if (t > 0) for (const [dy, f, a] of [[h * .045, .9, .5], [h * .09, .6, .32]]) {
+    trace(dy, f); q.strokeStyle = 'rgba(40,22,10,' + a + ')'; q.lineWidth = 4; q.stroke();
+    trace(dy - 2.5, f); q.strokeStyle = 'rgba(255,230,190,' + a + ')'; q.lineWidth = 1.8; q.stroke();
+  }
+  ringShape(q, X(0), HY, t * VP * sx, t * VP * sy, PCOL, false);
+  ringShape(q, X(0), HY, t * VS * sx, t * VS * sy, SCOL, true);
+  if (t > 0 && t < 3 && !reduce.matches) {
+    const p = t / 3;
+    glow(q, X(0), HY, U * (.8 + p * 2.6), 'rgba(255,244,190,' + (1 - p) + ')', 'rgba(255,150,60,0)');
+  }
+  /* 震源と各地点を結ぶ線 */
+  q.setLineDash([3, 7]); q.strokeStyle = 'rgba(255,255,255,.55)'; q.lineWidth = 2;
+  for (const s of ST) { q.beginPath(); q.moveTo(X(0), HY); q.lineTo(X(s.km), surf(X(s.km))); q.stroke(); }
+  q.setLineDash([]);
+  q.restore();
+
+  /* 草の地表 */
+  q.lineJoin = 'round';
+  const g = clamp(h * .022, 6, 13);
+  trace(g * .42, 1); q.strokeStyle = '#4d742f'; q.lineWidth = g; q.stroke();
+  trace(g * .1, 1); q.strokeStyle = '#79a843'; q.lineWidth = g * .55; q.stroke();
+  trace(-g * .14, 1); q.strokeStyle = '#b4d568'; q.lineWidth = Math.max(1.5, g * .18); q.stroke();
+  /* 波が地表に届いた所を光らせ、後ろに尾を引かせる */
+  if (t > 0) for (const [v, c] of WAVES) {
+    const r = v * t; if (r <= DEP) continue;
+    const d = Math.sqrt(r * r - DEP * DEP);
+    for (const side of [-1, 1]) {
+      const km = side * d; if (km <= S.k0 || km >= S.k1 + 14) continue;
+      const head = X(km), tail = X(side * Math.max(0, d - 16));
+      if (Math.abs(head - tail) < 1) continue;
+      q.save(); q.beginPath(); q.rect(Math.min(head, tail), 0, Math.abs(head - tail), h); q.clip();
+      for (const [lw, al] of [[g * 2.4, .35], [g * .8, .9]]) {
+        trace(-g * .1, 1); q.lineWidth = lw;
+        q.strokeStyle = lin(q, tail, 0, head, 0, 'rgba(' + c + ',0)', 'rgba(' + c + ',' + al + ')'); q.stroke();
+      }
+      q.restore();
+      glow(q, head, surf(head), U * .5, 'rgba(' + c + ',.95)', 'rgba(' + c + ',0)');
+      glow(q, head, surf(head), U * .16, 'rgba(255,255,255,.95)', 'rgba(255,255,255,0)');
+    }
+  }
+  for (const o of S.homes) burst(q, o.x, surf(o.x) + 3, o.s.d, U, .24);
+
+  for (const p of S.props) {
+    const d = disp(p.x) * soft, late = disp(p.x, Math.max(0, t - .16)) * soft;
+    q.fillStyle = 'rgba(16,40,14,.22)'; q.beginPath(); q.ellipse(p.x - U * .16 * p.k, surf(p.x) + 4, U * .34 * p.k, U * .055 * p.k, 0, 0, 7); q.fill();
+    blit(q, p.sp, p.x + d * U * p.lean * .5, surf(p.x) + 3, p.k, late * p.lean * 1.5);
+  }
+  for (const o of S.homes) {
+    const d = disp(o.x) * soft, y = surf(o.x) + 3, m = level(o.s.d, t);
+    q.fillStyle = 'rgba(14,36,10,.26)'; q.beginPath(); q.ellipse(o.x - U * .28, y + 1, U * .92, U * .11, 0, 0, 7); q.fill();
+    q.fillStyle = 'rgba(14,36,10,.3)'; q.beginPath(); q.ellipse(o.x + U * .08, y, U * .7, U * .07, 0, 0, 7); q.fill();
+    blit(q, o.sp, o.x + d * U * .2, y, 1, d * .26);
+    dust(q, o.x + U * .1, y, U, o.s.d);
+    shakeLines(q, o.x + U * .12, y - U * .62, U * .92, m * clamp((t - o.s.d / VS) * 1.5, 0, 1));
+    if (isSmall(o.s.d, t)) fineLines(q, o.x + U * .12, y - U * .62, U * .86);
+    plate(q, o.s, o.x, Math.max(F, y - U * 1.55 - F * .7));
+  }
+
+  /* 震源と、深さ */
+  const ex = X(0), sr = clamp(U * .24, 9, 19);
+  q.strokeStyle = 'rgba(255,255,255,.9)'; q.lineWidth = 2;
+  const bx = ex - Math.min(sr * 2, ex - 5);
+  q.beginPath(); q.moveTo(bx, GY + 12); q.lineTo(bx, HY); q.moveTo(bx - 4, GY + 12); q.lineTo(bx + 4, GY + 12); q.moveTo(bx - 4, HY); q.lineTo(bx + 4, HY); q.stroke();
+  text(q, '深さ20km', bx + 6, GY + (HY - GY) * .5, F, '#fff', 'left', 'rgba(35,20,8,.9)');
+  star(q, ex, HY, sr);
+  ruby(q, '震源', 'しんげん', ex + sr * 1.3, HY + F * .35, F * 1.1, '#fff', 'rgba(35,20,8,.9)', 'left');
+}
+
+function drawMap() {
+  const q = sg, { w, h, F, sx, X, U, MY } = S;
+  const soft = reduce.matches ? .3 : 1;
+  q.drawImage(S.bg, 0, 0, w, h);
+  const hr = v => { const r = t * v; return r > DEP ? Math.sqrt(r * r - DEP * DEP) * sx : 0; };
+  if (t > 0 && VP * t <= DEP + 3) {
+    const p = Math.min(1, VP * t / DEP), beat = reduce.matches ? 0 : Math.sin(t * 6) * .08;
+    glow(q, X(0), MY, U * (.9 + p * 1.2 + beat), 'rgba(255,214,70,1)', 'rgba(255,190,60,0)');
+    q.beginPath(); q.arc(X(0), MY, U * (.45 + p * .7 + beat), 0, 7); q.strokeStyle = 'rgba(255,255,255,.8)'; q.lineWidth = 3; q.stroke();
+  }
+  ringShape(q, X(0), MY, hr(VP), hr(VP), PCOL, false);
+  ringShape(q, X(0), MY, hr(VS), hr(VS), SCOL, true);
+  for (const o of S.homes) {
+    const d = dspScene(o.s.d, t) * soft, m = level(o.s.d, t), y = MY + U * .3;
+    if (m > 0) {
+      q.beginPath(); q.arc(o.x, MY, U * (.72 + Math.abs(d) * .3), 0, 7);
+      q.strokeStyle = 'rgba(255,255,255,.9)'; q.lineWidth = 2 + m * 7; q.stroke();
+    }
+    q.fillStyle = 'rgba(245,240,220,.85)'; q.beginPath(); q.arc(o.x, MY, U * .66, 0, 7); q.fill();
+    q.strokeStyle = o.s.c; q.lineWidth = 3; q.stroke();
+    blit(q, o.sp, o.x + d * U * .22 - U * .08, y, 1, d * .24);
+    burst(q, o.x, MY, o.s.d, U, 1);
+    shakeLines(q, o.x, MY, U * .84, m * clamp((t - o.s.d / VS) * 1.5, 0, 1));
+    if (isSmall(o.s.d, t)) fineLines(q, o.x, MY, U * .82);
+    plate(q, o.s, o.x, MY + U * .7 + F);
+  }
+  star(q, X(0), MY, clamp(U * .26, 9, 20));
+  ruby(q, '震央', 'しんおう', X(0), MY + clamp(U * .26, 9, 20) + F * 1.7, F * 1.05, '#14212c', 'rgba(255,255,255,.95)');
+  text(q, '震源の真上', X(0), MY + clamp(U * .26, 9, 20) + F * 3, F * .85, '#14212c', 'center', 'rgba(255,255,255,.95)');
+}
+
+function drawScene() {
+  if (quiz || !S) return;
+  const q = sg; q.setTransform(scv.width / S.w, 0, 0, scv.height / S.h, 0, 0);
+  if (map) drawMap(); else drawSection();
+  if (names && t > 0) {
+    const F = S.F, bw = F * 9.4, bh = F * 3.5, x = 6, y = 6;
+    rrect(q, x, y, bw, bh, 8); q.fillStyle = 'rgba(14,28,40,.86)'; q.fill();
+    [[PCOL, 'P波（はやい）', false], [SCOL, 'S波（おそい）', true]].forEach(([c, nm, dash], i) => {
+      const yy = y + bh * (.29 + i * .43);
+      q.strokeStyle = c; q.lineWidth = 5; q.setLineDash(dash ? [8, 4] : []);
+      q.beginPath(); q.moveTo(x + 8, yy); q.lineTo(x + 8 + F * 1.8, yy); q.stroke(); q.setLineDash([]);
+      text(q, nm, x + 14 + F * 1.8, yy + 1, F, '#fff', 'left');
+    });
+  }
+}
+
+/* ---------- ゆれの記録 ---------- */
+function buildRec() {
+  const { w, h, dpr } = size(rcv);
+  const rows = quiz ? 4 : 3;
+  const axis = clamp(h * .085, 24, 40), top = clamp(h * .03, 6, 14);
+  const rowH = (h - axis - top) / rows;
+  const F = clamp(Math.min(rowH * .27, w / 30), 13.5, 26);
+  const left = F * 6, right = F * 1.6;
+  const X = s => left + s * (w - left - right) / END;
+  R = { w, h, dpr, F, rows, axis, top, rowH, left, X };
+}
+function wave(q, d, upto, y, a) {
+  const stepS = END / Math.max(600, (R.w - R.left) * 1.5);
+  q.beginPath(); q.moveTo(R.X(0), y);
+  for (let s = 0; s <= upto + 1e-6; s += stepS) q.lineTo(R.X(s), y - dsp(d, s) * a);
+  q.strokeStyle = '#17242f'; q.lineWidth = clamp(R.w / 560, 1.6, 3); q.lineJoin = 'round'; q.stroke();
+}
+function arrivalLines(q, d, upto, y, a, label) {
+  [[VP, '#0a6dae', 'P波', false], [VS, '#c24f00', 'S波', true]].forEach(([v, c, nm, dash]) => {
+    const at = d / v; if (upto < at) return;
+    q.strokeStyle = c; q.lineWidth = 3.5; q.setLineDash(dash ? [7, 4] : []);
+    q.beginPath(); q.moveTo(R.X(at), y - a); q.lineTo(R.X(at), y + a); q.stroke(); q.setLineDash([]);
+    if (label) text(q, nm, R.X(at) - 4, y - a * .66, R.F * .95, c, 'right', '#fbf8ee');
+  });
+}
+/* 小さいゆれ（P波が届いてからS波が届くまで）と、その後の大きいゆれをうすく塗る */
+function spans(q, d, upto, y, a) {
+  const tp = d / VP, ts = d / VS;
+  const part = (from, to, color) => { if (upto > from) { q.fillStyle = color; q.fillRect(R.X(from), y - a, R.X(Math.min(upto, to)) - R.X(from), a * 2); } };
+  part(tp, ts, 'rgba(56,150,245,.17)'); part(ts, END, 'rgba(255,138,43,.11)');
+}
+function spanNames(q, d, upto, y, a) {
+  const tp = d / VP, ts = d / VS, size = clamp(R.F * .72, 11, 18);
+  const put = (from, to, names, color, atEnd) => {
+    if (upto <= from || (atEnd && upto - from < (R.rowH < 70 ? 16 : 8))) return;
+    const x0 = R.X(from), x1 = R.X(Math.min(upto, to));
+    q.font = '700 ' + size + 'px ' + FONT;
+    const hit = names.find(n => q.measureText(n[0] + n[1] + n[2]).width + 10 <= x1 - x0);
+    if (!hit) return;
+    const [pre, word, post, kana] = hit;
+    const wPre = q.measureText(pre).width, wWord = q.measureText(word).width, total = q.measureText(pre + word + post).width;
+    const left = atEnd ? x1 - total - 5 : x0 + (x1 - x0 - total) / 2, yy = y + a - size * .62;
+    text(q, pre + word + post, left, yy, size, color, 'left', 'rgba(251,248,238,.92)');
+    text(q, kana, left + wPre + wWord / 2, yy - size * .8, Math.max(8, size * .55), color, 'center', 'rgba(251,248,238,.92)');
+  };
+  put(tp, ts, [['小さいゆれ（', '初期微動', '）', 'しょきびどう'], ['', '初期微動', '', 'しょきびどう']], '#0a5c8f', false);
+  put(ts, END, [['大きいゆれ（', '主要動', '）', 'しゅようどう'], ['', '主要動', '', 'しゅようどう']], '#a84400', true);
+}
+function drawRec() {
+  if (!R) return;
+  const q = rg, { w, h, F, rows, axis, top, rowH, left, X } = R;
+  q.setTransform(rcv.width / w, 0, 0, rcv.height / h, 0, 0);
+  q.fillStyle = '#fbf8ee'; q.fillRect(0, 0, w, h);
+  const cur = quiz ? END : t;
+  const list = quiz ? [{ l: '？', d: Q[qi].d, c: '#7a3fb0', ask: true }, ...ST] : ST;
+  list.forEach((s, i) => {
+    const y0 = top + rowH * i;
+    if (s.ask) { q.fillStyle = '#efe3fb'; q.fillRect(0, y0, w, rowH); }
+    else if (i % 2) { q.fillStyle = 'rgba(120,100,60,.055)'; q.fillRect(0, y0, w, rowH); }
+  });
+  for (let s = 0; s <= END; s++) {
+    const five = s % 5 === 0, every = X(5) - X(0) < F * 1.9 ? 10 : 5;
+    q.strokeStyle = five ? '#aaa28a' : quiz ? '#d0c9b4' : '#e2ddcc'; q.lineWidth = five ? 1.5 : 1;
+    q.beginPath(); q.moveTo(X(s), top); q.lineTo(X(s), h - axis + 4); q.stroke();
+    if (s % every === 0) text(q, String(s), X(s), h - axis / 2, Math.min(F, axis * .62), '#2c3a46');
+  }
+  text(q, '秒', X(0) - F * 1.6, h - axis / 2, Math.min(F, axis * .62), '#2c3a46');
+  list.forEach((s, i) => {
+    const y = top + rowH * (i + .5), a = rowH * .46;
+    if (i) { q.strokeStyle = '#b9b19a'; q.lineWidth = 1; q.beginPath(); q.moveTo(0, top + rowH * i); q.lineTo(w, top + rowH * i); q.stroke(); }
+    q.strokeStyle = 'rgba(23,36,47,.3)'; q.lineWidth = 1; q.beginPath(); q.moveTo(X(0), y); q.lineTo(X(END), y); q.stroke();
+    const br = Math.min(F * .82, rowH * .36);
+    q.fillStyle = s.c; q.beginPath(); q.arc(br + 5, y, br, 0, 7); q.fill();
+    text(q, s.l, br + 5, y + 1, br * 1.25, '#fff');
+    text(q, s.ask ? (solved ? s.d + 'km' : '？km') : s.d + 'km', br * 2 + 9, y + 1, F, '#17242f', 'left');
+    const marked = quiz ? solved : names;
+    if (marked) spans(q, s.d, cur, y, a);
+    wave(q, s.d, cur, y, a);
+    if (marked) arrivalLines(q, s.d, cur, y, a, !quiz);
+    if (marked && !quiz) spanNames(q, s.d, cur, y, a);
+  });
+  if (!quiz) {
+    q.strokeStyle = '#d98f00'; q.lineWidth = 3; q.beginPath(); q.moveTo(X(t), 2); q.lineTo(X(t), h - axis + 6); q.stroke();
+    q.fillStyle = '#d98f00'; q.beginPath(); q.moveTo(X(t) - 7, 0); q.lineTo(X(t) + 7, 0); q.lineTo(X(t), 9); q.fill();
+  }
+}
+
+/* ---------- キャラクター ---------- */
+const chars = { nagira: $('nagira'), budoka: $('budoka'), spirit: $('spirit') };
+function say(who, html, pose) {
+  const el = chars[who], b = el.querySelector('.say');
+  if (b.dataset.v !== html) {
+    b.dataset.v = html; b.innerHTML = html;
+    b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+  }
+  if (pose) { const img = el.querySelector('img'), src = 'img/' + pose + '.webp'; if (img.getAttribute('src') !== src) img.setAttribute('src', src); }
+}
+const lines = (...a) => a.map(s => '<span>' + s + '</span>').join('');
+function speaker(who) { for (const k in chars) chars[k].classList.toggle('on', k === who); }
+function talk() {
+  if (quiz) return;
+  if (t <= 0) say('nagira', lines('地震が起きたら、', '家を見てね'), 'nagira-explain');
+  else if (t < 12) say('nagira', lines('どんな', 'ゆれ方かな？'), 'nagira-think');
+  else say('nagira', lines('ゆれが', '2回きてる？'), 'nagira-hmm');
+  if (t >= END) say('budoka', lines('小さいゆれの', '長さを', 'くらべて！'));
+  else if (t <= 0) say('budoka', lines('遠い所は', 'どうゆれる？'));
+  else say('budoka', lines('A・B・Cを', 'くらべよう！'));
+  speaker(t <= 0 ? 'nagira' : t < 12 ? 'spirit' : t < 22 ? 'nagira' : 'budoka');
+  const under = t > 0 && t < END;
+  say('spirit', t <= 0 ? lines('地下を', '見てみよう') : t < END ? (map ? (VP * t <= DEP ? lines('地下から', '波が来るよ') : lines('波が', '広がるよ')) : lines('地下を', '波が進むよ')) : lines('もう一度', '見てみる？'));
+  /* 土の精霊は、ゆれが来ると反応する */
+  const d = under ? dsp(DEP, t) : 0, moving = under && Math.abs(level(DEP, t)) > .15 && running && !reduce.matches;
+  chars.spirit.classList.toggle('quake', moving);
+  chars.spirit.style.setProperty('--gx', (moving ? d * 6 : 0) + 'px');
+  chars.spirit.style.setProperty('--gy', (moving ? Math.abs(d) * -3 : 0) + 'px');
+  /* 武闘家は、Cに大きいゆれが届くと飛び上がる */
+  const jump = running && !reduce.matches && t >= 30 && t < 33 ? Math.abs(Math.sin((t - 30) * Math.PI / 1.5)) * 14 : 0;
+  chars.budoka.querySelector('img').style.transform = 'translateX(-50%) translateY(' + -jump + 'px)';
+}
+
+/* ---------- 操作 ---------- */
+const svg = d => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
+const ICON = {
+  play: svg('M6 3.5v17L20.5 12z'),
+  pause: svg('M6 4h4.5v16H6zM13.5 4H18v16h-4.5z'),
+  again: svg('M12 5a7 7 0 1 1-6.7 9h2.7a4.4 4.4 0 1 0 4.2-6.4V11L6.8 6.3 12.2 1.6z'),
+};
+function fade(el) { el.classList.remove('fade'); void el.offsetWidth; el.classList.add('fade'); }
+let shown = '';
+function draw() {
+  drawScene(); drawRec(); talk();
+  $('t').value = t; $('to').value = Math.floor(t + 1e-6) + '秒';
+  $('t').style.setProperty('--p', t / END * 100 + '%');
+  const [icon, label] = running ? ['pause', 'とめる'] : t >= END ? ['again', 'もう一度'] : t > 0 ? ['play', 'つづき'] : ['play', '地震'];
+  if (shown !== label) { shown = label; $('play').innerHTML = ICON[icon] + '<span>' + label + '</span>'; }
+  $('play').classList.toggle('invite', !running && (t <= 0 || t >= END));
+}
+function stop() { running = false; cancelAnimationFrame(raf); raf = 0; }
+function tick(now) {
+  if (!running) return;
+  t = Math.min(END, t + clamp((now - last) / 1000, 0, .1) * RATE); last = now;
+  if (t >= END) running = false;
+  draw();
+  if (running) raf = requestAnimationFrame(tick);
+}
+function start() {
+  stop(); if (t >= END) { t = 0; fade($('stage')); }
+  running = true; last = performance.now(); raf = requestAnimationFrame(tick);
+}
+$('play').onclick = () => { if (running) stop(); else start(); draw(); };
+$('t').addEventListener('input', e => { stop(); t = +e.target.value; draw(); });
+$('n').onclick = () => { names = !names; $('n').setAttribute('aria-pressed', names); draw(); };
+function setView(m) {
+  map = m; $('vs').setAttribute('aria-pressed', !m); $('vm').setAttribute('aria-pressed', m);
+  buildScene(); draw(); fade($('sceneBox'));
+}
+$('vs').onclick = () => { if (map) setView(false); };
+$('vm').onclick = () => { if (!map) setView(true); };
+
+/* ---------- 問題（9時間目） ---------- */
+const Q = [
+  { d: 48, ch: [24, 48, 72, 96], hint: ['小さいゆれの', '長さを', 'A・B・Cと', 'くらべよう'] },
+  { d: 72, ch: [42, 54, 72, 96], hint: ['大きいゆれは', '何秒から？', '下の目もりを', '見よう'] },
+  { d: 108, ch: [72, 84, 96, 108], hint: ['小さいゆれは', '何秒間？', '目もりで', '数えよう'] },
+];
+let qi = 0, solved = false, finished = false;
+function showQuestion() {
+  solved = false; finished = false;
+  $('qtext').innerHTML = lines('問題' + (qi + 1) + '／3　', '「？」の地点は、', '<ruby>震源<rt>しんげん</rt></ruby>から何km？');
+  $('result').innerHTML = ''; $('next').hidden = true;
+  $('choices').replaceChildren(...Q[qi].ch.map(km => {
+    const b = document.createElement('button'); b.textContent = km + 'km'; b.onclick = () => answer(km, b); return b;
+  }));
+  say('nagira', lines('ゆれの記録から', '考えよう'), 'nagira-think');
+  drawRec();
+}
+function answer(km, btn) {
+  if (solved) return;
+  const q = Q[qi];
+  if (km !== q.d) {
+    btn.classList.add('ng'); btn.disabled = true;
+    $('result').innerHTML = lines('ちがうみたい。', 'もう一度考えよう。');
+    say('nagira', lines('ヒント：', ...q.hint), 'nagira-hmm');
+    return;
+  }
+  solved = true; btn.classList.add('ok');
+  for (const b of $('choices').children) if (b !== btn) b.disabled = true;
+  const sec = q.d / VS - q.d / VP;
+  $('result').innerHTML = lines('正解！', '小さいゆれは', q.d / VP + '秒から' + q.d / VS + '秒までの', sec + '秒間', '（30kmは' + (30 / VS - 30 / VP) + '秒間）。');
+  say('nagira', lines('記録から', 'きょりが分かったね'), 'nagira-ok');
+  $('next').hidden = false;
+  $('next').textContent = qi === Q.length - 1 ? 'もう一度 ↺' : '次の問題 →';
+  drawRec();
+}
+$('next').onclick = () => { if (!solved) return; qi = (qi + 1) % Q.length; showQuestion(); fade($('recBox')); };
+function setQuiz(on) {
+  stop(); quiz = on; document.body.classList.toggle('quiz', on);
+  if (on) { qi = 0; speaker('nagira'); buildRec(); showQuestion(); buildRec(); drawRec(); }
+  else { resize(); }
+  fade($('stage'));
+}
+$('toQuiz').onclick = () => setQuiz(true);
+$('back').onclick = () => setQuiz(false);
+
+/* ---------- はじめ ---------- */
+let pending = 0, lastSize = '';
+function resize() {
+  const a = $('sceneBox').getBoundingClientRect(), b = $('recBox').getBoundingClientRect();
+  lastSize = [a.width, a.height, b.width, b.height, devicePixelRatio].map(Math.round).join();
+  if (!quiz) buildScene();
+  buildRec();
+  if (quiz) drawRec(); else draw();
+}
+function queueResize() {
+  cancelAnimationFrame(pending);
+  pending = requestAnimationFrame(() => {
+    const a = $('sceneBox').getBoundingClientRect(), b = $('recBox').getBoundingClientRect();
+    if ([a.width, a.height, b.width, b.height, devicePixelRatio].map(Math.round).join() !== lastSize) resize();
+  });
+}
+new ResizeObserver(queueResize).observe($('sceneBox'));
+new ResizeObserver(queueResize).observe($('recBox'));
+addEventListener('resize', queueResize);
+const onReduce = () => { if (!quiz) draw(); };
+if (reduce.addEventListener) reduce.addEventListener('change', onReduce); else reduce.addListener(onReduce);
+
+/* #t=21&view=map&names=1 や #quiz で、その場面から開ける */
+const hash = new URLSearchParams(location.hash.slice(1));
+t = clamp(+hash.get('t') || 0, 0, END);
+names = hash.get('names') === '1'; $('n').setAttribute('aria-pressed', names);
+map = hash.get('view') === 'map'; $('vs').setAttribute('aria-pressed', !map); $('vm').setAttribute('aria-pressed', map);
+resize();
+if (hash.has('quiz')) { setQuiz(true); scrollTo(0, 0); }
+</script>
+</body>
+</html>
