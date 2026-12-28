@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<title>磁界ラボ</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top">
+  <h1>磁界ラボ<small>2年　電気の世界</small></h1>
+  <nav class="tabs" aria-label="調べる物">
+    <button data-mode="magnet">磁石</button><button data-mode="wire">導線</button><button data-mode="coil">コイル</button>
+  </nav>
+  <button class="pill quizbtn" id="quizBtn">問題へ</button>
+  <button class="pill" id="soundBtn"></button>
+</header>
+<main id="main">
+  <section class="bench">
+    <p class="tip" id="tip"></p>
+    <div class="deskwrap"><svg id="desk" role="application" aria-label="磁界の図。指で方位磁針を置く"></svg></div>
+    <div class="tools">
+      <button id="linesBtn" aria-pressed="false">磁力線を見る</button>
+      <button id="handBtn" aria-pressed="false">右手で確かめる</button>
+      <button id="clearBtn">全部消す</button>
+    </div>
+    <p class="note" id="note"></p>
+  </section>
+  <aside class="side">
+    <div id="lab">
+      <div class="card">
+        <h2>方位磁針を置く</h2>
+        <p>図を指でタッチ。置いた後は、指で動かせる。</p>
+        <button class="act" id="addBtn">1つ置く</button>
+        <p class="key"><i class="red"></i>赤い側が針のN極</p>
+      </div>
+      <div class="card" id="curCard">
+        <h2>電流の向き</h2>
+        <button class="act" id="flipBtn">逆にする</button>
+        <h2>電流の大きさ</h2>
+        <div class="seg" role="group" aria-label="電流の大きさ"><button data-amp="0">0</button><button data-amp="1">小</button><button data-amp="2">大</button></div>
+        <p class="key"><b class="sym">●</b>手前に来る<b class="sym">×</b>奥へ行く</p>
+      </div>
+    </div>
+    <div id="quiz" hidden>
+      <div class="card">
+        <h2 id="qNo"></h2>
+        <div id="choices" class="choices"></div>
+        <div id="result" aria-live="polite"></div>
+      </div>
+    </div>
+    <div class="chara" id="chara" aria-live="polite"></div>
+  </aside>
+</main>
+<script src="js/field.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
