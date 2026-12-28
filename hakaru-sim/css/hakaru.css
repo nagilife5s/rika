@@ -1,0 +1,161 @@
+/* はかるラボだけの配置（共通の見た目は app.css＝回路ラボと同じ） */
+main[hidden]{display:none!important}
+#bench{display:grid;gap:10px;padding:10px;min-height:0;grid-template-columns:minmax(0,1fr) clamp(280px,29vw,420px);grid-template-rows:minmax(0,1fr)}
+#bench>.bench{grid-area:1/1}
+#bench>.panel{grid-area:1/2}
+.card .ic svg{height:clamp(70px,14vh,120px);width:100%;max-width:220px}
+.qbar{display:flex;align-items:center;gap:10px;flex:none}
+.qbar .qtext{flex:1;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:4px 12px;font-size:.95rem}
+.qnums.four{grid-template-columns:repeat(4,46px);flex:none}
+.missions{display:flex;gap:6px;list-style:none;flex:1;justify-content:center;flex-wrap:wrap}
+.missions li{background:var(--panel);border:2px solid var(--line);border-radius:999px;padding:3px 14px;font-weight:700;font-size:.92rem;white-space:nowrap}
+.missions li.done{border-color:var(--gold);color:var(--gold)}
+.panel{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0}
+.meters{display:flex;flex-direction:column;gap:8px;min-height:0}
+.mcard{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:6px 8px;display:flex;flex-direction:column;gap:5px}
+.mcard.over{border-color:var(--red);box-shadow:0 0 0 2px var(--red)}
+.mcard.back{border-color:var(--orange)}
+.mface{position:relative;display:block;width:100%}
+.mface b{position:absolute;left:4px;top:2px;color:#fff;font-size:.82rem;z-index:1}
+.mface em{position:absolute;right:6px;bottom:4px;font-style:normal;font-size:.9rem}
+.face{display:block;width:100%;height:auto}
+.mface .face{max-height:21vh;margin:0 auto}
+.needle{transition:transform .5s cubic-bezier(.3,1.5,.5,1)}
+.ranges{display:grid;grid-template-columns:auto repeat(3,1fr);gap:4px;align-items:center;font-weight:700;font-size:.8rem}
+.ranges button{min-height:44px;border-radius:10px;background:#20242F;border:2px solid #59607A;font-weight:700;font-size:.9rem}
+.ranges button[aria-pressed="true"]{background:var(--blue);border-color:#fff}
+.source{display:flex;flex-direction:column;gap:5px;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:4px 10px;font-weight:700;font-size:.85rem}
+.source label{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.knob{flex:1;display:flex;align-items:center;gap:6px}
+.knob i{font-style:normal;color:var(--muted)}
+.knob input{flex:1;min-width:0;height:36px;accent-color:var(--orange)}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.res button{min-height:40px;border-radius:10px;background:#0C1234;border:2px solid var(--line);font-weight:700}
+.res button[aria-pressed="true"]{background:var(--blue);border-color:#fff}
+.source.nores .res{display:none}
+.panel .chara{flex:1;flex-direction:row;justify-content:center;align-items:flex-end;gap:6px;min-height:0}
+.panel .chara .imgs{width:auto;flex:none;height:clamp(64px,13vh,150px);max-width:46%}
+.panel .chara .say{flex:1;width:auto;font-size:.85rem;align-self:center}
+#desk [data-switch],#desk [data-face]{cursor:pointer}
+
+/* ---- 目もりを読む ---- */
+#read{display:grid;gap:12px;padding:10px;min-height:0;grid-template-columns:minmax(0,1.5fr) minmax(280px,.8fr);grid-template-rows:minmax(0,1fr)}
+.rcard{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0;background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:10px}
+.qnums.ten{grid-template-columns:repeat(10,1fr)}
+.rcard .qtext{text-align:center;font-size:1.15rem}
+.rcard .qtext small{font-weight:400;font-size:.85em}
+.rcard .qtext b{background:var(--gold);color:var(--ink);border-radius:8px;padding:0 8px}
+.bigmeter{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:0;flex:1}
+.bigmeter .face{width:100%;height:auto;min-height:0;flex:0 1 auto;max-height:calc(100% - 66px)}
+.posts{display:flex;gap:clamp(10px,3vw,40px);flex:none;font-weight:700;background:#DDE3F0;color:var(--ink);border-radius:14px;padding:6px 18px}
+.posts span{display:flex;flex-direction:column;align-items:center;font-size:.85rem;padding:0 6px;border-radius:8px;border:3px solid transparent}
+.posts i{width:22px;height:22px;border-radius:50%;background:#20242F;border:3px solid #59607A}
+.posts .plus i{background:#E5484D}
+.posts .on,.posts .plus{border-color:var(--blue);background:#fff}
+.pad{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0}
+#rOut{display:flex;justify-content:flex-end;align-items:center;gap:10px;background:#FFFDF6;color:var(--ink);border-radius:16px;border:4px solid var(--blue);padding:2px 18px;font-size:2rem;font-weight:900;min-height:64px}
+#rOut.ok{border-color:var(--gold);background:#FFF3CC}
+#rOut.ng{border-color:var(--red)}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.keys button{min-height:clamp(46px,8.5vh,80px);border-radius:14px;background:var(--panel);border:2px solid var(--line);font-size:1.5rem;font-weight:700;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.keys button:active{transform:translateY(3px);box-shadow:none}
+.keys button.main{grid-column:1/-1;background:linear-gradient(180deg,#FFB04D,#F27A1A);color:#2A1400;border-color:#fff;font-size:1.25rem}
+#rSlot{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end}
+#rSlot .chara{flex-direction:row;gap:8px;align-items:center}
+#rSlot .imgs{width:auto;flex:none;height:clamp(60px,14vh,160px)}
+#rSlot .say{flex:1;width:auto}
+.win.zoom{max-width:900px}
+.win.zoom .bigmeter .face{max-height:60vh;width:100%}
+.win h2 small{font-size:.65em;color:#fff}
+
+@media (max-height:700px){
+  .mcard{padding:3px 6px;gap:3px}
+  .mface .face{max-height:17vh}
+  .ranges button{min-height:40px}
+  .meters,.panel{gap:5px}
+  .res button{min-height:34px}.knob input{height:28px}
+  .panel .chara .imgs{height:58px}.panel .chara .say{font-size:.75rem}
+  .missions li,.qbar .qtext{font-size:.8rem}
+  .qnums.four button{height:36px}
+  .keys button{min-height:46px}#rOut{min-height:52px;font-size:1.6rem}
+}
+@media (orientation:portrait), (max-width:859px){
+  #play{grid-template-rows:auto minmax(0,1fr) auto}
+  #bench{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  #bench>.panel{grid-area:2/1}
+  .meters{flex-direction:row-reverse}.mcard{flex:1;min-width:0}
+  .mface .face{max-height:18vh}
+  .ranges{grid-template-columns:repeat(3,1fr)}.ranges span{display:none}
+  .source{flex-direction:row;gap:12px}.source label{flex:1}.res button{padding:0 10px}
+  #play>.chara{flex-direction:row;padding:0 12px 8px;gap:10px;height:84px}
+  #play>.chara .imgs{width:auto;height:100%;flex:none}
+  #play>.chara .say{width:auto;flex:1}
+  #play>.chara .say br{display:none}
+  .qbar{flex-direction:column;align-items:stretch;gap:5px}.qnums.four{grid-template-columns:repeat(4,1fr)}
+  #read{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  .keys{grid-template-columns:repeat(6,1fr)}.keys button{min-height:52px}
+  #rSlot .imgs{height:70px}
+  .tabs button{font-size:.8rem;padding:0 8px}
+}
+@media (max-width:600px){
+  .tabs button{font-size:.62rem;padding:0 4px}
+  .meters{gap:4px}.ranges button{font-size:.72rem}
+  .logo{font-size:min(12vw,8.5vh);white-space:nowrap;margin-top:64px}
+  .posts{gap:6px;padding:4px 8px}
+}
+@media (min-width:1600px) and (min-height:850px){
+  #bench{grid-template-columns:minmax(0,1fr) 520px}
+  .missions li,.qbar .qtext,.ranges{font-size:1.25rem}.ranges button{min-height:60px;font-size:1.3rem}
+  .mface .face{max-height:23vh}
+  .source{font-size:1.2rem}
+  .rcard .qtext{font-size:1.7rem}.keys button{font-size:2.2rem}#rOut{font-size:3rem}
+  #read{grid-template-columns:minmax(0,1.6fr) minmax(420px,.8fr)}
+}
+@media (prefers-reduced-motion:reduce){.needle{transition:none}}
+.res button{min-width:0;white-space:nowrap}
+@media (max-width:600px){.source{flex-direction:column;gap:4px}}
+
+/* ---- レビューを受けた直し ---- */
+.plabel{fill:#fff;paint-order:stroke;stroke:#14413B;stroke-width:5px;pointer-events:none}
+.mface{display:flex;flex-direction:column;align-items:center}
+.mface b{position:static;align-self:flex-start;line-height:1.1}
+.mface em{display:flex;align-items:center;gap:2px;font-size:.7rem;font-weight:700;background:var(--blue);border-radius:999px;padding:1px 8px;right:0;bottom:2px}
+.mcard{position:relative}
+.flag{position:absolute;right:8px;top:4px;background:#D8334A;color:#fff;border-radius:999px;padding:3px 10px;line-height:1.3;font-weight:900;font-size:.8rem;z-index:2}
+.pinned{animation:shake .09s linear infinite alternate;transform-origin:160px 190px;transform-box:view-box}
+@keyframes shake{from{transform:rotate(-1.2deg)}to{transform:rotate(1.2deg)}}
+.goal{animation:goal .8s ease-in-out infinite alternate}
+@keyframes goal{from{opacity:.35}}
+.tools button.idle{opacity:.38}
+.note{top:6px;bottom:auto;left:auto;right:8px;font-size:.72rem}
+.logometer{display:inline-block;width:1.5em;vertical-align:-.1em;margin-left:.2em;transform:rotate(6deg)}
+.logometer svg{display:block;width:100%;height:auto}
+.logometer .needle{animation:swing 3.2s ease-in-out infinite}
+@keyframes swing{0%,100%{rotate:-22deg}50%{rotate:12deg}}
+#home .stars{font-size:1.4rem}
+@media (max-height:700px) and (orientation:landscape){
+  .mcard{display:grid;grid-template-columns:minmax(0,1fr) 78px;gap:6px}
+  .mface .face{max-height:24vh}
+  .ranges{grid-template-columns:1fr;gap:3px}.ranges span{display:none}.ranges button{min-height:40px}
+  .flag{right:92px}
+}
+@media (orientation:portrait), (max-width:859px){
+  .ranges span{display:block;grid-column:1/-1;line-height:1.1}
+  .mface .face{max-height:14vh}
+  .ranges button{min-height:40px}
+}
+@media (min-width:1600px) and (min-height:850px){
+  .panel .chara .imgs,#rSlot .imgs{height:190px}
+  .panel .chara .say,#rSlot .say{font-size:1.5rem}
+  .logo{font-size:8rem}
+}
+@media (prefers-reduced-motion:reduce){.pinned,.goal,.logometer .needle{animation:none}}
+.deskwrap.danger .note{display:none}
+@media (max-height:700px) and (orientation:landscape){.panel .chara .imgs{height:76px}}
+@media (min-width:600px) and (max-width:859px){#home [data-stars="read"]{font-size:1rem;letter-spacing:0}}
+@media (min-width:1600px) and (min-height:850px){
+  #home .cards{grid-template-columns:repeat(3,minmax(0,440px))}
+  #home .card .ic svg{height:200px;max-width:380px}
+  #home .party{height:190px}
+  .win.zoom{max-width:1300px}
+}

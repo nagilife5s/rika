@@ -1,0 +1,43 @@
+/* はかる実験ナビだけの部品 */
+.meterfig{background:var(--paper);border-radius:18px;padding:10px;box-shadow:0 8px 20px rgba(0,0,0,.35);color:var(--ink);text-align:center;font-weight:700}
+.meterfig svg{display:block;width:100%;height:auto;max-height:36vh}
+.pick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.pick button{min-height:52px;border-radius:12px;background:#20242F;color:#fff;border:3px solid #59607A;font-weight:700;font-size:1.05rem}
+.pick button[aria-pressed="true"]{background:var(--blue);border-color:var(--gold)}
+.order{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-weight:700;margin-top:4px}
+.order span{background:#20242F;color:#fff;border-radius:10px;padding:2px 14px}
+@media (max-height:700px){.meterfig{padding:4px 8px}.meterfig svg{max-height:26vh}.pick button{min-height:42px}}
+.sketch{max-height:13vh!important;margin-top:4px}
+.strip{display:flex;justify-content:center;gap:10px}
+.strip figure{text-align:center;font-weight:700;color:#fff;font-size:.95rem}
+.strip svg{display:block;width:clamp(100px,17vw,220px);height:clamp(64px,13vh,140px);background:radial-gradient(circle,#3D8F84,#2F7C72);border-radius:14px}
+.tools{grid-template-columns:repeat(6,minmax(0,1fr))}
+.chara{height:96px}.chara img{max-width:120px}
+.chk.look{border-color:var(--red,#D8334A);animation:look .5s ease-in-out 4 alternate}
+@keyframes look{to{background:#FFE9EC}}
+@media (max-width:860px){.tools{grid-template-columns:repeat(3,minmax(0,1fr))}.meterfig svg{max-height:17vh}.sketch{max-height:10vh!important}}
+@media (max-height:700px){.meterfig svg{max-height:22vh}.meterfig svg{max-height:17vh}.meterfig svg.sketch{max-height:9vh!important}.chara{height:66px}.strip svg{height:60px}}
+@media (min-width:1600px) and (min-height:850px){.page h2{font-size:2.2rem}.chara{height:180px}.chara img{max-width:200px}.say{font-size:1.4rem}.top h1{font-size:1.6em}}
+/* Chromebook の高さ（768）で、スクロールなしに収める */
+@media (max-height:820px) and (min-width:861px){
+  .meterfig svg{max-height:21vh}.meterfig svg.sketch{max-height:10vh!important}
+  .strip svg{height:72px}
+  .chk{margin-block:0;padding-block:5px;min-height:40px}
+  .chara{height:80px}
+}
+/* つなぐページの絵は、高さを決めて画面に収める（後の指定が勝つ） */
+.meterfig.conn svg.mbody{max-height:24vh}
+.meterfig.conn svg.sketch{max-height:11vh!important}
+@media (max-height:820px){.meterfig.conn svg.mbody{max-height:20vh}.meterfig.conn svg.sketch{max-height:10vh!important}}
+@media (max-height:700px){.meterfig.conn svg.mbody{max-height:17vh}.meterfig.conn svg.sketch{max-height:9vh!important}}
+@media (orientation:portrait){
+  .meterfig.conn{display:grid;grid-template-columns:1fr 1fr;align-items:center;column-gap:8px}
+  .meterfig.conn figcaption,.meterfig.conn .order{grid-column:1/-1}
+  .meterfig.conn svg.mbody,.meterfig.conn svg.sketch{max-height:15vh!important}
+}
+@media (min-width:1600px) and (min-height:850px){.tools{font-size:1.1rem}.strip figure{font-size:1.4rem}.strip svg{height:180px}
+  .top button,.top a,.steps button{font-size:1.25rem;min-height:60px}}
+@media (orientation:portrait){
+  .chk{padding-block:5px}.chara{height:80px}
+}
+@media (min-width:1600px) and (min-height:850px){.rail button{font-size:1.25rem;min-height:60px}}
