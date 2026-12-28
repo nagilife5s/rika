@@ -168,7 +168,7 @@ function chara(imgs, line, tone='', button) {
     const ALT={ nagira:'なぎら', 'warrior-a-puzzled':'戦士A', mizu:'水の精霊', 'tanraku-run':'タンラク' };
     $('chara').innerHTML=`<div class="imgs${imgs.length>1?' two':''}">`+imgs.map(s => {
       const [f,cls='']=s.split('|'), base=f.startsWith('nagira')?'nagira':f;
-      return `<img src="chara/${f}.${/^nagira-(setsumei|yubisashi)$/.test(f)?'png':'webp'}" alt="${ALT[base]}" class="${cls}">`; }).join('')+
+      return `<img src="chara/${f}.webp" alt="${ALT[base]}" class="${cls}">`; }).join('')+
       `</div><div class="say ${tone}">${line}${button?`<br><button id="sayBtn">${button[0]}</button>`:''}</div>`;
   }
   if (button) $('sayBtn').onclick=button[1];
@@ -386,7 +386,7 @@ Object.keys(TYPES).forEach(type => {
 });
 
 /* ---------- 画面の切りかえ・達成 ---------- */
-const reset = () => { S.sel=S.pending=S.drag=S.guides=null; $('banner').hidden=true; charaSig=''; lastSim={short:false,flowing:false}; };
+const reset = () => { $('deskWrap').classList.remove('short'); S.sel=S.pending=S.drag=S.guides=null; $('banner').hidden=true; charaSig=''; lastSim={short:false,flowing:false}; };
 function open(mode) {
   S.mode=mode; reset();
   if (mode!=='free' && store.d.done[mode][S.q[mode]]) { const n=SIX.find(i=>!store.d.done[mode][i]); if (n!==undefined) S.q[mode]=n; }

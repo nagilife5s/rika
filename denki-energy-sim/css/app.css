@@ -62,7 +62,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:clamp(110px,13vw,240
 .dock{flex:none;display:grid;grid-template-columns:minmax(0,1fr) clamp(180px,20vw,340px);gap:.6rem;padding:.5rem max(.6rem,env(safe-area-inset-right)) max(.5rem,env(safe-area-inset-bottom)) max(.6rem,env(safe-area-inset-left));background:var(--bar);border-top:2px solid var(--line)}
 .board{min-width:0;display:flex;flex-direction:column;gap:.3rem;justify-content:center}
 .limit{display:inline-flex;background:#0C1234;border-radius:99px;padding:2px;gap:2px}
-.limit button{min-height:32px;padding:0 .7rem;border-radius:99px;font-size:.85rem;white-space:nowrap;color:var(--muted)}
+.limit button{min-height:44px;padding:0 .7rem;border-radius:99px;font-size:.85rem;white-space:nowrap;color:var(--muted)}
 .limit button[aria-pressed="true"]{background:var(--blue);color:#fff;box-shadow:0 0 0 2px #fff inset}
 .boardhead{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
 .boardhead b{color:var(--text)}
@@ -103,7 +103,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:clamp(110px,13vw,240
 .qbtns button{min-height:3.4rem;border-radius:99px;background:var(--blue);border:2px solid #fff;font-size:1.1rem}
 .qbtns button.main{background:linear-gradient(180deg,#FFB04D,#F27A1A);color:#2A1400}
 
-@media (min-width:761px) and (max-width:1150px) and (min-height:521px){.row{grid-template-columns:19rem minmax(0,1fr) 6.4rem}.meta{gap:.4rem}.meta .who{width:6.6rem;font-size:.75rem}.meta i{font-size:.75rem}.meta b{font-size:1.35rem}}
+@media (min-width:761px) and (max-width:1150px) and (min-height:521px){.row{grid-template-columns:19rem minmax(0,1fr) 6.4rem}.meta{gap:.4rem}.meta .who{width:6.6rem;font-size:.88rem}.meta i{font-size:.88rem}.meta b{font-size:1.35rem}}
 @media (max-width:760px),(max-height:520px){
   html{font-size:15px}
   body{height:auto;min-height:100vh;min-height:100dvh}
@@ -133,7 +133,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:clamp(110px,13vw,240
   .meta b{font-size:1.35rem}
   .ctrl{flex-direction:row}
   .boardname{display:none}
-  .limit button{min-height:36px}
+  .limit button{min-height:44px}
   #sw{min-height:52px}
   #reset{padding:0 1rem}
   #quiz{display:flex;flex-direction:column;justify-content:flex-start;flex:1 0 auto}
@@ -144,6 +144,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:clamp(110px,13vw,240
   body.duo .guide{min-height:56px}
   body.duo .guide .imgs,body.duo .guide img{height:54px}
   body.duo .stations .room{height:132px;min-height:132px}
+  body.duo .out svg{display:none}
   body.duo .tag{font-size:.75rem;padding:0 .5rem}
   body.duo .cards canvas{display:none}
   body.duo .cards button{min-height:48px;justify-content:center}

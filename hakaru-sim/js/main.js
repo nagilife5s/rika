@@ -157,8 +157,7 @@ function talk(d, sim) {
   const c=circuit(d), s=sim.s, say=(imgs,line,tone)=>chara(home,imgs,line,tone,JSON.stringify([d.wires,d.vi,d.resKind,d.on]));
   const bad = ['A','V'].find(k => sim.needle[k].over) || ['A','V'].find(k => sim.needle[k].back);
   const over = bad && sim.needle[bad].over, name = bad && METERS[bad].name;
-  const first = d.hot ? '<br>先にスイッチを切ろう。' : '';
-  if (s.danger) return say(['tanraku-run|run','nagira-stop'], '実物では危険！<br>抵抗器を通らない近道ができているよ。'+first, 'warn');
+  if (s.danger) return say(['tanraku-run|run','nagira-stop'], '実物では危険！<br>抵抗器を通らない近道ができているよ。'+(d.hot?'<br>実物なら、まず電源装置を切ろう。':''), 'warn');
   if (bad) return say(PUZZ, name+(over?'の針が振り切れた！':'の針が逆にふれた！')+(d.on?'<br>先にスイッチを切ろう。':over?'<br>−端子はどれにする？':'<br>＋と−はどうかな？'));
   if (d.hot) return say(PUZZ, '先にスイッチを切ろう。');
   if (S.mode==='wire' && d.result) return d.result.ok ? say(['nagira-celebrate|jump'], 'できたね！', 'good') : say(PUZZ, WHY[d.result.why][d.result.kind]);
@@ -169,6 +168,7 @@ function talk(d, sim) {
   if (L.dead) return say(PUZZ, DEAD[L.dead]);
   if (L.big.length && S.mode!=='wire') return say(['mizu|follow'], L.big.map(k=>METERS[k].name).join('と')+'の針のふれが小さいね。<br>−端子はこのままでいい？');
   if (Math.abs(sim.needle.A.div)>=0.5 || Math.abs(sim.needle.V.div)>=0.5) return say(['mizu|follow'], '針の先をよく見て。');
+  if (S.mode==='wire' && d.on && ['A','V'].some(k => Model.measures(c,k,'r1').ok || (d.two && Model.measures(c,k,'r2').ok))) return say(['mizu|follow'], '−端子の数が大きいと、<br>針のふれは小さいよ。');
   if (d.on && (Model.minusOf(c,'A')||Model.minusOf(c,'V'))) return say(PUZZ, '針が動かないぞ。<br>導線のつなぎ方は？');
   say(NAG, 'はかってみよう');
 }
@@ -196,7 +196,8 @@ function tip(d, sim) {
 /* ミッション：正しいつなぎ方で、ちょうどよい −端子、スイッチが入っている */
 function checkMissions(d) {
   if (S.mode!=='lab' || !d.on) return;
-  const c=circuit(d), s=Model.solve(c);
+  const c=circuit(d), s=Model.solve(c), n=reading().needle;
+  if (s.danger || ['A','V'].some(k => n[k].over||n[k].back)) return;   // こわれる使い方のときは、達成にしない
   const good = k => {
     const m=Model.measures(c,k,'r1'); if (!m.ok) return false;
     const v = k==='A' ? s.ammeter.value : s.voltmeter.value;
@@ -384,7 +385,7 @@ $('checkBtn').addEventListener('click', () => {
 });
 
 /* ---------- 画面の切りかえ・重ねる画面 ---------- */
-const reset = () => { S.sel=S.pending=S.drag=null; S.input=''; S.rresult=null; S.miss=0; S.retype=false; charaSig=''; $('rMeter').dataset.q=''; $('banner').hidden=true; last={danger:false,over:false}; };
+const reset = () => { $('deskWrap').classList.remove('short'); S.sel=S.pending=S.drag=null; S.input=''; S.rresult=null; S.miss=0; S.retype=false; charaSig=''; $('rMeter').dataset.q=''; $('banner').hidden=true; last={danger:false,over:false}; };
 function open(mode) {
   S.mode=mode; reset();
   if (mode==='wire' && store.d.wire[S.qw]) { const n=WIRING.findIndex((_,i)=>!store.d.wire[i]); if (n>=0) S.qw=n; }
@@ -414,6 +415,7 @@ function showClear(mode) {
 }
 function showHelp() {
   store.d.helped=true; store.save();
+  if (S.mode==='read') return overlay('<h2>読み方</h2><p>① どの−端子につないだかを見る</p><p>② その端子の数字の段を読む</p><p>③ 1目もりの10分の1まで読んで「答える」</p><button class="go" data-close="">はじめる</button>');
   overlay(`<h2>つかい方</h2><div class="howto">
     <div><svg viewBox="0 0 200 100" aria-hidden="true"><circle cx="30" cy="70" r="11" fill="url(#gBrass)" stroke="${INK}" stroke-width="3"/><circle cx="170" cy="30" r="11" fill="url(#gBrass)" stroke="${INK}" stroke-width="3"/><path d="M42 66L135 41" stroke="#3D5BE0" stroke-width="4" stroke-dasharray="7 6"/><circle cx="148" cy="37" r="14" fill="#FF9D3C" opacity=".85"/></svg>① 端子から端子へ<br>指でなぞって導線</div>
     <div><svg viewBox="0 0 200 100" aria-hidden="true"><path d="M40 62C70 20 130 90 170 40" fill="none" stroke="#22A35A" stroke-width="7"/><circle cx="104" cy="56" r="17" fill="#D9364C"/><path d="M98 50l12 12M110 50l-12 12" stroke="#fff" stroke-width="3.5"/></svg>② 導線をタップして<br>「×」ではずす<br><small>メーターを入れる所は1本はずす？</small></div>

@@ -186,3 +186,5 @@ sub{font-size:.65em;line-height:0;vertical-align:-.25em}
 .choices button{font-size:clamp(1.05rem,2.6vh,1.6rem);padding:0 6px;line-height:1.35}
 .nw{white-space:nowrap}
 .qtext,.q,.say{text-wrap:balance}
+/* スマホの縦：式の3つを横にならべて、送らなくても全部見えるようにする */
+@media (max-width:600px){.formulas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.formulas button{width:100%;min-height:44px;font-size:1rem;padding:0 4px}.formulas>:not(button){grid-column:1/-1}}

@@ -2,7 +2,7 @@
 /* 効果音。音のファイルは使わず、その場で作る。ナビでも使う */
 const Sound = (() => {
   let ctx = null, on = true;
-  try { on = localStorage.getItem('kimari.sound') !== 'off'; } catch (e) {}
+  try { on = localStorage.getItem('kairo.sound') !== 'off'; } catch (e) {}
   function tone(f, t=0, dur=0.12, type='sine', vol=0.14, to) {
     const o = ctx.createOscillator(), g = ctx.createGain(), s = ctx.currentTime + t;
     o.type = type; o.frequency.setValueAtTime(f, s); if (to) o.frequency.exponentialRampToValueAtTime(to, s+dur);
@@ -25,5 +25,5 @@ const Sound = (() => {
     if (!on) return;
     try { ctx = ctx || new (window.AudioContext||window.webkitAudioContext)(); if (ctx.state==='suspended') ctx.resume(); SFX[name](); } catch (e) {}
   }
-  return { play, get on(){ return on; }, toggle(){ on=!on; try { localStorage.setItem('kimari.sound', on?'on':'off'); } catch(e){} if(on) play('snap'); return on; } };
+  return { play, get on(){ return on; }, toggle(){ on=!on; try { localStorage.setItem('kairo.sound', on?'on':'off'); } catch(e){} if(on) play('snap'); return on; } };
 })();

@@ -99,7 +99,7 @@ function render(dir) {
   $('rail').innerHTML = PAGES.map((p,i)=>`<button data-go="${i}" class="${state.seen[i]&&i!==state.i?'seen':''}" ${i===state.i?'aria-current="step"':''} aria-label="${i+1}　${p.t}"><b>${i+1}</b><span>${p.tab}</span></button>`).join('');
   $('main').innerHTML = `<div class="page${moved?(dir<0?' back':''):'" style="animation:none'}"><h2>${P.t}</h2>${P.h()}</div>`;
   $('main').scrollTop = moved ? 0 : top;
-  if (moved) $('chara').innerHTML = P.who.map(([n,alt]) => { const [f,cls='']=n.split('|'); return `<img src="chara/${f}.${/^nagira-(setsumei|kangei|otsukare)$/.test(f)?'png':'webp'}" alt="${alt}" class="${cls}">`; }).join('') + `<p class="say${P.warn?' warn':''}">${P.say}</p>`;
+  if (moved) $('chara').innerHTML = P.who.map(([n,alt]) => { const [f,cls='']=n.split('|'); return `<img src="chara/${f}.webp" alt="${alt}" class="${cls}">`; }).join('') + `<p class="say${P.warn?' warn':''}">${P.say}</p>`;
   $('back').disabled = state.i===0;
   $('next').disabled = state.i===PAGES.length-1;
   const marks=[...$('main').querySelectorAll('[data-s],[data-c]')];
@@ -109,6 +109,11 @@ function render(dir) {
 let warned=null;
 function go(i) {
   i = Math.max(0, Math.min(PAGES.length-1, i)); if (i===state.i) return;
+  const sp = PAGES.findIndex(p => p.need==='safe');
+  if (i>sp && state.i<=sp && !allOn('safe',4)) {   // 安全を確かめるまで、先へは進めない
+    if (state.i!==sp) { state.i=sp; state.seen[sp]=true; render(1); }
+    Sound.play('ng'); $('chara').querySelector('.say').textContent='4つ全部を確かめてから進もう。'; return;
+  }
   if (i>state.i && PAGES[state.i].need==='safe' && !allOn('safe',4) && warned!==state.i) {
     warned=state.i; Sound.play('ng');
     $('chara').querySelector('.say').textContent='まだ確かめていない項目があるよ。'; return;

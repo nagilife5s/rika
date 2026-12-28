@@ -88,7 +88,7 @@ ol.do button[aria-pressed="true"] i{background:var(--green)}
 @media (max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}.tools{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:600px){
   .top h1{font-size:.95rem}.top h1 small,#resetBtn{display:none}
-  .chara{flex-direction:column;gap:0;height:auto}.chara img{height:48px}.say{font-size:.68rem;padding:2px 6px}
+  .bar{flex-wrap:wrap}.bar>:last-child{margin-left:auto}.chara{order:-1;flex:1 0 100%;justify-content:center;gap:6px;height:48px}.chara img{height:48px}.say{font-size:.75rem;padding:2px 8px}
   .btn{min-width:84px;font-size:1rem}
   .rail button span{display:none}.rail{gap:2px;padding-inline:6px}.rail button{font-size:.62rem}.rail button.seen b::after{content:""}
 }

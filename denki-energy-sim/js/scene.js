@@ -1,4 +1,5 @@
 'use strict';
+if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x,y,w,h,r) { r = Math.min(Array.isArray(r)?r[0]:(r||0), Math.abs(w)/2, Math.abs(h)/2); this.moveTo(x+r,y); this.arcTo(x+w,y,x+w,y+h,r); this.arcTo(x+w,y+h,x,y+h,r); this.arcTo(x,y+h,x,y,r); this.arcTo(x,y,x+w,y,r); this.closePath(); };   // 古いiPad（iPadOS 15以前）用
 /* 部屋と家電と粒を描く。字はすべてHTML側に置き、ここでは形だけ描く */
 const Scene = (() => {
   const APPS = {

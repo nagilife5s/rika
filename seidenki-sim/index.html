@@ -161,6 +161,7 @@ canvas{height:400px}
 
 <script>
 'use strict';
+if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x,y,w,h,r) { r = Math.min(Array.isArray(r)?r[0]:(r||0), Math.abs(w)/2, Math.abs(h)/2); this.moveTo(x+r,y); this.arcTo(x+w,y,x+w,y+h,r); this.arcTo(x+w,y+h,x,y+h,r); this.arcTo(x,y+h,x,y,r); this.arcTo(x,y,x+w,y,r); this.closePath(); };   // 古いiPad（iPadOS 15以前）用
 const $ = id => document.getElementById(id);
 const TAU = Math.PI*2;
 const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
@@ -386,7 +387,7 @@ function counts(){
     $('p'+side).textContent=`＋ ${plus}こ`; $('m'+side).textContent=`− ${minus}こ`;
     $('s'+side).textContent=signName(d); $('s'+side).classList.toggle('on',d!==0);
   }
-  $('total').textContent=`−の粒（電子）の合計：${PAIRS*2}こ`;
+  $('total').textContent=`−の粒${S.moved?'（電子）':''}の合計：${PAIRS*2}こ`;
 }
 function finishCheck(){
   if(arrived()<MOVE) return;
@@ -523,7 +524,7 @@ function render(){
   if(S.rubbed) N.push('こすると、<b>−の粒（電子）だけ</b>が移る。＋の粒は動かない。','−が多くなった物は−に、−が少なくなった物は＋に帯電する。');
   if(S.seen.ss) N.push('<b>同じ種類</b>の電気どうしは、しりぞけ合う。');
   if(S.seen.st) N.push('<b>ちがう種類</b>の電気どうしは、引き合う。');
-  if(S.seen.ss||S.seen.st) N.push('近いほど、力は大きい。');
+  if((S.seen.ss&&S.seen.st)||((S.seen.ss||S.seen.st)&&!S.touched)) N.push('近いほど、力は大きい。');
   if(S.log.length>=2) N.push('どちらが−になるかは、<b>こする2つの物の組み合わせ</b>で決まる。');
   showNotes(N);
   document.querySelectorAll('[data-stage]').forEach(b=>{

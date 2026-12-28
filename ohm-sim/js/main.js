@@ -18,7 +18,7 @@ const TOTAL = { one:3, two:2, quiz:QUIZ.length };
 
 /* ---------- 状態 ---------- */
 const S = { mode:'one', v:0, r:10, draw:false, start:null, temp:null, bad:null, lineMsg:'', askMsg:'',
-  pair:{ series:0, parallel:0 }, tv:1, done:{ series:false, parallel:false }, formula:{}, input:'', res:null,
+  pair:{ series:1, parallel:1 }, tv:1, done:{ series:false, parallel:false }, formula:{}, input:'', res:null,
   q:0, qf:false, qfMsg:'', qinput:'', qres:null, miss:0, retype:false, circle:false, hide:'', fresh:'', streak:0, erase:false };
 const isTwo = () => S.mode==='series' || S.mode==='parallel';
 

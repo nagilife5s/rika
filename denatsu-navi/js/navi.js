@@ -73,7 +73,7 @@ const readTable = () => `<table class="read"><caption>−端子は、この順�
 
 function buildPage(c) {
   const steps = ['電源装置のスイッチが<b>切</b>、つまみが<b>0</b>、回路のスイッチが切れているか確かめる',
-    c==='s' ? '10Ω・20Ω・30Ω から、<b>ちがう2個</b>を選ぶ。値をワークシートに書く' : '直列で使ったのと<b>同じ2個</b>の抵抗器を使う',
+    c==='s' ? '10Ω・20Ω・30Ω から、<b>ちがう2個</b>を選び、大きいほうを<b>b</b>にする。値をワークシートに書く' : '直列で使ったのと<b>同じ2個</b>の抵抗器を使う',
     c==='s' ? '電源装置 → スイッチ → 抵抗器a → 抵抗器b → 電源装置 と、<b>1本の道</b>になるようにつなぐ' : 'スイッチのあとで道を<b>2本に分けて</b>、抵抗器a と b を1個ずつ入れ、また1本にする',
     '班で、電源の＋から−まで、道を指でたどって確かめる'];
   return `<p class="key">${c==='s'?'直列回路：電流の通り道が<b>1本</b>':'並列回路：電流の通り道が<b>分かれる</b>'}。まず、${METER}を入れずに組み立てよう。</p>
@@ -129,8 +129,9 @@ const NAGIRA = ['nagira-setsumei','なぎら'], MIZU = ['mizu|follow','水の精
 const PAGES = [
   { tab:'予想', t:'どこが大きいと思う？', who:[NAGIRA], say:'はかる前に、予想しよう。',
     h:() => `<div class="cols pfigs"><div>${figure(circuit('s',null), '直列回路')}</div><div>${figure(circuit('p',null), '並列回路')}</div></div>
+      <p class="ask">抵抗器aより、bのほうが電流が流れにくい。</p>
       <div class="guess"><img src="chara/senshi-a.webp" alt="戦士A"><p><em>戦士Aの予想</em>${GUESS}<small>…本当かな？ 自分の予想と理由をワークシートに書こう。</small></p></div>
-      <p class="ask">自分の予想は？</p><div class="choices">${CHOICES.map(o => `<button class="choice" data-guess="${o}" aria-pressed="${state.guess===o}">${o}${state.guess===o?'<em>予想した！</em>':''}</button>`).join('')}</div>` },
+      <p class="ask">${IS_I?"直列回路で、抵抗器を通ったあとの電流は？":"自分の予想は？"}</p><div class="choices">${CHOICES.map(o => `<button class="choice" data-guess="${o}" aria-pressed="${state.guess===o}">${o}${state.guess===o?'<em>予想した！</em>':''}</button>`).join('')}</div>` },
   { tab:'安全', t:'道具と安全を確かめよう', who:[['nagira-stop','なぎら']], say:'つなぐ前に、確かめて。', warn:true, need:'safe', n:4,
     h:() => `<div class="tools">${TOOLS.map(([n,d,body,vb]) => `<div class="tool">${svg(body,vb,n)}${n}<small>${d}</small></div>`).join('')}</div>
       <p class="warn">${WARN}</p>

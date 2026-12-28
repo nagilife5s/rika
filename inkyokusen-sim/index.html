@@ -125,6 +125,7 @@ canvas{height:400px}
 
 <script>
 'use strict';
+if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x,y,w,h,r) { r = Math.min(Array.isArray(r)?r[0]:(r||0), Math.abs(w)/2, Math.abs(h)/2); this.moveTo(x+r,y); this.arcTo(x+w,y,x+w,y+h,r); this.arcTo(x+w,y+h,x,y+h,r); this.arcTo(x,y+h,x,y,r); this.arcTo(x,y,x+w,y,r); this.closePath(); };   // 古いiPad（iPadOS 15以前）用
 const $ = id => document.getElementById(id);
 const TAU = Math.PI*2;
 const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
@@ -363,7 +364,7 @@ function drawWire(g,w,h){
     const x=lerp(x0,x1,(c+0.5+(k%2?0.18:-0.18))/cols), y=lerp(y0,y1,(k+0.5)/3);
     charge(g,x,y,r,1);
   }
-  if(S.see) for(const e of EL) eDot(g,lerp(x0,x1,e.x),lerp(y0,y1,e.y),r*0.5);
+  if(S.see) for(const e of EL.slice(0,cols*3)) eDot(g,lerp(x0,x1,e.x),lerp(y0,y1,e.y),r*0.5);
   if(S.see) text(g,'小さい−＝電子　大きい＋＝金属の粒',w/2,h*0.70,Math.max(14,f*0.85),'#5B6678');
   // 両はし
   const right=S.power?(S.swap?-1:1):0;
@@ -486,11 +487,15 @@ function talkChara(){
   if(!S.arrow) return chara('kaze','全体では、どっちへ進んでいる？');
   return chara('nagira-kashige','2本の矢印をくらべると、どうかな？');
 }
+let wait=[], sigWas='';
 function learn(){
+  const sig=[S.stage,S.power,S.swap,S.see,S.plate,S.top,S.arrow].join();
+  if(sig!==sigWas){ sigWas=sig; wait.forEach(k=>K[k]=true); wait=[]; }   // 答えは、問いを出した次の操作で足す
+  const add=k=>{ if(!K[k]&&!wait.includes(k)) wait.push(k); };
   if(S.stage===4) return;
-  if(S.stage===1&&S.power){ K[S.swap?'noShadow':'shadow']=true; if(S.see&&!S.swap) K.straight=true; }
-  if(S.stage===2&&S.power&&S.plate){ K.bent=true; if(S.see) K.minus=true; }
-  if(S.stage===3&&S.see){ if(!S.power) K.random=true; else {K.drift=true; if(S.arrow) K.opposite=true;} }
+  if(S.stage===1&&S.power){ add(S.swap?'noShadow':'shadow'); if(S.see&&!S.swap) add('straight'); }
+  if(S.stage===2&&S.power&&S.plate){ add('bent'); if(S.see) add('minus'); }
+  if(S.stage===3&&S.see){ if(!S.power) add('random'); else {add('drift'); if(S.arrow) add('opposite');} }
 }
 function render(){
   if(!S.power&&S.stage<3){S.see=false; S.plate=false;}
@@ -528,7 +533,7 @@ function paint(){
 }
 function go(n){ quiz=null; Object.assign(S,fresh(),{stage:n,bend:0}); resetElectrons(); if(n===4) newQuiz(); else render(); $('notePanel').scrollTop=0; window.scrollTo({top:0}); }
 document.querySelectorAll('[data-stage]').forEach(b=>b.addEventListener('click',()=>go(+b.dataset.stage)));
-$('reset').addEventListener('click',()=>{for(const k in K) delete K[k]; go(1);});
+$('reset').addEventListener('click',()=>{for(const k in K) delete K[k]; wait=[]; go(1);});
 
 let last=performance.now();
 function frame(now){

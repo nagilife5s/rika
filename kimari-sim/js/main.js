@@ -76,7 +76,7 @@ function renderMeter(k, v, sel) {
   const needle = $('meter').querySelector('.needle');
   if (from!==div) { void needle.getBoundingClientRect(); needle.style.transform = `rotate(${Meters.angle(kind,div)}deg)`; }
   needleFrom = { kind, div };
-  $('readout').innerHTML = got ? `<span>${ptName(q,k[2],sel)}</span><b>${Model.fmt(q, v[sel])}</b>` : '<span>光っている所を押すと、はかれる</span>';
+  $('readout').innerHTML = got ? `<span>${ptName(q,k[2],sel)}</span><b>${Model.fmt(q, v[sel])}</b>` : `<span>${q==='V'?'「？」':'光っている所'}を押すと、はかれる</span>`;
 }
 
 /* 次にすることを1つだけ伝える */
@@ -140,7 +140,7 @@ function sprites() {
     const e = img('denatsu', 66, 72); e.setAttribute('x', 170); e.setAttribute('y', 14); e.setAttribute('class', S.move?'bobsvg':'');
     return;
   }
-  const s = sol(), L = Circuit.layout(S.q, S.conn, s.mV), name = S.water ? 'mizu' : 'denryu';
+  const s = sol(), L = Circuit.layout(S.q, S.conn, s.mV, allMeasured(key())), name = S.water ? 'mizu' : 'denryu';
   const two = [img(name, 10, 10), img(name, 10, 10)];
   const place = (e, pts, f, size) => { const [x,y] = Circuit.along(pts, f); e.style.display = ''; e.setAttribute('width', size); e.setAttribute('height', size); e.setAttribute('x', x-size/2); e.setAttribute('y', y-size/2); };
   const base = 54, show = S.q==='I' && allMeasured(key());   // はかる前は、大きさで量を見せない
@@ -290,7 +290,7 @@ function press(c) {
     if (!Model.isRight(x, S.input)) { S.result = 'ng'; Sound.play('ng'); return render(); }
     const first = !store.d.stars[q][S.n[q]]; store.d.stars[q][S.n[q]] = true; store.save();
     S.result = 'ok'; Sound.play('ok'); confetti(); render();
-    if (first && SIX.every(i => store.d.stars[q][i])) setTimeout(() => { if (S.view==='quiz') showQuizClear(); }, 1500);
+    if (first && SIX.every(i => store.d.stars[q][i])) setTimeout(() => { if (S.view==='quiz' && S.q===q && $('overlay').hidden) showQuizClear(); }, 1500);
     return;
   }
   if (S.result==='ok') return;

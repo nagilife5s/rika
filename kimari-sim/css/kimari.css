@@ -152,6 +152,7 @@ body.stop .dots,body.stop .pulse,body.stop .stream,body.stop .fall,body.stop .wh
   .formula{gap:3px}.op{width:40px;height:44px;font-size:1.4rem}.term{padding:4px 2px}.term span{font-size:1.1rem}.term b{font-size:.8rem}.term small{display:none}
   .pairs{grid-template-columns:repeat(2,1fr)}
   .rulecard p{font-size:1.3rem}
+  .tag{padding:0 14px;text-align:center}.party{height:72px}
 }
 @media (min-width:1600px) and (min-height:850px){
   #lab{grid-template-columns:minmax(0,1fr) 520px}
@@ -171,7 +172,7 @@ body.stop .dots,body.stop .pulse,body.stop .stream,body.stop .fall,body.stop .wh
 .blink{animation:blink .9s ease-in-out infinite alternate}
 @keyframes blink{to{stroke:#FF5A1A;stroke-width:8}}
 body.stop .blink{animation:none}
-#meterName em{display:block;font-style:normal;font-weight:400;font-size:.7rem;color:var(--muted)}
+#meterName em{display:block;font-style:normal;font-weight:400;font-size:.88rem;color:var(--muted)}
 .op:empty::after{content:"？";animation:nudge 1.2s ease-in-out infinite;display:block}
 .keys button.main:disabled,.tools button.main:disabled{opacity:1;background:#333C6E;color:#B7C0EA;border-color:#59639C}
 .slot{width:56px}.slot small{font-size:.78rem}

@@ -139,12 +139,12 @@ function bend(v){ /* v=0:電圧なし 1:上が＋ -1:上が− */
 
 const PARTS=['放電','十字板','電極板'];
 const PAGES=[
- {part:0,t:'放電',fig:spark,who:'kaze',say:'光る所を見て。'},
- {part:1,t:'十字板のクルックス管',fig:()=>cross(false),who:'kaze',say:'光る所を見て。'},
- {part:1,t:'＋と−をつなぎかえると？',fig:()=>cross(true),who:'souryo-b',say:'さっきと、何かちがうかな？'},
- {part:2,t:'電極板入りのクルックス管：<wbr>上下の板に電圧をかける前',fig:()=>bend(0),who:'nagira-setsumei',say:'ここから見よう。'},
- {part:2,t:'上下に電圧をかけると？',fig:()=>bend(1),who:'souryo-b',say:'さっきと、どうちがうかな？'},
- {part:2,t:'上下の＋と−を入れかえると？',fig:()=>bend(-1),who:'kaze',say:'ここをよく見て。'}
+ {part:0,t:'① 放電',fig:spark,who:'kaze',say:'光る所を見て。'},
+ {part:1,t:'② 十字板のクルックス管',fig:()=>cross(false),who:'kaze',say:'光る所を見て。'},
+ {part:1,t:'③ ＋と−をつなぎかえると？',fig:()=>cross(true),who:'souryo-b',say:'さっきと、何かちがうかな？'},
+ {part:2,t:'④ 電極板入りのクルックス管：<wbr>上下の板に電圧をかける前',fig:()=>bend(0),who:'nagira-setsumei',say:'ここから見よう。'},
+ {part:2,t:'⑤ 上下に電圧をかけると？',fig:()=>bend(1),who:'souryo-b',say:'さっきと、どうちがうかな？'},
+ {part:2,t:'⑥ 上下の＋と−を入れかえると？',fig:()=>bend(-1),who:'kaze',say:'ここをよく見て。'}
 ];
 const PROMISE=['<b>1m以上</b> はなれて見る','装置や導線にさわらない','先生の合図で始める'];
 let page=-1; /* -1:約束  PAGES.length:おわり */
@@ -161,7 +161,7 @@ function render(){
       `<section class="panel"><h2>観察はここまで</h2><p>ワークシートのスケッチを見直そう。</p><p>気づいたことを、書き足そう。</p></section>`;
   }else{
     const p=PAGES[page];
-    h=`<div class="where">${PARTS.map((n,i)=>`<span ${i===p.part?'aria-current="step"':''}>${i+1} ${n}</span>`).join('')}</div>
+    h=`<div class="where">${PARTS.map((n,i)=>`<span ${i===p.part?'aria-current="step"':''}>${n}</span>`).join('')}</div>
       <h2>${p.t}</h2><div class="two">
       <div class="side"><div class="zoom">${p.fig()}</div>
         <div class="zbtn"><button type="button" data-z="1.5">＋ 大きく</button><button type="button" data-z="0.667">− 小さく</button><button type="button" data-z="0">元の大きさ</button></div>
@@ -210,7 +210,10 @@ $('main').addEventListener('click',ev=>{
   }
 });
 $('back').onclick=()=>go(page-1);
-$('next').onclick=()=>go(page>=PAGES.length?-1:page+1);
+$('next').onclick=()=>{
+  if(page<0&&!PROMISE.every((_,i)=>checks['p'+i])){ const s=$('main').querySelector('.say,.chara p'); if(s) s.textContent='約束を全部確かめてから始めよう。'; window.scrollTo(0,0); return; }
+  go(page>=PAGES.length?-1:page+1);
+};
 /* 先生用のメモは、末尾に #teacher を付けて開いたときだけ作る */
 function teacher(){
   $('teacher').innerHTML=location.hash!=='#teacher'?'':`<details class="teacher" open><summary>先生用のメモ</summary><ul>

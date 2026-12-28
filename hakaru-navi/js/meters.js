@@ -1,5 +1,6 @@
 'use strict';
-/* 電流計・電圧計の絵。端子は左から −（大・中・小）、＋。目もりは上下2段で、0の左にも10目もり（教科書の図） */
+/* hakaru-navi/js/meters.js の写し（見た目をそろえる）。angle を外に出しただけ。
+   電流計・電圧計の絵。端子は左から −（大・中・小）、＋。目もりは上下2段で、0の左にも10目もり（教科書の図） */
 const Meters = (() => {
   const INK = '#14182B';
   const P = {
@@ -20,11 +21,12 @@ const Meters = (() => {
     const [sx,sy] = at(cx,cy,R,angle(kind,-10)), [ex,ey] = at(cx,cy,R,angle(kind,M.divs));
     h += `<path d="M${sx} ${sy}A${R} ${R} 0 0 1 ${ex} ${ey}" fill="none" stroke="${INK}" stroke-width="1.6"/>`;
     const num = (list, r, size) => list.map(([d,t]) => { const a=angle(kind,d), [x,y]=at(cx,cy,r,a); return `<text transform="translate(${x} ${y}) rotate(${a})" text-anchor="middle" dominant-baseline="central" font-size="${size}" fill="${INK}">${t}</text>`; }).join('');
-    h += num(M.top, R+26, 16) + num(M.low, R-15, 15);
+    const figures = num(M.top, R+26, 16) + num(M.low, R-15, 15);
     const sign = (d, t) => { const a=angle(kind,d), [x,y]=at(cx,cy,R+4,a); return `<text x="${x}" y="${y+5}" text-anchor="middle" font-size="20" fill="${INK}">${t}</text>`; };
     h += sign(-14.5,'−') + sign(M.divs+4.5,'＋');
     h += `<text x="${cx}" y="${cy-72}" text-anchor="middle" font-size="34" fill="${INK}">${M.letter}</text><path d="M${cx-14} ${cy-64}h28" stroke="${INK}" stroke-width="3"/>`;
-    h += `<g class="${div>=M.divs+3||div<=-12?'pinned':''}"><g class="needle" data-k="${kind}" style="transform:rotate(${angle(kind,div)}deg);transform-origin:${cx}px ${cy}px"><path d="M${cx} ${cy-10}V${cy-R-14}" stroke="#C8102E" stroke-width="2.6"/></g></g>`;
+    h += `<g class="${div>=M.divs+3||div<=-12?'pinned':''}"><g class="needle" data-k="${kind}" style="transform:rotate(${angle(kind,div)}deg);transform-origin:${cx}px ${cy}px"><path d="M${cx} ${cy}V${cy-R-14}" stroke="#C8102E" stroke-width="2.6"/></g></g>`;
+    h += `<g paint-order="stroke" stroke="#fff" stroke-width="4">${figures}</g>`;
     h += `<path d="M${cx-30} ${cy-2}a30 22 0 0 1 60 0Z" fill="${INK}"/>`;
     return h;
   }
@@ -40,5 +42,5 @@ const Meters = (() => {
   }
   const tip = (kind, div) => at(160, 190, 146, angle(kind,div));
   const rest = kind => `rotate(${angle(kind,0)}deg)`;
-  return { face, faceSVG, body, posts, tip, rest, P };
+  return { face, faceSVG, body, posts, tip, rest, angle, P };
 })();

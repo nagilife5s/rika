@@ -41,3 +41,6 @@
   .chk{padding-block:5px}.chara{height:80px}
 }
 @media (min-width:1600px) and (min-height:850px){.rail button{font-size:1.25rem;min-height:60px}}
+
+/* スマホ：4つの絵を1列に収める */
+@media (max-width:600px){.strip{gap:5px}.strip figure{flex:1 1 0;min-width:0;font-size:.78rem}.strip svg{width:100%;height:auto}}

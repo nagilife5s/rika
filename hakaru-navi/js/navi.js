@@ -66,13 +66,13 @@ const PAGES = [
     h:() => `<p class="warn"><big>電流計は、電源に直接・抵抗器に並列につながない。</big>大きな電流が流れて、こわれるおそれがある。</p><div class="cols"><div>${SHORT}</div><div>${checks('safe',['つなぐとき・はずすときは、電源装置のスイッチを切る','電圧は、先生が決めた値にする','−端子は、いちばん大きいものから使う','熱い・においがするときは、すぐ切って先生をよぶ'])}</div></div>` },
   { tab:'電流計', t:'電流計をつなごう', who:[MIZU], say:'電流の道を、目でたどってみて。', need:'ca', n:1,
     h:() => connectPage('A', '電流計は、はかりたい所の道を切って、<b>間に入れる（直列）</b>。',
-      ['電源装置・回路のスイッチが切で、つまみが0か確かめる','電源装置・スイッチ・抵抗器を1本の道につなぐ','道を1か所切る','電源の＋側につながる導線を＋端子へ、もう一方を5A端子へ'], ['5A','500mA','50mA'], 'ca') },
+      ['電源装置・回路のスイッチが切で、つまみが0か確かめる。電流計の針が0をさしているかも見る','電源装置・スイッチ・抵抗器を1本の道につなぐ','道を1か所切る','電源の＋側につながる導線を＋端子へ、もう一方を5A端子へ'], ['5A','500mA','50mA'], 'ca') },
   { tab:'電流', t:'電流を読もう', who:[MIZU], say:'針の先をよく見て。', h:() => readPage('A') },
   { tab:'はずす', t:'電流計をはずそう', who:[SENSHI], say:'はずす前に、することは？',
     h:() => `${strip([[put('power',0,0),'つまみを0'],[put('switch',0,0),'切る'],[coil(0,4,'#E5484D'),'はずす'],[coil(0,4,'#2B3048'),'もとにつなぐ']])}<div class="card">${list(['つまみを0にする','電源装置のスイッチと、回路のスイッチを切る','電流計の導線をはずす','切った道を、もとのようにつなぐ'])}</div><p class="key">次は電圧計。つなぎ方は、電流計と同じかな？</p>` },
   { tab:'電圧計', t:'電圧計をつなごう', who:[SENSHI], say:'さっきと同じつなぎ方かな？', need:'cv', n:1,
     h:() => connectPage('V', '電圧計は、はかりたい抵抗器を<b>またいで（並列）</b>つなぐ。回路の道は切らない。',
-      ['電源装置・回路のスイッチが切で、つまみが0か確かめる','抵抗器の、電源の＋側のはし → ＋端子','抵抗器の反対のはし → 300V端子'], ['300V','15V','3V'], 'cv') },
+      ['電源装置・回路のスイッチが切で、つまみが0か確かめる。電圧計の針が0をさしているかも見る','抵抗器の、電源の＋側のはし → ＋端子','抵抗器の反対のはし → 300V端子'], ['300V','15V','3V'], 'cv') },
   { tab:'電圧', t:'電圧を読もう', who:[MIZU], say:'針の先をよく見て。', h:() => readPage('V') },
   { tab:'片づけ', t:'片づけよう', who:[['nagira-otsukare','なぎら']], say:'おつかれさま！', need:'tidy', n:4,
     h:() => strip([[put('power',0,0),'切る'],[coil(0,4,'#E5484D'),'導線'],[meterBody('A',0,0,.38),'電流計'],[meterBody('V',0,0,.38),'電圧計']]) + checks('tidy',['電源装置のつまみを0にして、スイッチを切る','コンセントをぬく（プラグを持つ）','導線は、クリップやプラグを持ってはずす','電流計・電圧計の数を確かめて、もとの場所へもどす']) +
@@ -101,6 +101,11 @@ function render(dir) {
 let warned=null;
 function go(i) {
   i = Math.max(0, Math.min(PAGES.length-1, i)); if (i===state.i) return;
+  const sp = PAGES.findIndex(p => p.need==='safe');
+  if (i>sp && state.i<=sp && !allOn('safe',4)) {   // 安全を確かめるまで、先へは進めない
+    if (state.i!==sp) { state.i=sp; state.seen[sp]=true; render(1); }
+    Sound.play('ng'); $('chara').querySelector('.say').textContent='4つ全部を確かめてから進もう。'; return;
+  }
   if (i>state.i && PAGES[state.i].need && PAGES[state.i].need!=='tidy' && !allOn(PAGES[state.i].need,PAGES[state.i].n) && warned!==state.i) {
     warned=state.i; Sound.play('ng');
     $('chara').querySelector('.say').textContent='まだ確かめていない項目があるよ。';

@@ -51,6 +51,7 @@ table.rec th:first-child{width:24%}
 .timer .msg{font-weight:700;min-height:1.6em}
 .timer .btns{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:8px}
 @media (max-width:520px){.timer .btns{grid-template-columns:repeat(3,1fr)}.timer .btns .go{grid-column:1/-1}}
+.timer{position:sticky;top:0;z-index:2}
 .timer .go{background:var(--blue);border-color:var(--blue);color:#fff;font-size:1.1em}
 .timer .go:disabled{opacity:.4}
 .timer button:disabled{opacity:.4;cursor:default}
@@ -82,7 +83,7 @@ dialog .del{min-height:48px;border-color:var(--alert);color:var(--alert)}
 </head>
 <body>
 <div class="wrap">
-  <header><small>2年　電気の世界　実験5</small><h1>電熱線の発熱量の実験ナビ</h1></header>
+  <header><small>2年　電気の世界　第20〜21時</small><h1>電熱線の発熱量の実験ナビ</h1></header>
   <div class="stepline"><span id="count"></span><div class="track"><div class="fill" id="fill"></div></div></div>
   <main id="main"></main>
   <div class="chara" id="chara"></div>
@@ -100,6 +101,8 @@ const KEY='hatsunetsu-navi-v1';
 const fresh=()=>({i:0,c:{},d:{6:{},9:{},18:{}},timer:null,sound:true,light:true});
 let S=fresh(), canSave=true;
 try{ const v=JSON.parse(localStorage.getItem(KEY)); if(v) S=Object.assign(fresh(),v); }catch(e){}
+/* 次の班が前の班の途中から始めないように、計測中でなければ1ページ目から（入れた値は残る） */
+if(!(S.timer && Date.now()-S.timer.start<300000)) S.i=0;
 const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){ canSave=false; } };
 save();
 
@@ -153,7 +156,7 @@ const PAGES=[
     '<b>電熱線は、水に入れてから</b>電流を流す（空気中で流さない）',
     '<b>やけど注意。</b>電流を流した電熱線は、さわらない',
     '水や器具が熱くなることがある。ビーカーをたおさない',
-    'コードは引っぱらない。ぬらさない。ぬくときはプラグを持つ'])},
+    'コードは引っぱらない。ぬらさない。ぬくときはプラグを持つ','<b>ぬれた手</b>で、電源装置やコードにさわらない'])},
   {t:'回路をつくろう', who:NAGIRA, say:'電源は切ったままだよ。', h:()=>CIRCUIT+list([
     '電源装置のスイッチが<b>切れていて</b>、電圧のつまみが<b>0</b>であることを確かめる','電源装置・電流計・電熱線を、1本の道（直列）につなぐ','電圧計は、電熱線の両はしに（並列）つなぐ','計器の＋端子は電源の＋側へ。－端子は、電流計は<b>5A</b>、電圧計は<b>15V</b>を使う','班で、道を指でたどって確かめる'])},
 ];
@@ -225,7 +228,7 @@ function tick(){
   $('start').disabled=!!mine;
   $('redo').disabled=!mine;
   const msg=!mine?(T&&secs()<300?`${T.w}Wのタイマーが動いています`:'')
-    :s>=300?'5分！水温を読んで、電源を切ろう':m>0?`${m}分の水温を読んで入力しよう`:'はかっています';
+    :s>=300?'5分！水温を読んで、電源を切ろう':m>0?`${m}分の水温を読んで入力しよう`+(m>=4?'（5分で電源を切る）':''):'はかっています';
   if($('msg').textContent!==msg) $('msg').textContent=msg;
   $('awake').hidden=!(running()&&wakeNG);
   document.querySelectorAll('tr[data-row]').forEach(r=>r.classList.toggle('now',mine&&m>0&&+r.dataset.row===m));
@@ -244,7 +247,10 @@ function render(){
   $('next').disabled=S.i===PAGES.length-1;
   tick();
 }
-function go(d){ S.i=Math.max(0,Math.min(PAGES.length-1,S.i+d)); save(); render(); window.scrollTo(0,0); }
+function go(d){
+  const left=$('main').querySelectorAll('[data-c^="safe"][aria-pressed="false"]');
+  if(d>0&&left.length){ $('chara').querySelector('p').textContent='全部を確かめてから進もう。'; left[0].scrollIntoView({block:'center'}); return; }
+  S.i=Math.max(0,Math.min(PAGES.length-1,S.i+d)); save(); render(); window.scrollTo(0,0); }
 $('back').addEventListener('click',()=>go(-1));
 $('next').addEventListener('click',()=>go(1));
 $('main').addEventListener('input',e=>{
