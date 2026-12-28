@@ -1,0 +1,11 @@
+/* この実験ナビで足した分（navi.css と jikai.css は jikai-navi の写し） */
+.tool{overflow-wrap:anywhere}
+ol.do span{text-wrap:pretty}
+.page .tools{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+@media (orientation:portrait){.page .tools{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+/* 手順が下に切れないように、たて画面の図を少し小さく */
+@media (orientation:portrait) and (min-width:700px){.page .step .fig svg{max-height:33vh}}
+@media (max-width:600px){.page .step .fig svg{max-height:19vh}ol.do{gap:3px}ol.do button{min-height:40px;font-size:.88rem;line-height:1.35}.step{gap:8px}.step>div{gap:6px}}
+.again{display:none}
+@media (max-width:600px){.again{display:block;justify-self:center;align-self:center;flex:none;min-height:48px;padding:0 28px;border-radius:999px;background:var(--panel);border:2px solid var(--line);font-weight:700}
+  .page ol.do button,.rail button,.top .pill,.btn{min-height:44px}}

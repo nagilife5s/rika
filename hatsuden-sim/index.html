@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<title>発電ラボ</title>
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/hatsuden.css">
+</head>
+<body>
+<!-- 入口 -->
+<div id="home" hidden>
+  <h1 class="logo"><span>発電</span>ラボ</h1>
+  <p class="tag">電池がないのに、電流が流れる？</p>
+  <div class="cards">
+    <button class="hcard c-free" data-go="explore"><span class="ic"><svg viewBox="0 0 120 80" aria-hidden="true"><rect x="48" y="2" width="24" height="22" fill="#3D6BE0"/><rect x="48" y="24" width="24" height="22" fill="#E5484D"/><g stroke="#F4B35E" stroke-width="5" fill="none"><path d="M30 46Q60 60 90 46M30 56Q60 70 90 56M30 66Q60 80 90 66"/></g></svg></span><b>しらべる</b><small>磁石とコイル・発電機</small><span class="stars" data-stars="explore"></span></button>
+    <button class="hcard c-dia" data-go="mission"><span class="ic"><svg viewBox="0 0 120 80" aria-hidden="true"><circle cx="60" cy="40" r="34" fill="none" stroke="#fff" stroke-width="6"/><circle cx="60" cy="40" r="18" fill="none" stroke="#fff" stroke-width="6"/><circle cx="60" cy="40" r="6" fill="#FFD45C"/></svg></span><b>ミッション</b><small>予想して、やってみる</small><span class="stars" data-stars="mission"></span></button>
+    <button class="hcard c-real" data-go="quiz"><span class="ic"><svg viewBox="0 0 120 80" aria-hidden="true"><text x="60" y="62" text-anchor="middle" font-size="64" font-weight="900" fill="#fff">？</text></svg></span><b>もんだい</b><small>8問</small><span class="stars" data-stars="quiz"></span></button>
+  </div>
+  <div class="party"><img src="chara/nagira-yubisashi.webp" alt="なぎら"><img src="chara/mage-b-kangaeru.webp" alt="魔法使いB"></div>
+  <a class="pill navi-link" href="../yuudou-navi/index.html">実験ナビをひらく ▶</a>
+  <button class="resetbtn" id="resetBtn">星を消す</button>
+</div>
+
+<header class="top">
+  <button class="pill" id="homeBtn">ホーム</button>
+  <h1>発電ラボ<small>2年　電気の世界</small></h1>
+  <nav class="tabs" id="modeTabs" aria-label="画面">
+    <button data-mode="coil">磁石とコイル</button><button data-mode="gen">発電機と波形</button>
+  </nav>
+  <button class="pill quizbtn" id="quizBtn">問題へ</button>
+  <button class="pill" id="soundBtn"></button>
+</header>
+<main id="main">
+  <section class="bench">
+    <p class="tip" id="tip"></p>
+    <div class="deskwrap" id="deskwrap"><svg id="desk" role="img"></svg></div>
+    <div class="deskwrap wavewrap" id="wavewrap" hidden><svg id="wave" role="img" aria-label="直流と交流の波形と、発光ダイオードの光り方"></svg></div>
+    <p class="note" id="note"></p>
+  </section>
+  <aside class="side">
+    <div id="coilPanel" class="panel">
+      <div class="card">
+        <h2>棒磁石の下の極</h2>
+        <div class="seg two" role="group" aria-label="棒磁石の下の極"><button data-pole="N">N極</button><button data-pole="S">S極</button></div>
+        <h2>入れる・止める・出す</h2>
+        <div class="seg two"><button class="act" data-auto="slow">ゆっくり</button><button class="act" data-auto="fast">速く</button></div>
+      </div>
+      <div class="card">
+        <h2>コイルの巻数</h2>
+        <div class="seg two" role="group" aria-label="コイルの巻数"><button data-turns="250">250回</button><button data-turns="500">500回</button></div>
+        <p>比べる時は、同じ速さで</p>
+      </div>
+    </div>
+    <div id="genPanel" class="panel" hidden>
+      <div class="card">
+        <h2>磁石を回す</h2>
+        <div class="seg" role="group" aria-label="回す速さ"><button data-speed="0">止める</button><button data-speed="1">ゆっくり</button><button data-speed="2">速く</button></div>
+        <button class="act" id="stepBtn">1コマ送る ▶</button>
+      </div>
+      <div class="card">
+        <h2>周波数（Hz）</h2>
+        <p class="always">1秒間にくり返す回数。<br>東日本は<b>50Hz</b>、西日本は<b>60Hz</b></p>
+        <p class="always" id="hzHere"></p>
+      </div>
+    </div>
+    <div id="quiz" class="panel" hidden>
+      <div class="card">
+        <h2 id="qNo"></h2>
+        <div id="qNums" class="nums" aria-label="問題の番号と星"></div>
+        <div id="choices" class="choices"></div>
+        <div id="result" aria-live="polite"></div>
+      </div>
+    </div>
+    <div id="mission" class="panel" hidden><div class="card" id="mcard" aria-live="polite"></div></div>
+    <div class="chara" id="chara" aria-live="polite"></div>
+  </aside>
+</main>
+<script src="js/physics.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/sound.js"></script>
+<div id="overlay" class="overlay" hidden></div>
+<canvas id="confetti"></canvas>
+<script src="js/mission.js"></script>
+<script src="js/game.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

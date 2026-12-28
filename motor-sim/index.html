@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<title>モーターラボ</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<!-- 入口（ホーム） -->
+<div id="home">
+  <button class="snd pill" data-sound></button>
+  <h1 class="logo"><span>モーター</span>ラボ</h1>
+  <p class="tag">ふれてないのに、コイルが動く。なぜ？</p>
+  <div class="cards">
+    <button class="card2 c-free" data-go="lab"><span class="ic"><svg viewBox="0 0 160 110" aria-hidden="true"><path d="M8 14H38Q56 55 38 96H8Z" fill="#E5484D" stroke="#14182B" stroke-width="3"/><path d="M152 14H122Q104 55 122 96H152Z" fill="#3D6BE0" stroke="#14182B" stroke-width="3"/><circle cx="80" cy="55" r="24" fill="none" stroke="#F4B35E" stroke-width="10"/><path d="M66 20Q80 9 94 20" fill="none" stroke="#FFD45C" stroke-width="6" stroke-linecap="round"/><path d="M100 27L85 24L95 12Z" fill="#FFD45C"/><circle cx="80" cy="55" r="7" fill="#FFFDF6"/></svg></span><b>しらべる</b><small>動かす・回す・くらべる</small><span class="stars" data-stars="look"></span></button>
+    <button class="card2 c-dia" data-go="mission"><span class="ic"><svg viewBox="0 0 160 110" aria-hidden="true"><path d="M48 104V10" stroke="#fff" stroke-width="8" stroke-linecap="round"/><path d="M52 14H128L108 36L128 58H52Z" fill="#FFD45C" stroke="#14182B" stroke-width="4" stroke-linejoin="round"/></svg></span><b>ミッション</b><small>予想してから動かす 4つ</small><span class="stars" data-stars="mission"></span></button>
+    <button class="card2 c-real" data-go="quiz"><span class="ic"><svg viewBox="0 0 160 110" aria-hidden="true"><rect x="22" y="8" width="90" height="96" rx="8" fill="#FFFDF6" stroke="#14182B" stroke-width="3"/><path d="M36 34H98M36 54H98M36 74H76" stroke="#B9C0D8" stroke-width="5" stroke-linecap="round"/><g transform="translate(108 58) rotate(40)"><rect x="-10" y="-44" width="20" height="66" fill="#FFD45C" stroke="#14182B" stroke-width="3"/><path d="M-10 22L0 42L10 22Z" fill="#F3D2A2" stroke="#14182B" stroke-width="3" stroke-linejoin="round"/></g></svg></span><b>もんだい</b><small>6問</small><span class="stars" data-stars="quiz"></span></button>
+  </div>
+  <div class="party"><img src="chara/clip.webp" alt="なぎらと魔法使いB"></div>
+  <a class="pill navi-link" href="../buranko-navi/index.html">実験ナビをひらく ▶</a>
+  <button class="erase" id="eraseBtn">星を消す</button>
+</div>
+
+<header class="top">
+  <button class="pill" id="homeBtn">ホーム</button>
+  <h1>モーターラボ<small>2年　電気の世界</small></h1>
+  <nav class="tabs" aria-label="画面"><button data-mode="swing">電気ブランコ</button><button data-mode="motor">モーター</button></nav>
+  <button class="pill quizbtn" id="quizBtn">問題へ</button>
+  <button class="pill" data-sound id="soundBtn"></button>
+</header>
+<main>
+  <section class="bench">
+    <p class="tip" id="tip"></p>
+    <div class="deskwrap"><svg id="desk" role="img" aria-label="装置の図"></svg></div>
+    <div class="tools">
+      <button id="forceBtn" aria-pressed="false">力の矢印を見る</button>
+      <button id="dotsBtn" aria-pressed="true">電流の点</button>
+      <p class="turns" id="turns" hidden>回った数<b id="turnsN">0回</b></p>
+    </div>
+    <p class="note" id="note"></p>
+  </section>
+  <aside class="side">
+    <div id="mission" class="card" hidden>
+      <div class="mnums" id="mnums" role="group" aria-label="ミッション"></div>
+      <div id="mbody" aria-live="polite"></div>
+    </div>
+    <div id="lab">
+      <div class="card" id="runCard">
+        <h2 id="runTitle">スイッチ</h2>
+        <button class="act big" id="swBtn" aria-pressed="false">入れる</button>
+        <div id="motorRun">
+          <button class="act" id="stepBtn">1コマ送る</button>
+          <button class="act" id="playBtn">続けて回す</button>
+          <button class="act" id="halfBtn">半回転する</button>
+          <button class="sub" id="resetBtn">はじめから</button>
+        </div>
+      </div>
+      <div class="card" id="comCard">
+        <h2>整流子</h2>
+        <div class="seg two" role="group" aria-label="整流子"><button data-com="1">あり</button><button data-com="0">なし</button></div>
+      </div>
+      <div class="card" id="curCard2">
+        <h2>電流の向き</h2>
+        <button class="act" id="flipBtn">逆にする</button>
+      </div>
+      <div class="card" id="magCard">
+        <h2>磁石の向き</h2>
+        <button class="act" id="magBtn">逆にする</button>
+        <h2 class="ampRow">電流の大きさ</h2>
+        <div class="seg two ampRow" role="group" aria-label="電流の大きさ"><button data-amp="1">小</button><button data-amp="2">大</button></div>
+      </div>
+    </div>
+    <div id="quiz" hidden>
+      <div class="card">
+        <h2 id="qNo"></h2>
+        <div class="qnums" id="qNums" role="group" aria-label="問題の番号"></div>
+        <div id="choices" class="choices two"></div>
+        <div id="result" aria-live="polite"></div>
+      </div>
+    </div>
+    <div class="chara" id="chara" aria-live="polite"></div>
+  </aside>
+</main>
+<div id="overlay" class="overlay" hidden></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<script src="js/force.js"></script>
+<script src="js/swing.js"></script>
+<script src="js/motor.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/mission.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

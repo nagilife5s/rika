@@ -1,0 +1,240 @@
+:root{color-scheme:dark;--bg:#0B1030;--bar:#141B45;--panel:#1A2255;--line:#38458A;--ink:#1B2340;--paper:#FFFDF6;--gold:#FFD45C;--blue:#4A68E8;--orange:#FF9D3C}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr);height:100vh;height:100dvh;
+  font-family:'BIZ UDPGothic','Hiragino Maru Gothic ProN','Hiragino Sans','Yu Gothic',sans-serif;color:#F2F4FF;font-size:17px;line-height:1.45;
+  background:url(../img/lab-night.webp) center bottom/cover,var(--bg);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
+button:disabled{cursor:default;opacity:.38}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+svg text{font-family:inherit}
+.top{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--bar);border-bottom:2px solid var(--line)}
+.top h1{font-size:1.3rem;line-height:1.15;white-space:nowrap}
+.top h1 small{display:block;font-size:.55em;font-weight:400;color:#B7C0EA}
+.tabs{display:flex;gap:4px;margin:0 auto;background:#0C1234;border-radius:999px;padding:4px}
+.tabs button{min-height:46px;min-width:96px;border-radius:999px;font-weight:700}
+.tabs button[aria-pressed="true"]{background:var(--blue);box-shadow:0 0 0 2px #fff inset}
+.pill{min-height:46px;padding:0 16px;border-radius:999px;background:var(--panel);border:2px solid var(--line);font-weight:700;white-space:nowrap}
+.quizbtn{background:linear-gradient(180deg,#FFB04D,#F27A1A);color:#2A1400;border-color:#fff}
+main{display:grid;gap:10px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));min-height:0;grid-template-columns:minmax(0,1fr) clamp(240px,26vw,320px);grid-template-rows:minmax(0,1fr)}
+.bench{display:flex;flex-direction:column;gap:7px;min-width:0;min-height:0}
+.tip{background:#FFF3CC;color:#4A3200;border-radius:16px;padding:6px 14px;font-weight:700;text-align:center;min-height:52px;display:flex;align-items:center;justify-content:center}
+.deskwrap{flex:1;min-height:0;position:relative;border-radius:18px;overflow:hidden;border:6px solid #8A5A30;box-shadow:0 8px 24px rgba(0,0,0,.45);background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.12),transparent 70%),#1F5F58}
+#desk{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.tools{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.tools button{min-height:50px;padding:0 20px;border-radius:14px;background:var(--panel);border:2px solid var(--line);font-weight:700;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.tools button[aria-pressed="true"]{background:var(--blue);border-color:#fff}
+.note{font-size:.78rem;text-align:center;background:rgba(8,14,40,.82);border-radius:10px;padding:3px 10px}
+.note b{color:var(--gold)}
+.side{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0}
+.side>#lab,.side>#quiz{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto}
+.card{background:var(--paper);color:var(--ink);border-radius:16px;padding:8px 12px;display:flex;flex-direction:column;gap:5px;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.card h2{font-size:1rem;text-align:center}
+.card p{font-size:.82rem;text-align:center}
+.act{min-height:46px;border-radius:12px;background:var(--blue);color:#fff;font-weight:700;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.seg button{min-height:46px;border-radius:12px;background:#E7ECFA;border:3px solid transparent;font-weight:900}
+.seg button[aria-pressed="true"]{background:var(--blue);color:#fff;border-color:var(--orange)}
+.key{display:flex;gap:6px;align-items:center;justify-content:center;font-weight:700}
+.key .red{width:26px;height:10px;background:#E5484D;border-radius:2px;display:inline-block}
+.sym{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#F4B35E;border:2px solid var(--ink);line-height:1;margin-left:4px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.choices button{min-height:58px;border-radius:14px;background:#E7ECFA;border:4px solid transparent;font-weight:900;font-size:1.05rem}
+.choices button i{font-style:normal;font-size:1.5rem;margin-right:4px}
+.choices button.ok{background:#DDF6E9;border-color:#1E9E6A}
+.choices button.ng{background:#FFE9EC;border-color:#D8334A}
+.choices button:disabled{opacity:1;color:var(--ink)}
+.choices button:disabled:not(.ok):not(.ng){opacity:.45}
+.verdict{font-weight:900;font-size:1.2rem!important}
+#result,.after{display:flex;flex-direction:column;gap:6px}
+/* キャラクター。図やボタンに重ねない */
+.chara{margin-top:auto;flex:1 0 116px;min-height:116px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px;pointer-events:none}
+.imgs{flex:1;min-height:0;max-height:150px;width:100%;display:flex;justify-content:center;align-items:stretch;gap:8px}
+.imgs .ch{flex:0 1 46%;min-width:0;position:relative}
+.imgs img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:bottom}
+.imgs img[alt="なぎら"]{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 3px #fff)}
+.imgs .ch:only-child{flex-basis:100%}
+.say{background:#fff;color:var(--ink);border:3px solid var(--blue);border-radius:14px;padding:3px 10px;font-weight:700;font-size:.85rem;text-align:center;text-wrap:balance}
+/* 盤の中 */
+.cmp{cursor:grab}
+.needle{transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
+/* 背の低い横画面 */
+@media (max-height:700px) and (orientation:landscape){body{font-size:15px}.top{padding:4px 10px}.tabs button,.pill{min-height:40px}main{padding:6px}.tip{min-height:40px;padding:3px 10px}.tools button{min-height:42px}.act,.seg button{min-height:40px}.card{padding:5px 10px}.card p:not(.key):not(.verdict){display:none}.chara{flex-basis:96px;min-height:96px}}
+/* たて画面（スマホ・タブレット） */
+@media (orientation:portrait){
+  body{background-image:url(../img/lab-night-portrait.webp)}
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  .side{max-height:44vh}
+  .side>#lab{display:grid;grid-template-columns:1fr 1fr;align-items:stretch}
+  #lab:has(#curCard[hidden])>.card:first-child{grid-column:1/-1}
+  .chara{margin-top:0;flex:none;min-height:0;height:74px;flex-direction:row;justify-content:center;align-items:center}
+  .imgs{flex:none;width:auto;height:100%}
+  .imgs .ch{flex:none;width:72px}.imgs .ch:has(.clip){width:128px}
+  .say{min-width:0}
+  .choices{grid-template-columns:repeat(4,1fr)}
+  .choices.two{grid-template-columns:1fr 1fr}
+}
+@media (max-width:600px){
+  body{font-size:15px}
+  .top{flex-wrap:wrap;gap:6px;padding:5px 8px}.top h1{font-size:1.05rem}.top h1 small{display:none}
+  .quizbtn{margin-left:auto}.tabs{order:3;width:100%}.tabs button{flex:1;min-height:40px;min-width:0}.pill{min-height:40px;padding:0 10px;font-size:.85rem}
+  main{padding:6px;gap:6px}.bench{gap:5px}.tip{min-height:44px;font-size:.85rem;padding:3px 8px}
+  .tools{flex-wrap:nowrap;gap:5px}.tools button{min-height:44px;padding:0 6px;flex:1;font-size:.85rem}
+  .note{font-size:.68rem}.side{gap:5px}.side>#lab{gap:5px}
+  .card{padding:5px 8px;gap:4px}.card h2{font-size:.85rem}.card p{font-size:.78rem}.card p:not(.key):not(.verdict){display:none}#quiz .card p:not(.verdict){display:block}
+  .act,.seg button{min-height:40px}.key{font-size:.68rem!important;gap:3px}.sym{width:20px;height:20px}
+  .after{flex-direction:row}.after .act{flex:1}.verdict{font-size:1rem!important}#result{gap:3px}
+  .choices button{min-height:48px;font-size:.95rem}.chara{height:60px}.say{font-size:.75rem}
+}
+@media (prefers-reduced-motion:reduce){.needle{transition:none}}
+/* モーターラボで足した分 */
+.act.big{min-height:60px;font-size:1.3rem;background:linear-gradient(180deg,#FFB04D,#F27A1A);color:#2A1400}
+.act.big[aria-pressed="true"]{background:#1E9E6A;color:#fff}
+#motorRun{display:grid;gap:6px}
+.sub{min-height:44px;border-radius:12px;background:#E7ECFA;font-weight:700}
+.seg.two{grid-template-columns:1fr 1fr}
+.choices.two button{font-size:1rem}
+.dots{animation:dots 1s linear infinite}
+.dots.big{animation-duration:.5s}
+@keyframes dots{to{stroke-dashoffset:-36}}
+@media (prefers-reduced-motion:reduce){.dots{animation:none}}
+@media (orientation:landscape){.side>#lab{overflow:auto;flex:0 1 auto}.card{gap:4px;padding:6px 10px}.act,.seg button{min-height:44px}}
+@media (orientation:landscape) and (max-height:760px){.card h2{font-size:.85rem}.act,.seg button,.sub{min-height:36px}.act.big{min-height:46px}.side>#lab{display:grid;grid-template-columns:1fr 1fr;gap:6px}#runCard,#comCard{grid-column:auto}.chara{flex-basis:90px;min-height:90px}}
+@media (orientation:portrait){.side>#lab{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}.side{max-height:46vh}.side>#lab:has(#comCard[hidden])>.card:first-child{grid-column:auto}.choices.two{grid-template-columns:1fr 1fr}#motorRun{grid-template-columns:1fr 1fr}#motorRun #stepBtn{grid-column:1/-1}}
+@media (max-width:600px){.tabs button{font-size:.9rem}.act.big{min-height:44px;font-size:1.05rem}.sub{min-height:38px}.card h2{font-size:.8rem}.act,.seg button{min-height:36px}.side{max-height:48vh}.after{flex-direction:row}}
+/* 問題の解説は、低い画面でも消さない */
+@media (orientation:landscape) and (max-height:760px){#quiz .card p{display:block!important}#quiz .card p:not(.verdict){font-size:.85rem}}
+/* タブの字を丸い枠に入れる */
+.tabs{flex:none}.tabs button{padding:0 14px;white-space:nowrap}
+@media (max-width:600px){.tabs{flex:1 0 100%}.tabs button{padding:0 4px}}
+/* iPad横：図の下の説明は14px以上 */
+@media (orientation:landscape){.note{font-size:max(14px,.82rem)}}
+/* 選ぶものが3つの問題は、1列 */
+.choices.two.n3{grid-template-columns:minmax(0,1fr)!important}
+.choices.two.n3 button{min-height:40px}
+/* レビュー後の直し：押す所は44px以上 */
+.tabs button,.pill,.act,.seg button,.sub,.tools button,.choices button,.choices.two.n3 button{min-height:44px}
+@media (orientation:landscape) and (max-height:760px){.tabs button,.pill,.act,.seg button,.sub,.tools button{min-height:44px}.side>#lab{gap:5px}.card{padding:4px 8px}.chara{flex-basis:76px;min-height:76px}}
+@media (max-width:600px){
+  .tabs button,.pill,.act,.act.big,.seg button,.sub,.tools button{min-height:44px}
+  .side{max-height:none}.card{padding:3px 8px;gap:3px}.card h2{font-size:.75rem;line-height:1.2}.side,.side>#lab,#motorRun{gap:4px}
+  .chara{height:44px}.imgs .ch{width:48px}.imgs .ch:has(.clip){width:84px}
+  main{gap:4px}.bench{gap:4px}.note{line-height:1.3}
+}
+
+/* ---------- 入口・ミッション・星（見た目はオームラボと同じ） ---------- */
+body.at-home>.top,body.at-home>main,body:not(.at-home)>#home{display:none}
+#home{grid-row:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:clamp(8px,2.2vh,22px);position:relative;overflow:auto;min-height:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#home .snd{position:absolute;top:14px;right:14px}
+.logo{font-size:clamp(2.4rem,8.5vh,4.8rem);letter-spacing:.06em;line-height:1.2;text-shadow:0 0 24px rgba(255,212,92,.55),0 6px 0 #060a22;white-space:nowrap}
+.logo span{color:var(--gold)}
+.tag{color:#B7C0EA;font-weight:700;font-size:clamp(1rem,2.4vh,1.25rem);text-align:center;padding:0 12px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,290px));gap:20px;padding:0 16px;justify-content:center;width:100%}
+.card2{display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 10px 14px;border-radius:24px;border:3px solid rgba(255,255,255,.85);box-shadow:0 8px 0 rgba(0,0,0,.35),0 14px 30px rgba(0,0,0,.35);transition:transform .12s}
+.card2:active{transform:translateY(5px);box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.card2 b{font-size:1.35rem}
+.card2 small{font-size:.95rem}
+.c-free{background:linear-gradient(160deg,#4C6BFF,#2A2F92)}
+.c-dia{background:linear-gradient(160deg,#12936F,#0E4A5E)}
+.c-real{background:linear-gradient(160deg,#D9661A,#8A2A62)}
+.stars{font-size:1.25rem;letter-spacing:2px;color:var(--gold);min-height:1.6em;white-space:nowrap}
+.stars i,.qstars i,.bigstars i{font-style:normal;color:rgba(255,255,255,.4)}
+.party{display:flex;justify-content:center;height:clamp(80px,19vh,170px);pointer-events:none;flex:none}
+.party img{height:100%;width:auto;animation:bob 2.6s ease-in-out infinite;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 6px 4px rgba(0,0,0,.4))}
+@keyframes bob{50%{transform:translateY(-7px)}}
+.navi-link{display:inline-flex;align-items:center;text-decoration:none;color:inherit;flex:none}
+#homeBtn{flex:none}
+/* ミッションの欄 */
+#mission{flex:0 1 auto;min-height:0;overflow:auto}
+.mnums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;flex:none}
+.mnums button{min-width:0;min-height:48px;font-size:14px;white-space:nowrap;border-radius:12px;background:#E7ECFA;border:3px solid transparent;font-weight:900;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.mnums button[aria-pressed="true"]{background:var(--blue);color:#fff;border-color:var(--orange)}
+.mnums .stars{font-size:.9rem;letter-spacing:0;min-height:0;color:#D98A00}
+.mnums .stars i{color:#9AA3C0}
+.mnums [aria-pressed="true"] .stars,.mnums [aria-pressed="true"] .stars i{color:var(--gold)}
+#mbody{display:flex;flex-direction:column;gap:6px}
+#mission .goal,#mission .ask{display:block!important;font-size:max(14px,.85rem)}
+#mission .ask{font-weight:900}
+.preds{display:grid;gap:6px}
+.preds button{min-height:48px;border-radius:14px;background:#E7ECFA;border:3px solid var(--blue);font-weight:900;font-size:1rem}
+#mbody .after{flex-direction:row}#mbody .after .act{flex:1}
+.after .retry{background:linear-gradient(180deg,#FFB04D,#F27A1A);color:#2A1400}
+.qstars{font-size:1.2rem!important;color:#D98A00;letter-spacing:2px;display:block!important}
+.qstars span{display:inline-block;padding:0 2px;border-bottom:3px solid transparent}
+.qstars span.now{border-color:var(--blue)}
+.qstars i{color:#9AA3C0}
+/* 回った数と、整流子が切りかわる時の光 */
+.turns{display:flex;align-items:center;gap:8px;min-height:44px;background:rgba(8,14,40,.82);border:2px solid var(--line);border-radius:14px;padding:0 14px;font-size:14px;font-weight:700;white-space:nowrap}
+.turns b{font-size:1.3rem;color:var(--gold);min-width:2.6em}
+.comflash{animation:comflash .35s ease-out forwards;pointer-events:none}
+@keyframes comflash{from{opacity:1;stroke-width:18}to{opacity:0;stroke-width:4}}
+/* できた画面 */
+.overlay{position:fixed;inset:0;background:rgba(6,9,30,.78);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px}
+.win{background:var(--panel);border:3px solid #fff;border-radius:24px;padding:20px 24px;max-width:560px;width:100%;max-height:100%;overflow:auto;text-align:center;box-shadow:0 0 0 6px var(--panel),0 20px 60px rgba(0,0,0,.6);animation:winIn .3s ease-out}
+@keyframes winIn{from{transform:scale(.85);opacity:0}}
+.win h2{color:var(--gold);font-size:1.6rem;margin-bottom:6px}
+.win p{line-height:1.7;margin-bottom:12px}
+.win .go{background:linear-gradient(180deg,#FFB04D,#F27A1A);color:#2A1400;border:2px solid #fff;border-radius:999px;min-height:52px;padding:0 28px;font-weight:700;font-size:1.1rem;margin:4px}
+.medal{font-size:3.4rem;line-height:1.2;filter:drop-shadow(0 0 16px rgba(255,212,92,.8))}
+.bigstars{font-size:2.4rem;color:var(--gold);letter-spacing:4px;line-height:1.2!important}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
+@media (max-width:600px){
+  .cards{grid-template-columns:minmax(0,320px);gap:12px}.card2{padding:8px 10px}
+  .logo{font-size:min(11vw,8vh);margin-top:64px}.party{height:clamp(70px,13vh,120px)}
+  .mnums button{min-height:44px}.preds{grid-template-columns:1fr 1fr}.preds button{min-height:44px;font-size:.85rem}
+  #homeBtn{padding:0 12px}
+  .medal{font-size:2.6rem}
+}
+@media (orientation:portrait){
+  body.in-mission .side{max-height:52vh}
+}
+@media (prefers-reduced-motion:reduce){.party img,.win,.comflash{animation:none!important}}
+
+/* 注記は14px以上（どの画面でも） */
+.say,.note,.tip,#result p:not(.verdict),.top h1 small,.card2 small{font-size:max(14px,.85rem)!important}
+.card h2{font-size:max(14px,.85rem)!important}
+/* 横画面は右の欄がせまいので、番号ボタンは2列 */
+@media (orientation:landscape){.mnums{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* ミッションの「できた」と理由（磁界ラボと同じ） */
+#mbody{text-align:center}
+#mbody .verdict{font-size:1.1rem!important}
+#mbody .why{display:block!important;font-size:max(14px,.85rem)}
+.win .party{height:120px;margin:6px 0}
+/* 入口のカードの絵（磁界ラボと同じ大きさ） */
+.card2 .ic svg{display:block;width:220px;max-width:100%;height:clamp(60px,13vh,110px)}
+.card2{min-width:0}
+@media (max-height:700px) and (orientation:landscape){.card2 .ic svg{height:60px}}
+/* スマホ：磁界ラボと同じく、上の帯の題名はしまう。ミッション中は図を大きくするため、できるまでキャラもしまう */
+@media (max-width:600px){.card2 .ic{display:none}.top h1{display:none}body.in-mission #soundBtn{margin-left:auto}body.in-mission:not(.mission-done) .chara{display:none}
+  .mnums button{font-size:13px}#mbody{gap:3px}}
+@media (max-width:600px){body.mission-done .chara{display:flex}}
+
+/* ---------- レビュー2回目の直し ---------- */
+.erase{flex:none;min-height:44px;padding:0 16px;font-size:14px;color:#B7C0EA;text-decoration:underline;text-underline-offset:3px}
+.win .go.no{background:var(--panel);color:#fff}
+/* 問題の番号（磁界ラボと同じ形） */
+.qnums{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;flex:none}
+.qnums button{min-width:0;min-height:44px;border-radius:10px;background:#E7ECFA;border:3px solid transparent;font-weight:700;font-size:14px;line-height:1.1}
+.qnums button[aria-pressed="true"]{border-color:var(--blue);background:#fff}
+.qnums i{display:block;font-style:normal;color:#C77700}
+@media (orientation:landscape) and (max-width:1100px){.qnums{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#motorRun.four{grid-template-columns:1fr 1fr}
+#motorRun.four #stepBtn{grid-column:auto!important}
+.lookhow{color:var(--gold);white-space:nowrap}
+/* 左手の図（問題1・4の解説の時、キャラの場所に出す） */
+.handfig{width:100%;max-width:360px;background:var(--paper);color:var(--ink);border-radius:14px;padding:4px 6px;text-align:center}
+.handfig svg{display:block;width:100%;height:auto;max-height:150px}
+.handfig p{font-size:14px;font-weight:700}
+body.show-hand .chara{flex:0 0 auto;height:auto;min-height:0;justify-content:center}
+@media (orientation:portrait){body.show-hand .note{display:none}.handfig{display:flex;align-items:center;gap:8px;max-width:420px}.handfig svg{width:230px;flex:none}.handfig p{flex:1}}
+@media (max-width:600px){.chara{height:60px}.imgs .ch{width:64px}.imgs .ch:has(.clip){width:112px}.erase{min-height:44px}.lookhow{font-size:13px}}
+@media (orientation:landscape) and (max-height:760px){.handfig svg{max-height:112px}.handfig p br{display:none}}
+@media (max-width:600px){#result .after .act{font-size:14px;white-space:nowrap;padding:0 4px}#result .after #qDemo{flex:1.5}}
+@media (orientation:landscape) and (max-width:1100px){#motorRun.four{grid-template-columns:1fr}#motorRun.four .act,#motorRun.four .sub{white-space:nowrap}}
+.note p,#result p,.handfig p{text-wrap:pretty}
+@media (max-width:600px){.note p{text-wrap:balance}}
+@media (max-width:600px){#note{text-wrap:balance}}
+/* 星を消す：目立つ色は「やめる」（発電ラボと同じ） */
+.win .go.del{background:#E9ECF6;color:#8A1C2B}

@@ -1,0 +1,112 @@
+/* 入口・星・クリア（オームラボの作りを写した）と、ミッション */
+body.home>.top,body.home>main{visibility:hidden}
+#home{position:fixed;inset:0;z-index:5;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:clamp(8px,2.2vh,22px);padding:calc(12px + env(safe-area-inset-top)) 0 calc(12px + env(safe-area-inset-bottom));background:url(../img/lab-night.webp) center bottom/cover,var(--bg)}
+#home .snd{position:absolute;top:14px;right:14px}
+.logo{font-size:clamp(2.4rem,8.5vh,4.8rem);letter-spacing:.06em;line-height:1.2;text-shadow:0 0 24px rgba(255,212,92,.55),0 6px 0 #060a22}
+.logo span{color:var(--gold)}
+.tag{color:#B7C0EA;font-weight:700;font-size:clamp(1rem,2.4vh,1.25rem);text-align:center;padding:0 12px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,290px));gap:20px;padding:0 16px;justify-content:center;width:100%;flex:none}
+.hcard{display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 8px 14px;border-radius:24px;border:3px solid rgba(255,255,255,.85);box-shadow:0 8px 0 rgba(0,0,0,.35),0 14px 30px rgba(0,0,0,.35);transition:transform .12s;min-width:0}
+.hcard:active{transform:translateY(5px)}
+.hcard b{font-size:1.35rem;white-space:nowrap}
+.hcard small{font-size:.95rem}
+.hcard .ic svg{width:100%;max-width:220px;height:clamp(60px,13vh,110px)}
+.c-free{background:linear-gradient(160deg,#4C6BFF,#2A2F92)}
+.c-dia{background:linear-gradient(160deg,#12936F,#0E4A5E)}
+.c-real{background:linear-gradient(160deg,#D9661A,#8A2A62)}
+.stars{font-size:1.2rem;letter-spacing:1px;color:var(--gold);min-height:1.6em;white-space:nowrap}
+.stars i{font-style:normal;color:rgba(255,255,255,.4)}
+.stars[data-stars="quiz"]{font-size:.95rem;letter-spacing:0}
+.party{display:flex;gap:24px;align-items:flex-end;justify-content:center;height:clamp(90px,17vh,160px);pointer-events:none;flex:none}
+.party img{height:100%;width:auto;animation:bob 2.6s ease-in-out infinite;filter:drop-shadow(0 6px 4px rgba(0,0,0,.4))}
+.party img[alt="なぎら"]{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 3px #fff)}
+.party img:nth-child(2){animation-delay:.5s}
+@keyframes bob{50%{transform:translateY(-7px)}}
+.navi-link{display:inline-flex;align-items:center;text-decoration:none;color:inherit;flex:none}
+.overlay{position:fixed;inset:0;background:rgba(6,9,30,.78);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px}
+.win{background:var(--panel);border:3px solid #fff;border-radius:24px;padding:20px 24px;max-width:560px;width:100%;max-height:100%;overflow:auto;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.win h2{color:var(--gold);font-size:1.6rem;margin-bottom:12px}
+.win .go{background:linear-gradient(180deg,#FFB04D,#F27A1A);color:#2A1400;border:2px solid #fff;border-radius:999px;min-height:52px;padding:0 28px;font-weight:700;font-size:1.1rem;margin:4px}
+.win .party{height:120px;margin:6px 0}
+.medal{font-size:4rem;line-height:1.2}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
+
+/* ---- ミッションと、問題の星 ---- */
+.side>#mission{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto;flex:0 1 auto}
+#mission .card,#quiz .card{flex:none}
+.nums{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#mNums{grid-template-columns:repeat(4,minmax(0,1fr))}
+.nums button{min-height:44px;border-radius:10px;background:#E7ECFA;border:3px solid transparent;font-weight:700;font-size:.85rem;line-height:1.1;white-space:nowrap}
+.nums button[aria-pressed="true"]{border-color:var(--blue);background:#fff}
+.nums i{display:block;font-style:normal;color:#C77700}
+#mAsk,#mDo,#mDone{display:flex;flex-direction:column;gap:6px}
+#mAsk .q,.pred{font-weight:700;text-align:center}
+.card p.q,.card p.pred,.card p.why{font-size:.9rem}
+.opt{min-height:48px;border-radius:12px;background:#E7ECFA;border:3px solid var(--blue);font-weight:700;padding:2px 6px}
+#mCur{display:flex;flex-direction:column;gap:5px}
+#mission .row{display:flex;gap:6px}
+.sub{flex:1;min-height:44px;border-radius:12px;background:#E7ECFA;font-weight:700}
+.after .again{background:var(--orange);color:#2A1400}
+#mNext{flex:1.6}
+
+/* ---- 注記は14px以上 ---- */
+.note,.card p,.key,.say,.after .act{font-size:max(14px,.85rem)}
+.key{font-size:14px!important}
+.say{font-size:14px}
+/* 背の低い画面でも、問題の解説とミッションの文は出す */
+#quiz .card p,#mission .card p{display:block!important}
+#quiz .card p[hidden],#mission .card p[hidden]{display:none!important}
+.side>#quiz{overflow:auto;flex:0 1 auto}
+
+@media (orientation:portrait){
+  #home{background-image:url(../img/lab-night-portrait.webp)}
+  .side{max-height:47vh}
+  .side>#mission,.side>#quiz{flex:0 1 auto}
+}
+@media (max-width:600px){
+  .logo{font-size:min(12vw,8.5vh);margin-top:48px}
+  .cards{grid-template-columns:minmax(0,320px);gap:12px}
+  .hcard{padding:10px 8px}.hcard .ic{display:none}
+  .party{height:100px}
+  .top h1{display:none}
+  body.mission .tabs{display:none}
+  body.mission .top .snd,body.mission #soundBtn{margin-left:auto}
+  .note,.card p,.key,.say,.card p.q,.card p.pred,.card p.why{font-size:14px}
+  .nums{gap:3px}
+  /* 狭い画面：できた後は操作をたたみ、答えた後はキャラをしまって、解説を1画面に */
+  body.cleared #mCur,body.cleared .pred{display:none!important}
+  body.cleared .chara,body.answered .chara{display:none}
+  .side{max-height:48vh}
+  #quiz .card h2{display:none}
+}
+@media (max-height:700px) and (orientation:landscape){.nums button{min-height:44px}.party{height:90px}.logo{font-size:2.6rem}.hcard .ic svg{height:60px}.act,.seg button,.sub,.tabs button,.pill{min-height:44px}.tools button{min-height:44px}}
+
+/* ---- 2026-12-28 2回目の直し ---- */
+.navis{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:0 10px;flex:none}
+.wipe{flex:none;text-align:center}
+#wipeBtn{min-height:44px;min-width:110px;font-size:14px;color:#B7C0EA;text-decoration:underline}
+#wipeAsk p{font-weight:700;margin-bottom:6px}
+#wipeAsk div{display:flex;gap:48px;justify-content:center}
+#wipeAsk .pill{min-width:96px;justify-content:center}
+.pair{display:grid;grid-template-columns:3.4em 1fr 1fr;gap:5px;align-items:center}
+.pair span{font-weight:700;font-size:14px;white-space:nowrap}
+.pair button{min-height:44px;border-radius:12px;background:#E7ECFA;border:3px solid transparent;font-weight:700;font-size:14px;white-space:nowrap;min-width:0;padding:0}
+.pair button[aria-pressed="true"]{background:var(--blue);color:#fff;border-color:var(--orange)}
+.star-how{display:inline-block;font-size:13px;color:#C9D0F0}
+@media (orientation:portrait){
+  .side>#lab:has(#coilCard:not([hidden])){grid-template-areas:"add cur" "coil cur";grid-template-rows:auto 1fr}
+  #lab:has(#coilCard:not([hidden]))>.card:first-child{grid-area:add}
+  #lab:has(#coilCard:not([hidden]))>#curCard{grid-area:cur}
+  #lab:has(#coilCard:not([hidden]))>#coilCard{grid-area:coil}
+  #coilCard h2{display:none}
+}
+@media (max-height:760px) and (orientation:landscape){#coilCard h2{display:none}.side .card{gap:3px;padding:4px 10px}}
+@media (max-width:600px){
+  #home{gap:8px}.hcard{padding:6px 8px}.cards{gap:10px}.party{height:80px}.logo{margin-top:40px}
+  .navis{gap:8px}.navis .pill{font-size:14px}
+  .pair{grid-template-columns:3em 1fr 1fr;gap:3px}
+  .star-how{font-size:12px}
+  .note{line-height:1.25;padding:2px 4px}
+}
+.pairkey{display:inline-flex;gap:4px;align-items:center;white-space:nowrap}
+@media (max-width:600px){#curCard .key{flex-wrap:wrap;row-gap:2px}}

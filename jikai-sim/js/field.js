@@ -44,8 +44,17 @@ const Field = (() => {
 
   /* 「磁界の強さ」の棒の長さ。計算した強さに比例させる（実物の値ではない、目安）。
      置ける中でいちばん強い所（導線・コイルのすぐそば、電流「大」）が、ほぼ BAR になる。 */
-  const BAR = 48, BAR_K = { wire:1152, coil:288 };   // 48：中に並べた針（56あき）の棒どうしがつながらない長さ
-  const barLength = (mode, cur, x, y) => !cur || !BAR_K[mode] ? 0 : Math.min(BAR, BAR_K[mode]*Math.hypot(...field(mode, cur, x, y)));
+  const BAR = 48, BAR_K = { wire:1152, coil:72 };    // コイルは、巻数・鉄しん・電流「大」を全部入れても切れない目盛り   // 48：中に並べた針（56あき）の棒どうしがつながらない長さ
+  const barLength = (mode, cur, x, y, boost=1) => !cur || !BAR_K[mode] ? 0 : Math.min(BAR, BAR_K[mode]*boost*Math.hypot(...field(mode, cur, x, y)));
+
+  /* コイルの「巻数（少ない・多い）」と「鉄しん（なし・あり）」。向きは変えず、強さだけを倍にする（倍率は目安）。
+     turns・core は 1（少ない・なし）か 2（多い・あり） */
+  const TURNS = { 1:6, 2:12 };                                   // 図にかく巻数
+  const boost = (turns, core) => turns*core;
+  /* 中の磁界の強さを 0〜1 で。電流「大」・巻数「多い」・鉄しん「あり」が 1 */
+  const coilPower = (cur, b=1) => !cur ? 0 : Math.hypot(...field('coil', cur, 0, 0))*b / (Math.hypot(...field('coil', 2, 0, 0))*4);
+  /* コイルの磁力線の数。電流の大きさ×巻数×鉄しん が 2倍になるごとにふえる */
+  const lineCount = (cur, b=1) => [5,9,13,17][Math.round(Math.log2(Math.abs(cur)*b))];
 
   /* 針のN極がさす向き（ラジアン。0=右、+は時計回り）。磁界がなければ null */
   function angle(mode, cur, x, y) {
@@ -59,6 +68,16 @@ const Field = (() => {
     if (!cur) return null;
     const n = field('coil', cur, 0, 0)[0] > 0 ? 1 : -1;
     return { N:[n*COIL.end, 0], S:[-n*COIL.end, 0] };
+  }
+
+  /* 右手の使い方の矢印の向き。磁界の計算の値から決める。磁界がなければ null。
+     導線：turn は磁界が回る向き（1=画面で時計回り）。親指は、4本の指が左回りなら手前、右回りなら奥。
+     コイル：thumb は中の磁界の左右（1=右）。fingers は手前の導線の上下（1=下向き）。 */
+  function hand(mode, cur) {
+    if (!cur || mode === 'magnet') return null;
+    if (mode === 'wire') { const turn = Math.sign(field('wire', cur, 100, 0)[1]); return { turn, thumb:turn < 0 ? '手前' : '奥' }; }
+    const n = Math.sign(field('coil', cur, 0, 0)[0]);
+    return { thumb:n, fingers:n };          // 親指を右にすると、にぎった指は手前側で下へ向かう
   }
 
   const inMagnet = (x, y, pad=0) => Math.abs(x) < MAGNET.hw+pad && Math.abs(y) < MAGNET.hh+pad;
@@ -100,7 +119,7 @@ const Field = (() => {
   }
 
   /* 磁力線の一覧。各線は磁界の向きに並んだ点の列。box=[左,上,右,下] */
-  function lines(mode, cur, box) {
+  function lines(mode, cur, box, b=1) {
     if (mode !== 'magnet' && !cur) return [];
     const out = [];
     if (mode === 'magnet') {
@@ -120,7 +139,7 @@ const Field = (() => {
     const s = [];
     for (let y = -COIL.R+24; y <= COIL.R-24; y++)   // 導線のすぐそばは、線がうねるので始点にしない
       s.push([[0, y], Math.abs(field(mode, cur, 0, y)[0])]);
-    for (const [x, y] of split(s, Math.abs(cur) > 1 ? 9 : 5)) {
+    for (const [x, y] of split(s, lineCount(cur, b))) {
       const f = trace(mode, cur, x, y, 1, box);
       if (f.end === 'closed') { out.push(f); continue; }
       const b = trace(mode, cur, x, y, -1, box);
@@ -129,6 +148,6 @@ const Field = (() => {
     return out;
   }
 
-  return { MAGNET, COIL, wires, field, angle, trace, lines, inMagnet, poles, BAR, BAR_K, barLength };
+  return { MAGNET, COIL, wires, field, angle, trace, lines, inMagnet, poles, hand, BAR, BAR_K, barLength, TURNS, boost, coilPower, lineCount };
 })();
 if (typeof module !== 'undefined') module.exports = Field;

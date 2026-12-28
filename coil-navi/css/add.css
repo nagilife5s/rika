@@ -1,0 +1,16 @@
+/* この実験ナビで足した分（navi.css と jikai.css は jikai-navi の写し） */
+.tool{overflow-wrap:anywhere}
+ol.do span{text-wrap:pretty}
+.page .tools{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+@media (orientation:portrait){.page .tools{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media (orientation:landscape) and (min-width:861px){.page .tools .tool svg{height:min(8vh,68px)!important}.page .tools:has(small) .tool{padding:8px 4px!important}.page .checks{gap:6px}}
+/* 手順が下に切れないように、たて画面の図を少し小さく */
+@media (orientation:portrait) and (min-width:700px){.page .step .fig svg{max-height:33vh}}
+@media (max-width:600px){.page .step .fig svg{max-height:30vh;width:100%}ol.do{gap:3px}ol.do button{min-height:40px;font-size:.88rem;line-height:1.35}.step{gap:8px}.step>div{gap:6px}}
+.again{display:none}
+@media (max-width:600px){.again{display:block;justify-self:center;align-self:center;flex:none;min-height:48px;padding:0 28px;border-radius:999px;background:var(--panel);border:2px solid var(--line);font-weight:700}
+  .page ol.do button,.rail button,.top .pill,.btn{min-height:44px}}
+/* 第24時は手順が6つまであるので、手順の行を詰めて、1画面に収める */
+@media (orientation:landscape) and (min-width:861px){.page .step{flex:1 1 0}.step .card{font-size:.92em;padding-block:6px}.page .step ol.do{grid-auto-rows:auto;align-content:space-evenly;gap:3px}.page .step ol.do button{min-height:44px;line-height:1.35}.page .step .fig{min-height:0}}
+@media (orientation:portrait) and (min-width:700px){.page .step .fig svg{max-height:30vh}.page .step .card{font-size:.95em}.page .step ol.do{gap:4px}.page .step ol.do button{min-height:48px;line-height:1.35}}
+@media (max-width:600px){.page .step .fig svg{max-height:24vh}}

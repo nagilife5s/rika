@@ -5,15 +5,38 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <title>磁界ラボ</title>
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/home.css">
 </head>
-<body>
+<body class="home">
+<!-- 入口 -->
+<div id="home">
+  <button class="pill snd" data-sound></button>
+  <h1 class="logo"><span>磁界</span>ラボ</h1>
+  <p class="tag">見えない磁界を、針と線でたしかめよう</p>
+  <div class="cards">
+    <button class="hcard c-free" data-go="free"><span class="ic"><svg viewBox="0 0 160 110" aria-hidden="true"><circle cx="80" cy="55" r="46" fill="#FFFDF6" stroke="#8A93B5" stroke-width="8"/><path d="M118 55L80 42V68Z" fill="#E5484D"/><path d="M42 55L80 42V68Z" fill="#aab3c9" stroke="#4C5578" stroke-width="2"/><circle cx="80" cy="55" r="6" fill="#101733"/></svg></span><b>しらべる</b><small>磁石・導線・コイル</small><span class="stars" data-stars="free"></span></button>
+    <button class="hcard c-dia" data-go="mission"><span class="ic"><svg viewBox="0 0 160 110" aria-hidden="true"><path d="M48 104V10" stroke="#fff" stroke-width="8" stroke-linecap="round"/><path d="M52 14H128L108 36L128 58H52Z" fill="#FFD45C" stroke="#14182B" stroke-width="4" stroke-linejoin="round"/></svg></span><b>ミッション</b><small>4つ</small><span class="stars" data-stars="mission"></span></button>
+    <button class="hcard c-real" data-go="quiz"><span class="ic"><svg viewBox="0 0 160 110" aria-hidden="true"><rect x="22" y="8" width="90" height="96" rx="8" fill="#FFFDF6" stroke="#14182B" stroke-width="3"/><path d="M36 34H98M36 54H98M36 74H76" stroke="#B9C0D8" stroke-width="5" stroke-linecap="round"/><g transform="translate(108 58) rotate(40)"><rect x="-10" y="-44" width="20" height="66" fill="#FFD45C" stroke="#14182B" stroke-width="3"/><path d="M-10 22L0 42L10 22Z" fill="#F3D2A2" stroke="#14182B" stroke-width="3" stroke-linejoin="round"/></g></svg></span><b>もんだい</b><small>10問</small><span class="stars" data-stars="quiz"></span></button>
+  </div>
+  <div class="party"><img src="chara/nagira-setsumei.webp" alt="なぎら"><img src="chara/mage-b.webp" alt="魔法使いB"></div>
+  <div class="navis">
+    <a class="pill navi-link" href="../jikai-navi/index.html">実験ナビ：磁界の見える化 ▶</a>
+    <a class="pill navi-link" href="../coil-navi/index.html">実験ナビ：コイルの磁界 ▶</a>
+  </div>
+  <div class="wipe">
+    <button id="wipeBtn">星を消す</button>
+    <div id="wipeAsk" hidden><p>星を全部消す？</p><div><button class="pill" id="wipeYes">消す</button><button class="pill" id="wipeNo">やめる</button></div></div>
+  </div>
+</div>
+
 <header class="top">
+  <button class="pill" id="homeBtn">ホーム</button>
   <h1>磁界ラボ<small>2年　電気の世界</small></h1>
   <nav class="tabs" aria-label="調べる物">
     <button data-mode="magnet">磁石</button><button data-mode="wire">導線</button><button data-mode="coil">コイル</button>
   </nav>
   <button class="pill quizbtn" id="quizBtn">問題へ</button>
-  <button class="pill" id="soundBtn"></button>
+  <button class="pill" id="soundBtn" data-sound></button>
 </header>
 <main id="main">
   <section class="bench">
@@ -39,11 +62,33 @@
         <button class="act" id="flipBtn">逆にする</button>
         <h2>電流の大きさ</h2>
         <div class="seg" role="group" aria-label="電流の大きさ"><button data-amp="0">0</button><button data-amp="1">小</button><button data-amp="2">大</button></div>
-        <p class="key"><b class="sym">●</b>手前に来る<b class="sym">×</b>奥へ行く</p>
+        <p class="key"><span class="pairkey"><b class="sym">●</b>手前に来る</span><span class="pairkey"><b class="sym">×</b>奥へ行く</span></p>
+      </div>
+      <div class="card" id="coilCard" hidden>
+        <h2>コイル</h2>
+        <div class="pair" role="group" aria-label="巻数"><span>巻数</span><button data-turns="1">少ない</button><button data-turns="2">多い</button></div>
+        <div class="pair" role="group" aria-label="鉄しん"><span>鉄しん</span><button data-core="1">なし</button><button data-core="2">あり</button></div>
+      </div>
+    </div>
+    <div id="mission" hidden>
+      <div class="card">
+        <div class="nums" id="mNums"></div>
+        <div id="mAsk"></div>
+        <div id="mDo">
+          <p class="pred" id="mPred"></p>
+          <p class="how" id="mHow"></p>
+          <div id="mCur">
+            <button class="act" id="mFlip">電流の向きを逆にする</button>
+            <div class="seg" role="group" aria-label="電流の大きさ"><button data-mamp="0">0</button><button data-mamp="1">小</button><button data-mamp="2">大</button></div>
+          </div>
+          <div id="mDone" aria-live="polite"></div>
+          <div class="row"><button class="sub" id="mRetry">もう一度</button><button class="sub" id="mClear">全部消す</button><button class="act" id="mNext" hidden>次のミッション ▶</button></div>
+        </div>
       </div>
     </div>
     <div id="quiz" hidden>
       <div class="card">
+        <div class="nums" id="qNums"></div>
         <h2 id="qNo"></h2>
         <div id="choices" class="choices"></div>
         <div id="result" aria-live="polite"></div>
@@ -52,8 +97,11 @@
     <div class="chara" id="chara" aria-live="polite"></div>
   </aside>
 </main>
+<div id="overlay" class="overlay" hidden></div>
+<canvas id="confetti"></canvas>
 <script src="js/field.js"></script>
 <script src="js/quiz.js"></script>
+<script src="js/mission.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/main.js"></script>
 </body>
