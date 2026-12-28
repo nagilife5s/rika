@@ -60,12 +60,12 @@ function coilSVG(unknown) {
   let h = `<rect x="${top[0].x-14}" y="${-R0}" width="${bot[bot.length-1].x-top[0].x+28}" height="${R0*2}" rx="14" fill="#fff" opacity=".07"/>`;
   h += bot.slice(0,-1).map((b,k) => `<path d="M${b.x} ${b.y}L${top[k+1].x} ${top[k+1].y}" stroke="#F4B35E" stroke-width="4" stroke-dasharray="7 9" opacity=".45"/>`).join('');
   h += top.map((a,k) => `<path d="${seg(a,bot[k])}" fill="none" stroke="#101733" stroke-width="11" stroke-linecap="round"/><path d="${seg(a,bot[k])}" fill="none" stroke="#F4B35E" stroke-width="6" stroke-linecap="round"/>`).join('');
-  /* 上の面の電流の向き（上のはしが●なら、下向き） */
+  /* 手前の導線の電流の向き（上のはしが●なら、下向き） */
   if (c) h += top.map((a,k) => { const from = c > 0 ? a : bot[k], to = c > 0 ? bot[k] : a;
     const f = .24;                                    // 中に置いた方位磁針と重ならない高さ
     return arrowHead(a.x+(bot[k].x-a.x)*f, -R0+2*R0*f, Math.atan2(to.y-from.y, to.x-from.x), '#fff', Math.abs(c) > 1 ? 15 : 12); }).join('');
   h += w.map(p => cut(p.x, p.y, p.i, 13)).join('');
-  return h + (unknown ? t(0, view[1]+22, 'こい線の電流の向きは？', 20, '#FFE08A', halo) : '');
+  return h + (unknown ? t(0, view[1]+22, '手前の導線（実線）の電流の向きは？', 20, '#FFE08A', halo) : '');
 }
 /* コイルの両はしの N・S。磁力線を出した時だけ */
 function polesSVG() {
@@ -75,6 +75,7 @@ function polesSVG() {
 function compassSVG(id) {
   return `<g class="cmp" data-i="${id}"><circle r="${R+8}" fill="transparent"/><circle cx="3" cy="5" r="${R}" fill="#000" opacity=".25"/>
     <circle class="face" r="${R}" fill="#FFFDF6" stroke="#8A93B5" stroke-width="4"/>
+    <g class="power" display="none"><rect class="track" x="${-Field.BAR/2-2}" y="${R+7}" width="${Field.BAR+4}" height="11" rx="5.5" fill="#08102B" opacity=".75"/><rect class="bar" x="${-Field.BAR/2}" y="${R+9}" width="0" height="7" rx="2" fill="#FFD45C"/></g>
     <g class="needle"><path class="n" d="M${R-4} 0L0 -7L0 7Z" fill="#E5484D"/><path d="M${-R+4} 0L0 -7L0 7Z" fill="#aab3c9" stroke="#4C5578" stroke-width="1"/></g><circle r="3.5" fill="#101733"/></g>`;
 }
 
@@ -87,6 +88,16 @@ function setNeedle(el, a) {
   el.querySelector('.n').setAttribute('fill', zero ? '#8A93B5' : '#E5484D');
   el.querySelector('.face').setAttribute('stroke-dasharray', zero ? '5 5' : '');
 }
+/* 「磁界の強さ」の棒。導線・コイルで、磁力線をかくしている時だけ */
+const showPower = () => !S.quiz && S.mode !== 'magnet' && !S.lines;
+function setPower(el, [x, y]) {
+  const g = el.querySelector('.power'), on = showPower();
+  g.setAttribute('display', on ? 'inline' : 'none');
+  if (!on) return;
+  g.querySelector('.bar').setAttribute('width', Field.barLength(mode(), cur(), x, y).toFixed(1));
+  const below = y + R + 20 <= view[1] + view[3];        // 下にはみ出す時は、針の上に出す
+  g.setAttribute('transform', below ? '' : `translate(0 ${-2*R-25})`);
+}
 function placeComps() {
   const list = S.comps[S.mode], layer = $('cmps');
   list.forEach((saved, i) => {
@@ -95,6 +106,7 @@ function placeComps() {
     if (!el) { layer.insertAdjacentHTML('beforeend', compassSVG(i)); el = layer.lastElementChild; }
     el.setAttribute('transform', `translate(${p[0]} ${p[1]})`);
     setNeedle(el, Field.angle(mode(), cur(), p[0], p[1]));
+    setPower(el, p);
   });
   [...layer.children].forEach(el => { if (+el.dataset.i >= list.length) el.remove(); });
 }
@@ -137,13 +149,15 @@ const TIP = {
 };
 const HAND = {
   wire:'右手の親指を電流の向きに合わせる（●は手前、×は奥）。にぎった4本の指の向きが、磁界の向き',
-  coil:'右手の4本の指を、上の面の矢印の向きに巻きつける。のばした親指の向きが、コイルの中の磁界の向き',
+  coil:'右手の4本の指を、手前の導線（実線）の矢印の向きに巻きつける。のばした親指の向きが、コイルの中の磁界の向き',
 };
 function note() {
-  const m = mode();
+  const m = mode(), showLines = S.quiz ? S.picked[S.q] !== undefined && S.lines : S.lines;
   let h = '<b>磁力線は目に見えない、考えるための線</b>　地球の磁界は入れていない';
   if (!S.quiz && m !== 'magnet' && !S.amp) h = '<b>電流0：磁界はない</b>（実物の針は地球の磁界で北をさす。この画面では省いている）';
-  if (m === 'coil') h += '<br>こい線は上の面、点線は下の面の導線（切り口の電流から計算した、平らな図）';
+  if (showLines && cur() !== 0 || showLines && m === 'magnet') h += '<br>線の間がせまい所ほど、磁界が強い';
+  if (showPower() && S.amp) h += '<br>針の下の棒は、磁界の強さ。長さは目安で、実物の値ではない';
+  if (m === 'coil') h += '<br>コイルを平らにかいた図。実線は手前、点線は向こう側';
   $('note').innerHTML = h;
 }
 function render() {
@@ -192,8 +206,14 @@ function allowed([x, y]) {
 }
 const toWorld = e => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform($('desk').getScreenCTM().inverse()); return [p.x, p.y]; };
 let drag = null, down = null;
+let fullTimer = null;
+function notFull() { clearTimeout(fullTimer); $('addBtn').textContent = '1つ置く'; }
+function full() {
+  notFull(); $('addBtn').textContent = 'もう置けないよ'; Sound.play('ng');
+  fullTimer = setTimeout(notFull, 2000);
+}
 function add(p) {
-  const list = S.comps[S.mode]; if (list.length >= 30) return;
+  const list = S.comps[S.mode]; if (list.length >= 30) return full();
   list.push(allowed(p)); S.touched = true; Sound.play('place'); talk(); placeComps();
 }
 $('desk').addEventListener('pointerdown', e => {
@@ -213,15 +233,15 @@ $('addBtn').addEventListener('click', () => {
   /* あいている所を順にさがす */
   const spots = [...(S.mode === 'coil' ? [[0,0],[-56,0],[56,0]] : []), [0,-150],[0,150],[-200,0],[200,0],[-200,-120],[200,120],[200,-120],[-200,120],[-100,-150],[100,150],[100,-150],[-100,150]];
   const free = spots.map(allowed).find(s => S.comps[S.mode].every(p => Math.hypot(p[0]-s[0], p[1]-s[1]) > R*2));
-  if (free) add(free);
+  if (free) add(free); else full();
 });
 
 /* ---------- ボタン ---------- */
-document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { S.quiz = false; S.mode = b.dataset.mode; S.touched = false; S.lines = false; drawnKey = ''; Sound.play('tap'); render(); }));
+document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { notFull(); S.quiz = false; S.mode = b.dataset.mode; S.touched = false; S.lines = false; drawnKey = ''; Sound.play('tap'); render(); }));
 $('quizBtn').addEventListener('click', () => { S.quiz = !S.quiz; S.lines = false; drawnKey = ''; Sound.play('tap'); render(); });
 $('linesBtn').addEventListener('click', () => { S.lines = !S.lines; Sound.play('tap'); render(); });
 $('handBtn').addEventListener('click', () => { S.hand = !S.hand; Sound.play('tap'); render(); });
-$('clearBtn').addEventListener('click', () => { S.comps[S.mode] = []; Sound.play('undo'); placeComps(); });
+$('clearBtn').addEventListener('click', () => { S.comps[S.mode] = []; notFull(); Sound.play('undo'); placeComps(); });
 $('flipBtn').addEventListener('click', () => { S.dir = -S.dir; S.touched = true; Sound.play('sw'); render(); });
 document.querySelectorAll('[data-amp]').forEach(b => b.addEventListener('click', () => { S.amp = +b.dataset.amp; S.touched = true; Sound.play('sw'); render(); }));
 $('quiz').addEventListener('click', e => {

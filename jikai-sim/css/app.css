@@ -79,13 +79,13 @@ main{display:grid;gap:10px;padding:10px 10px calc(10px + env(safe-area-inset-bot
 @media (max-width:600px){
   body{font-size:15px}
   .top{flex-wrap:wrap;gap:6px;padding:5px 8px}.top h1{font-size:1.05rem}.top h1 small{display:none}
-  .quizbtn{margin-left:auto}.tabs{order:3;width:100%}.tabs button{flex:1;min-height:40px;min-width:0}.pill{min-height:40px;padding:0 10px;font-size:.85rem}
+  .quizbtn{margin-left:auto}.tabs{order:3;width:100%}.tabs button{flex:1;min-height:44px;min-width:0}.pill{min-height:44px;padding:0 10px;font-size:.85rem}
   main{padding:6px;gap:6px}.bench{gap:5px}.tip{min-height:44px;font-size:.85rem;padding:3px 8px}
   .tools{flex-wrap:nowrap;gap:5px}.tools button{min-height:44px;padding:0 6px;flex:1;font-size:.85rem}
-  .note{font-size:.68rem}.side{gap:5px}.side>#lab{gap:5px}
-  .card{padding:5px 8px;gap:4px}.card h2{font-size:.85rem}.card p{font-size:.78rem}.card p:not(.key):not(.verdict){display:none}#quiz .card p:not(.verdict){display:block}
-  .act,.seg button{min-height:40px}.key{font-size:.68rem!important;gap:3px}.sym{width:20px;height:20px}
+  .note{font-size:12px;padding:2px 6px}.side{gap:5px}.side>#lab{gap:5px}
+  .card{padding:5px 8px;gap:4px}.card h2{font-size:.85rem}.card p{font-size:.78rem}.card p:not(.key):not(.verdict){display:none}#quiz .card p:not(.verdict){display:block;font-size:12px}
+  .act,.seg button{min-height:44px}.key{font-size:12px!important;gap:3px}.sym{width:20px;height:20px}
   .after{flex-direction:row}.after .act{flex:1}.verdict{font-size:1rem!important}#result{gap:3px}
-  .choices button{min-height:48px;font-size:.95rem}.chara{height:60px}.say{font-size:.75rem}
+  .choices button{min-height:48px;font-size:.95rem}.chara{height:60px}.say{font-size:12px}
 }
 @media (prefers-reduced-motion:reduce){.needle{transition:none}}

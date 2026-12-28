@@ -58,3 +58,30 @@
 @media (orientation:landscape) and (min-width:861px) and (min-height:761px){.page .tools:has(small) .tool{font-size:1.15rem;padding:22px 4px}.page .tools:has(small) .tool svg{height:120px}.page>.warn:has(br){padding:16px}.page .key{padding:22px;font-size:1.35rem}}
 .chara img[src$="clip.webp"]{max-width:min(170px,40%)}
 @media (orientation:landscape) and (min-width:861px){.chara img{max-width:120px}}
+/* 2026-12-28 レビュー直し */
+.again{display:none;justify-self:center;align-self:center;justify-content:center;min-width:160px;margin-top:10px}
+@media (max-width:600px){.again{display:inline-flex}}
+/* クリアした時は、道具の絵を小さくして、注意からクリアまでを1画面に */
+.page.cleared .tools .tool{padding:4px;min-height:0}
+.page.cleared .tools .tool svg{height:40px}
+.page.cleared .chk{min-height:44px;padding-block:4px}
+.page.cleared .checks{flex:none}
+@media (max-width:600px){.page.cleared{gap:6px}.page.cleared .checks{gap:5px}.page.cleared .tools{gap:5px}.page.cleared .tools .tool svg{height:28px}.page.cleared .party{height:72px}.page.cleared .done{font-size:1.3rem;padding:2px 24px}}
+/* たてのタブレット：道具の字を大きく、道具と安全の画面の下を空けない */
+@media (orientation:portrait) and (min-width:700px){
+  .page .tools .tool{font-size:18px;padding:12px 4px}
+  .page .tools .tool small{font-size:15px}
+  .page:has(>.tools):not(:has(.checks)) .tool{padding:26px 4px;font-size:20px}
+  .page:has(>.tools):not(:has(.checks)) .tool small{font-size:17px}
+  .page:has(>.tools):not(:has(.checks)) .tool svg{height:150px}
+  .page:has(>.tools):not(:has(.checks))>.warn{padding:22px}
+  .page:has(>.tools):not(:has(.checks))>.key{padding:26px;font-size:1.3rem}
+  .page:has(>.warn big) .chk{min-height:104px;font-size:1.15rem}
+  .page:has(>.warn big)>.warn{padding:24px;font-size:1.15rem}
+  .page:has(>.warn big) .checks{gap:14px}
+  body:has(.page>.warn big) .chara,body:has(.page>.tools):not(:has(.checks)) .chara{height:150px}
+  body:has(.page>.warn big) .chara img,body:has(.page>.tools):not(:has(.checks)) .chara img{max-width:170px}
+}
+
+/* スマホの道具の画面でも、そろえる数を出す（片づけの画面では出さない） */
+@media (max-width:600px){.page:has(>.tools):not(:has(.checks)) .tool small{display:block;font-size:13px}}

@@ -11,7 +11,7 @@ const svg = (body, vb, label) => `<svg viewBox="${vb}" role="img" aria-label="${
 const magnet = (x, y, s=1) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-86" y="-18" width="180" height="44" rx="5" fill="#000" opacity=".22"/>
   <rect x="-90" y="-22" width="90" height="44" fill="#E5484D"/><rect x="0" y="-22" width="90" height="44" fill="#3D6BE0"/><rect x="-90" y="-22" width="180" height="44" rx="3" fill="none" stroke="${INK}" stroke-width="3"/>
   ${t(-66,1,'N',26)}${t(66,1,'S',26)}</g>`;
-/* 紙（ラップ）。下の磁石は、点線で見せる */
+/* 紙。下の磁石は、点線で見せる */
 const paper = `<rect x="66" y="56" width="368" height="228" rx="6" fill="#000" opacity=".2"/><rect x="60" y="50" width="368" height="228" rx="6" fill="#FFFDF6" stroke="#8A93B5" stroke-width="3"/>`;
 const hidden = `<rect x="154" y="142" width="180" height="44" rx="3" fill="#C9D2E2" opacity=".55" stroke="#4C5578" stroke-width="2.5" stroke-dasharray="7 6"/>${t(176,164,'N',22,'#8C0F22')}${t(312,164,'S',22,'#1F3C8C')}`;
 /* 鉄粉の点。かたよりなく散らす（模様はかかない） */
@@ -26,11 +26,11 @@ function filings() {
 }
 /* 針をかかない方位磁針 */
 const compass = (x, y, label='？', r=23) => `<circle cx="${x+2}" cy="${y+4}" r="${r}" fill="#000" opacity=".25"/><circle cx="${x}" cy="${y}" r="${r}" fill="#FFFDF6" stroke="#8A93B5" stroke-width="4"/>${t(x,y+1,label,r*.9,INK)}`;
-const bottle = (x, y) => `<g transform="translate(${x} ${y})"><rect x="-24" y="-30" width="48" height="60" rx="10" fill="#C9D2E2" stroke="${INK}" stroke-width="3"/><rect x="-18" y="-44" width="36" height="16" rx="4" fill="#5C6478" stroke="${INK}" stroke-width="3"/>${t(0,4,'鉄粉',15,INK)}</g>`;
+const bottle = (x, y, turn=0) => `<g transform="translate(${x} ${y})"><rect x="-24" y="-30" width="48" height="60" rx="10" fill="#C9D2E2" stroke="${INK}" stroke-width="3"/><rect x="-18" y="-44" width="36" height="16" rx="4" fill="#5C6478" stroke="${INK}" stroke-width="3"/>${t(0,4,'鉄粉',15,INK, turn ? `transform="rotate(${-turn} 0 4)"` : '')}</g>`;
 const SPOTS = [[108,164],[150,96],[244,88],[340,96],[384,164],[244,242]];
 
 const FIG = {
-  sprinkle: svg(paper + hidden + filings() + `<g transform="translate(386 34) rotate(-130)">${bottle(0,0)}</g>
+  sprinkle: svg(paper + hidden + filings() + `<g transform="translate(386 34) rotate(-130)">${bottle(0,0,-130)}</g>
     <g stroke="#3A3F52" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 9" fill="none"><path d="M358 58q-24 10-36 44M366 68q-12 14-14 40M348 52q-30 8-50 32"/></g>${t(244,304,'点線は、紙の下の棒磁石',17,'#fff',halo)}`,
     '0 0 488 320', '棒磁石の上に紙を置き、鉄粉をうすくまく'),
   tap: svg(paper + hidden + filings() + `<g fill="none" stroke="#FF9D3C" stroke-width="5" stroke-linecap="round"><path d="M404 236q-14 6-18 20M392 220q-26 10-32 38"/></g>
@@ -65,7 +65,7 @@ const toolSvg = body => svg(body, '-70 -50 140 100', '');
 const sheet = (x, y) => `<rect x="${x}" y="${y}" width="84" height="60" rx="5" fill="#FFFDF6" stroke="${INK}" stroke-width="3"/>`;
 const TOOLS = [
   ['棒磁石', '1本', toolSvg(magnet(0,0,.68))],
-  ['紙かラップ', '2枚', toolSvg(sheet(-50,-38) + sheet(-34,-24))],
+  ['紙', '2枚', toolSvg(sheet(-50,-38) + sheet(-34,-24))],
   ['鉄粉', '容器1つ', toolSvg(bottle(0,6))],
   ['方位磁針', '6個', toolSvg([-40,0,40].map(x => compass(x,-20,'',16) + compass(x,20,'',16)).join(''))],
   ['タブレット', '写真をとる', toolSvg(`<rect x="-52" y="-36" width="104" height="72" rx="10" fill="#232B45" stroke="${INK}" stroke-width="3"/><rect x="-42" y="-28" width="84" height="56" rx="3" fill="#8FD3FF"/><circle cx="46" cy="0" r="3" fill="#fff"/>`)],
@@ -85,24 +85,25 @@ const stepPage = (warn, fig, caption, steps) => `<p class="warn">${warn}</p><div
 /* 場面に合わせた絵（Codex 作） */
 const ART = { kangaeru:'mage-b-kangaeru', nozoku:'fire-houijishin' };
 const GOGGLES = '保護めがねは、鉄粉を容器にもどすまで、はずさない。';
+const EYES = '目に入ったら、こすらず先生へ。';
 const PAGES = [
   { tab:'道具', t:'道具をそろえよう', who:[['clip','なぎらと魔法使いB']], say:'ふれてないのに動いた？',
     h:() => tools(true) + `<p class="warn">磁石は、タブレット・時計・カードに近づけない。<br>${GOGGLES}</p>
       <p class="key">今日の問い：見えない磁石の力を、どうすれば見えるようにできる？</p>` },
   { tab:'安全', t:'安全を確かめよう', who:[['nagira-yubisashi','なぎら']], say:'始める前に、確かめて。', warnSay:true, need:'safe', n:SAFE_N,
     h:() => `<p class="warn"><big>鉄粉に顔を近づけない。ふかない。</big>目に入ったら、こすらないで、すぐ先生をよぶ。</p>` + checks('safe', [
-      '保護めがねをかける。鉄粉を容器にもどすまで、はずさない', '鉄粉に顔を近づけない。息でふかない', '鉄粉のついた手で、目をさわらない', '磁石は、紙かラップごしに使う（鉄粉を直接つけない）', '磁石を、タブレット・時計・カードに近づけない']) },
+      '保護めがねをかける。鉄粉を容器にもどすまで、はずさない', '鉄粉に顔を近づけない。息でふかない', '鉄粉のついた手で、目をさわらない', '磁石は、紙ごしに使う（鉄粉を直接つけない）', '磁石を、タブレット・時計・カードに近づけない']) },
   { tab:'まく', t:'鉄粉をまこう', who:[['nagira-jikken','なぎら']], say:'うすく、ぜんたいに。',
-    h:() => stepPage(`高い所からまかない。顔を近づけない。ふかない。<br>${GOGGLES}`, FIG.sprinkle, 'まく前に、磁石の上に紙を置く', [
-      '机の上に棒磁石を置く', 'その上に、紙かラップをかぶせて、平らにする', '鉄粉を、紙全体に<b>うすく</b>まく']) },
+    h:() => stepPage(`高い所からまかない。顔を近づけない。ふかない。<br>${EYES}<br>${GOGGLES}`, FIG.sprinkle, 'まく前に、磁石の上に紙を置く', [
+      '机の上に棒磁石を置く', 'その上に、紙をかぶせて、平らにする', '鉄粉を、紙全体に<b>うすく</b>まく']) },
   { tab:'たたく', t:'軽くたたこう', who:[['mage-b','魔法使いB','kangaeru']], say:'魔法じゃないのに、なぜ動く？',
-    h:() => stepPage(`強くたたかない（鉄粉がまい上がる）。顔を近づけない。<br>${GOGGLES}`, FIG.tap, 'たたきながら、鉄粉の動きを見る', [
+    h:() => stepPage(`強くたたかない（鉄粉がまい上がる）。顔を近づけない。<br>${EYES}<br>${GOGGLES}`, FIG.tap, 'たたきながら、鉄粉の動きを見る', [
       '紙が動かないように、そっと手をそえる', '紙のはしを、指で軽く数回たたく', '鉄粉がどう並んだか、班で見る']) },
   { tab:'写真', t:'模様を写真にとろう', who:[['nagira-shita','なぎら']], say:'真上から、そっと。',
     h:() => stepPage(`タブレットは磁石に近づけない。磁石からはなして、上からとる。<br>${GOGGLES}`, FIG.photo, '磁石からはなして、真上から', [
       'タブレットを、紙の真上に、はなして持つ', '模様の全体が入るようにして、写真をとる', 'ぶれていないか、磁石からはなれた所で確かめる']) },
   { tab:'紙かえ', t:'鉄粉をもどして、紙をかえよう', who:[['nagira-setsumei','なぎら']], say:'こぼさないように、両手で。',
-    h:() => stepPage(`ふかない。手ではらわない。こぼれたら先生に知らせる。<br>${GOGGLES}`, FIG.swap, '鉄粉を全部もどしてから、新しい紙', [
+    h:() => stepPage(`ふかない。手ではらわない。こぼれたら先生に知らせる。<br>${EYES}<br>${GOGGLES}`, FIG.swap, '鉄粉を全部もどしてから、新しい紙', [
       '紙を両手で持ち上げて、磁石から<b>はなす</b>', 'はなれた所で紙を折り、鉄粉を容器にもどして、ふたをしめる', '磁石の上に、<b>新しい紙</b>を置く']) },
   { tab:'方位磁針', t:'方位磁針を置こう', who:[['fire','火の精霊','nozoku']], say:'針の向きを見て！',
     h:() => stepPage('磁石は新しい紙の下に置いたまま。方位磁針を磁石に直接くっつけない。', FIG.compass, '「？」の所の針は、どちらをさすかな', [
@@ -110,10 +111,10 @@ const PAGES = [
   { tab:'記録', t:'見たとおりに記録しよう', who:[['fire','火の精霊','nozoku']], say:'針の向きを見て！',
     h:() => stepPage('写真を見る時も、タブレットを磁石に近づけない。', FIG.record, '写真と方位磁針を見て、ワークシートへ', [
       '鉄粉の模様は、写真を見て、線でかく', '方位磁針の場所に○をかき、N極の向きを矢印でかく', '線がこい所は、どこだったかを書く']) },
-  { tab:'片づけ', t:'片づけよう', who:[['nagira-otsukare','なぎら']], say:'おつかれさま！', need:'tidy', n:4,
+  { tab:'片づけ', t:'片づけよう', cls:() => allOn('tidy',4) ? ' cleared' : '', who:[['nagira-otsukare','なぎら']], say:'おつかれさま！', need:'tidy', n:4,
     h:() => `<p class="warn">磁石と方位磁針は、はなして片づける。こぼれた鉄粉は、ふかないで先生に知らせる。</p>` + tools(false) + checks('tidy', [
       '方位磁針を、磁石からはなして集める', '紙を外して、磁石をもとの場所へもどす', '鉄粉の容器のふたと、道具の数を確かめる', '手を洗って、保護めがねをもどす']) +
-      (allOn('tidy',4) ? `<p class="done">実験クリア！</p><div class="party"><img src="chara/mage-b.webp" alt="魔法使いB"><img src="chara/nagira-ok.webp" alt="なぎら"><img src="chara/fire.webp" alt="火の精霊"></div>` : '') },
+      (allOn('tidy',4) ? `<p class="done">実験クリア！</p><div class="party"><img src="chara/mage-b.webp" alt="魔法使いB"><img src="chara/nagira-ok.webp" alt="なぎら"><img src="chara/fire.webp" alt="火の精霊"></div>` : '') + `<button class="pill again" data-reset>はじめから</button>` },
 ];
 
 /* ---------- 動き ---------- */
@@ -126,13 +127,14 @@ const SAFE = 1;                                  // 安全の手順の番号
 const limit = i => (i > SAFE && !allOn('safe',SAFE_N)) ? SAFE : i;   // 安全を確かめるまで、先へは進めない
 let shown = -1;
 function rail() {
-  $('rail').innerHTML = PAGES.map((p,i) => `<button data-go="${i}" class="${state.seen[i] && i !== state.i ? 'seen' : ''}" ${i === state.i ? 'aria-current="step"' : ''} aria-label="${i+1}　${p.t}"><b>${i+1}</b><span>${p.tab}</span></button>`).join('');
+  const done = (p, i) => p.need ? allOn(p.need, p.n) : state.seen[i];   // 安全・片づけは、全部チェックした時だけ ✓
+  $('rail').innerHTML = PAGES.map((p,i) => `<button data-go="${i}" class="${done(p,i) && i !== state.i ? 'seen' : ''}" ${i === state.i ? 'aria-current="step"' : ''} aria-label="${i+1}　${p.t}"><b>${i+1}</b><span>${p.tab}</span></button>`).join('');
 }
 function render(dir) {
   const P = PAGES[state.i], moved = shown !== state.i; shown = state.i;
   const top = $('main').scrollTop;
   rail();
-  $('main').innerHTML = `<div class="page${moved ? (dir < 0 ? ' back' : '') : '" style="animation:none'}"><h2>${P.t}</h2>${P.h()}</div>`;
+  $('main').innerHTML = `<div class="page${P.cls ? P.cls() : ''}${moved ? (dir < 0 ? ' back' : '') : '" style="animation:none'}"><h2>${P.t}</h2>${P.h()}</div>`;
   $('main').scrollTop = moved ? 0 : top;
   if (moved) $('chara').innerHTML = P.who.map(([f,alt,pose]) => `<img src="chara/${pose && ART[pose] || f}.webp" alt="${alt}">`).join('') + `<p class="say${P.warnSay ? ' warn' : ''}">${P.say}</p>`;
   $('back').disabled = state.i === 0;
@@ -159,13 +161,15 @@ $('rail').addEventListener('click', e => { const b = e.target.closest('[data-go]
 $('main').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset, P = PAGES[state.i];
-  if (d.s) { state.s[d.s] = !state.s[d.s]; Sound.play(state.s[d.s] ? 'snap' : 'undo'); render(); }
+  if ('reset' in d) reset(b);
+  else if (d.s) { state.s[d.s] = !state.s[d.s]; Sound.play(state.s[d.s] ? 'snap' : 'undo'); render(); }
   else if (d.c) {
     say(P.say);
     state.c[d.c] = !state.c[d.c];
     Sound.play(state.c[d.c] ? (allOn(P.need,P.n) ? (P.need === 'tidy' ? 'clear' : 'ok') : 'snap') : 'undo');
     render();
-    if (P.need === 'tidy' && allOn('tidy',4)) $('main').scrollTop = $('main').scrollHeight;
+    /* クリアした時は、注意が上にかくれない分だけ下を見せる */
+    if (P.need === 'tidy' && allOn('tidy',4)) $('main').querySelector('.party').scrollIntoView({ block:'nearest' });
   }
 });
 /* 横にはらうと、前後の手順へ */
@@ -179,12 +183,16 @@ $('main').style.touchAction = 'pan-y';
 window.addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(state.i+1); else if (e.key === 'ArrowLeft') go(state.i-1); });
 const soundLabel = () => { $('soundBtn').textContent = Sound.on ? '🔊 音あり' : '🔇 音なし'; };
 $('soundBtn').addEventListener('click', () => { Sound.toggle(); soundLabel(); }); soundLabel();
+/* 「はじめから」は、2回押すと消える（上の帯と、片づけの画面の下） */
 let armed = null;
-$('resetBtn').addEventListener('click', () => {
-  const b = $('resetBtn');
-  if (!armed) { b.textContent = 'もう一度押す'; Sound.play('tap'); armed = setTimeout(() => { armed = null; b.textContent = 'はじめから'; }, 3000); return; }
-  clearTimeout(armed); armed = null; b.textContent = 'はじめから'; state = fresh(); shown = -1; render();
-});
+function reset(b) {
+  if (!armed || armed.b !== b) {
+    disarm(); b.textContent = 'もう一度押す'; Sound.play('tap'); armed = { b, timer:setTimeout(disarm, 3000) }; return;
+  }
+  disarm(); state = fresh(); shown = -1; render();
+}
+function disarm() { if (!armed) return; clearTimeout(armed.timer); armed.b.textContent = 'はじめから'; armed = null; }
+$('resetBtn').addEventListener('click', () => reset($('resetBtn')));
 /* 確認用：#s=4（安全を確かめていないと、安全の画面まで） */
 { const n = +new URLSearchParams(location.hash.slice(1)).get('s');
   if (n > 0) state.i = Math.min(PAGES.length, n) - 1;

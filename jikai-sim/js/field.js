@@ -42,6 +42,11 @@ const Field = (() => {
     return [bx, by];
   }
 
+  /* 「磁界の強さ」の棒の長さ。計算した強さに比例させる（実物の値ではない、目安）。
+     置ける中でいちばん強い所（導線・コイルのすぐそば、電流「大」）が、ほぼ BAR になる。 */
+  const BAR = 48, BAR_K = { wire:1152, coil:288 };   // 48：中に並べた針（56あき）の棒どうしがつながらない長さ
+  const barLength = (mode, cur, x, y) => !cur || !BAR_K[mode] ? 0 : Math.min(BAR, BAR_K[mode]*Math.hypot(...field(mode, cur, x, y)));
+
   /* 針のN極がさす向き（ラジアン。0=右、+は時計回り）。磁界がなければ null */
   function angle(mode, cur, x, y) {
     if (mode !== 'magnet' && !cur) return null;
@@ -124,6 +129,6 @@ const Field = (() => {
     return out;
   }
 
-  return { MAGNET, COIL, wires, field, angle, trace, lines, inMagnet, poles };
+  return { MAGNET, COIL, wires, field, angle, trace, lines, inMagnet, poles, BAR, BAR_K, barLength };
 })();
 if (typeof module !== 'undefined') module.exports = Field;
