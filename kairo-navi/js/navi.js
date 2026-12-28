@@ -76,12 +76,12 @@ const PAGES = [
     h:() => `<p class="warn"><big>電源に直接つながない。</big>＋と−を導線だけでつなぐと、大きな電流が流れて、熱くなる。</p><div class="cols"><div>${SHORT}</div><div>${checks('safe',['つなぐとき・はずすときは、電源のスイッチを切る','電圧は、先生が決めた値にする','熱い・においがするときは、すぐ切って先生をよぶ','ぬれた手でさわらない'])}</div></div>` },
   { tab:'1個', t:'豆電球を1個つけよう', who:[MIZU], say:'電流の道を、目でたどってみて。',
     h:() => wirePage('つかないときは、スイッチを切って、つなぎ目を1つずつ確かめよう。', BENCH1+`<details class="more"><summary>クリップのつけ方を見る</summary>${CLIPS}</details>`) },
-  { tab:'直列', t:'2個つける①　直列回路', who:[MIZU], say:'道が何本あるか、よく見て。',
-    h:() => wirePage('直列回路：電流の通り道が<b>1本</b>になるように、豆電球2個をつなぐ。', `<p class="badge">直列 ＝ 道が1本</p>`+BENCH2) },
-  { tab:'予想①', t:'1個はずすと？（直列回路）', who:[SENSHI], say:'うーん、どうなるかな？', h:() => predict('s','直列回路') },
-  { tab:'並列', t:'2個つける②　並列回路', who:[MIZU], say:'道が分かれる所を見て。',
-    h:() => wirePage('並列回路：電流の通り道が<b>分かれる</b>ように、豆電球2個をつなぐ。', `<p class="badge">並列 ＝ 道が分かれる</p>`+BENCH4) },
-  { tab:'予想②', t:'1個はずすと？（並列回路）', who:[SENSHI], say:'さっきと同じかな？', h:() => predict('h','並列回路') },
+  { tab:'直列', t:'2個つける①　直列回路（ワークシートのA）', who:[MIZU], say:'道が何本あるか、よく見て。',
+    h:() => wirePage('直列回路（ワークシートのA）：電流の通り道が<b>1本</b>になるように、豆電球2個をつなぐ。', `<p class="badge">直列 ＝ 道が1本</p>`+BENCH2) },
+  { tab:'予想①', t:'1個はずすと？　直列回路（ワークシートのA）', who:[SENSHI], say:'うーん、どうなるかな？', h:() => predict('s','直列回路（ワークシートのA）') },
+  { tab:'並列', t:'2個つける②　並列回路（ワークシートのB）', who:[MIZU], say:'道が分かれる所を見て。',
+    h:() => wirePage('並列回路（ワークシートのB）：電流の通り道が<b>分かれる</b>ように、豆電球2個をつなぐ。', `<p class="badge">並列 ＝ 道が分かれる</p>`+BENCH4) },
+  { tab:'予想②', t:'1個はずすと？　並列回路（ワークシートのB）', who:[SENSHI], say:'さっきと同じかな？', h:() => predict('h','並列回路（ワークシートのB）') },
   { tab:'片づけ', t:'片づけよう', who:[['nagira-otsukare','なぎら']], say:'おつかれさま！', need:'tidy', n:4,
     h:() => checks('tidy',['電源装置のつまみを0にもどして、スイッチを切る','コンセントをぬく（プラグを持つ）','導線は、クリップやプラグを持ってはずす','道具の数を確かめて、もとの場所へもどす']) +
       (allOn('tidy',4) ? `<p class="done">実験クリア！</p><div class="party"><img src="chara/senshi-a.webp" alt="戦士A"><img src="chara/nagira-celebrate.webp" alt="なぎら"><img src="chara/mizu.webp" alt="水の精霊"></div>` : '') },
@@ -96,7 +96,7 @@ let shown = -1;
 function render(dir) {
   const P = PAGES[state.i], moved = shown!==state.i; shown = state.i;
   const top = $('main').scrollTop;
-  $('rail').innerHTML = PAGES.map((p,i)=>`<button data-go="${i}" class="${state.seen[i]&&i!==state.i?'seen':''}" ${i===state.i?'aria-current="step"':''} aria-label="${i+1}　${p.t}"><b>${i+1}</b><span>${p.tab}</span></button>`).join('');
+  $('rail').innerHTML = PAGES.map((p,i)=>`<button data-go="${i}" class="${state.seen[i]&&i!==state.i&&(!p.need||allOn(p.need,p.n))?'seen':''}" ${i===state.i?'aria-current="step"':''} aria-label="${i+1}　${p.t}"><b>${i+1}</b><span>${p.tab}</span></button>`).join('');
   $('main').innerHTML = `<div class="page${moved?(dir<0?' back':''):'" style="animation:none'}"><h2>${P.t}</h2>${P.h()}</div>`;
   $('main').scrollTop = moved ? 0 : top;
   if (moved) $('chara').innerHTML = P.who.map(([n,alt]) => { const [f,cls='']=n.split('|'); return `<img src="chara/${f}.webp" alt="${alt}" class="${cls}">`; }).join('') + `<p class="say${P.warn?' warn':''}">${P.say}</p>`;

@@ -12,6 +12,7 @@ const fresh = () => ({ pair:0, measured:{}, rules:{}, stars:{ I:[], V:[] }, help
 const store = (() => {
   let d = fresh();
   try { d = Object.assign(d, JSON.parse(localStorage.getItem('kimari.v1')||'{}')); } catch (e) {}
+  if (!PAIRS[d.pair]) { d.pair = 0; d.measured = {}; }   // 前の版でえらんだ、今はない組
   return { d, save(){ try { localStorage.setItem('kimari.v1', JSON.stringify(this.d)); } catch (e) {} } };
 })();
 

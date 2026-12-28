@@ -84,7 +84,7 @@ function measureSteps(c, p) {
   const name = ptName(c,p);
   const where = IS_I ? `<b>${name}</b>の導線を1本はずして、そこに電流計を<b>間に入れる（直列）</b>。電源の＋側を＋端子へ`
     : `<b>${p!=='all' ? name+'の両はし' : c==='s' ? '抵抗器aとbの全体の両はし' : 'アイ間（アとイ）'}</b>に、導線ははずさずに、電圧計を外側からつなぐ（<b>並列</b>）。電源の＋側を＋端子へ`;
-  return ['電源装置と回路のスイッチを<b>切り</b>、つまみを<b>0</b>にする', where, `−端子は、まず<b>${ORDER[0]}</b>につなぐ`,
+  return ['電源装置と回路のスイッチを<b>切り</b>、つまみを<b>0</b>にする', `${METER}の針が<b>0</b>をさしているか確かめる。ずれていたら先生に知らせる`, where, `−端子は、まず<b>${ORDER[0]}</b>につなぐ`,
     '電源装置、回路の順にスイッチを入れ、つまみをゆっくり回して、先生が決めた電圧にする（どこをはかるときも<b>同じ電圧</b>）',
     '針が逆にふれた・振り切れたら、<b>すぐ切る</b>',
     IS_I ? '読みが0.5A（500mA）より小さいときだけ、<b>切ってから</b>500mAへ。0.05A（50mA）より小さいときだけ50mAへ' : `読みが${ORDER[1]}より小さいときだけ、<b>切ってから</b>${ORDER[1]}へ。${ORDER[2]}より小さいときだけ${ORDER[2]}へ`,
@@ -155,7 +155,7 @@ const save = () => { try { sessionStorage.setItem(STORE, JSON.stringify(state));
 let shown = -1;
 const doneMeas = c => POINTS[c].every(p => val(c,p));
 function rail() {
-  $('rail').innerHTML = PAGES.map((p,i) => `<button data-go="${i}" class="${(p.meas ? doneMeas(p.meas) : state.seen[i]&&i!==state.i)?'seen':''}" ${i===state.i?'aria-current="step"':''} aria-label="${i+1}　${p.t}"><b>${i+1}</b><span>${p.tab}</span></button>`).join('');
+  $('rail').innerHTML = PAGES.map((p,i) => `<button data-go="${i}" class="${(p.meas ? doneMeas(p.meas) : state.seen[i]&&i!==state.i&&(!p.need||allOn(p.need,p.n)))?'seen':''}" ${i===state.i?'aria-current="step"':''} aria-label="${i+1}　${p.t}"><b>${i+1}</b><span>${p.tab}</span></button>`).join('');
 }
 function render(dir) {
   const P = PAGES[state.i], moved = shown!==state.i; shown = state.i;
