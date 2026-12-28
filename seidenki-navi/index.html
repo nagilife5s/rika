@@ -200,7 +200,7 @@ const SAFE=`<div class="safe"><h3>⚠ 安全の約束</h3>
 <p>先生の合図でする。体験するのは、希望する人だけ。</p>
 <p><b>心臓の病気がある人と、体に医療機器を付けている人は、体験も、近くで見ることもしません。</b></p>
 <p>心配なことがある人は、始める前に先生に伝えよう。紙に書いてわたすなど、ほかの人に知られない方法でよいよ。</p>
-<p>タブレットなどの端末は、装置からはなしておく。</p></div>`;
+<p>タブレットなどの端末は、装置からはなしておく。体験する人は、腕時計やイヤホンも外す。</p></div>`;
 
 const ids = e => [...e.kit.map((_,i)=>`${e.id}-k${i}`), ...e.steps.map((_,i)=>`${e.id}-s${i}`), `${e.id}-w`, ...e.tidy.map((_,i)=>`${e.id}-t${i}`)];
 let view={name:'home'};
@@ -226,7 +226,7 @@ function exp(){
       <p><b>気をつけよう：</b>${e.note}</p>`;
   }else if(p===2){
     h+=chara('souryo-b',e.say[2])+`<section class="panel"><h3>ワークシートの表に書こう</h3>
-      <table><thead><tr><th>何をした</th><th>どうなった</th><th>引き合った／<wbr>退け合った</th></tr></thead><tbody>${e.rows.map(r=>`<tr><td>${r}</td><td></td><td></td></tr>`).join('')}</tbody></table>
+      <table><thead><tr><th>何をした</th><th>どうなった</th><th>引き合った／<wbr>しりぞけ合った</th></tr></thead><tbody>${e.rows.map(r=>`<tr><td>${r}</td><td></td><td></td></tr>`).join('')}</tbody></table>
       <p>見たままを、自分の言葉で書こう。</p>${chk(`${e.id}-w`,'ワークシートに書いた')}</section>`;
   }else{
     h+=chara('nagira-annai','片づけたら、次の実験へ。')+`<section class="panel"><h3>片づけ</h3><div class="list">${e.tidy.map((t,i)=>chk(`${e.id}-t${i}`,t)).join('')}</div></section>`;

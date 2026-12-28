@@ -133,8 +133,8 @@ function bend(v){ /* v=0:電圧なし 1:上が＋ -1:上が− */
    `<rect x="138" y="134" width="224" height="48" rx="6" ${look}/>`+T(92,66,'ここを見る',20)+L(110,74,146,132,3,'#E55A00')+
    T(394,70,'上の電極板',15)+L(380,78,306,112,1.5)+T(414,252,'下の電極板',15)+L(386,236,308,204,1.5);
   if(v) h+=P('M250 62L250 26L190 26')+P('M250 254L250 262L196 262')+sign(190,26,v)+sign(196,262,-v);
-  else h+=T(250,34,'電圧をかけていない',17);
-  return svg(v?`電極板入りのクルックス管。上の電極板が${pole(v)}、下が${pole(-v)}`:'電極板入りのクルックス管。上下の電極板に電圧をかけていない',h);
+  else h+=T(250,34,'上下の板に電圧をかけていない',17);
+  return svg(v?`電極板入りのクルックス管。上の電極板が${pole(v)}、下が${pole(-v)}`:'電極板入りのクルックス管。上下の板に電圧をかけていない',h);
 }
 
 const PARTS=['放電','十字板','電極板'];
@@ -142,7 +142,7 @@ const PAGES=[
  {part:0,t:'放電',fig:spark,who:'kaze',say:'光る所を見て。'},
  {part:1,t:'十字板のクルックス管',fig:()=>cross(false),who:'kaze',say:'光る所を見て。'},
  {part:1,t:'＋と−をつなぎかえると？',fig:()=>cross(true),who:'souryo-b',say:'さっきと、何かちがうかな？'},
- {part:2,t:'電極板入りのクルックス管：<wbr>電圧をかける前',fig:()=>bend(0),who:'nagira-setsumei',say:'ここから見よう。'},
+ {part:2,t:'電極板入りのクルックス管：<wbr>上下の板に電圧をかける前',fig:()=>bend(0),who:'nagira-setsumei',say:'ここから見よう。'},
  {part:2,t:'上下に電圧をかけると？',fig:()=>bend(1),who:'souryo-b',say:'さっきと、どうちがうかな？'},
  {part:2,t:'上下の＋と−を入れかえると？',fig:()=>bend(-1),who:'kaze',say:'ここをよく見て。'}
 ];
@@ -154,7 +154,7 @@ function render(){
   let h;
   if(page<0){
     h=chara('nagira-annai','ここから見よう。まず、約束を確かめよう。')+
-      `<section class="panel"><h2>観察の前の約束</h2><div class="promise">${PROMISE.map((t,i)=>chk('p'+i,t)).join('')}</div><p>先生が見せる実験です。</p></section>`+
+      `<section class="panel"><h2>観察の前の約束</h2><div class="promise">${PROMISE.map((t,i)=>chk('p'+i,t)).join('')}</div><p><b>心臓の病気がある人と、体に医療機器を付けている人は、観察も、近くで見ることもしません。</b></p><p>心配なことがある人は、始める前に先生に伝えよう。</p><p>先生が見せる実験です。</p></section>`+
       chara('souryo-b','何が見えるのかな？')+chara('kaze','図の点線が、見る所だよ。');
   }else if(page>=PAGES.length){
     h=chara('nagira-setsumei','スケッチを見直そう。')+
@@ -217,7 +217,9 @@ function teacher(){
   <li>誘導コイルの放電極を必ず使い、間を20mm以下にする。</li>
   <li>出力は、線が見える範囲でいちばん低くする。</li>
   <li>生徒は1m以上離す。</li>
-  <li>見せる時間は、合計10分ほど。</li>
+  <li>見せる時間は、年間で合計10分程度にする（全クラス分と練習を合わせて）。</li>
+  <li>放電極は、よごれのないきれいなものを使う。</li>
+  <li>＋と−をつなぎかえる時は、必ず電源を切ってからする。</li>
   <li>弱いX線が出ることがある。</li>
   <li>この条件は研究者の暫定ガイドライン（2019年ごろ）で、絶対の安全を約束するものではない。</li></ul></details>`;
 }
