@@ -35,7 +35,7 @@ function zero(){ on=false; base=0; stations.forEach(s=>{s.parts=[];s.sent=0;s.ac
 function makeStation(label){
   const el=document.createElement('div'); el.className='station';
   el.innerHTML=`<div class="room"><canvas role="img" aria-label="部屋の中の家電と、コンセントから流れる電気のエネルギー"></canvas>
-    <span class="tag">${label?label+'｜':''}1秒あたり <b>0</b>W</span>
+    <span class="tag">${label?label+'｜':''}消費電力 <b>0</b>W</span>
     <div class="out">${ORDER.map(k=>`<div data-k="${k}" style="--c:${KINDS[k].c}">${OUT_ICON[k]}${KINDS[k].n}</div>`).join('')}</div></div>
   <div class="cards">${Object.entries(APPS).map(([k,a])=>`<button data-app="${k}" aria-pressed="false"><canvas aria-hidden="true"></canvas><span>${a.n}</span><b>${a.w}W</b></button>`).join('')}</div>`;
   const st={el,label,key:null,stop:limit,speed:1,parts:[],sent:0,acc:{},level:0,cv:el.querySelector('.room canvas'),
@@ -58,7 +58,7 @@ function build(two,keys=[]){
   stations=(two?['左','右']:['']).map(makeStation);
   stations.forEach(s=>box.appendChild(s.el));
   stations.forEach((s,i)=>{ setApp(s,keys[i]||null); s.el.querySelectorAll('[data-app]').forEach(b=>Scene.icon(b.querySelector('canvas'),b.dataset.app)); });
-  $('rows').innerHTML=stations.map(s=>`<div class="row"><div class="meta"><span class="who"></span><span class="pw"><i>1秒あたり</i> <b class="w">0</b> W</span><span><i>時間</i> <b class="t sec">0</b> 秒</span></div>
+  $('rows').innerHTML=stations.map(s=>`<div class="row"><div class="meta"><span class="who"></span><span class="pw"><i>消費電力</i> <b class="w">0</b> W</span><span><i>時間</i> <b class="t sec">0</b> 秒</span></div>
     <div class="tank" role="img"><i></i></div><div class="jval"><span class="j">0</span><small>J</small></div></div>`).join('');
   lastScale=500; $('scale').className=''; update();
 }
