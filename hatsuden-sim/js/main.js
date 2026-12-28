@@ -13,7 +13,7 @@ const head = (x, y, deg, color='#FFE066', s=11) => `<path d="M${s} 0L${-s*.8} ${
 /* 学校のコイルは、巻き方やつなぎ方で針の向きが変わる（第28時ナビと同じ言葉） */
 const REAL_NOTE = '実物では、針の向きが逆になることがある。自分の結果と比べよう';
 const S = { mode:'coil', pole:'N', turns:250, y:P.TRAVEL.top, speed:0, theta:0, quiz:false, q:0, picked:{}, moved:false,
-  swung:false, induced:false, spun:0, stepping:false, back:null, mission:null };   // swung/induced＝磁石を動かし終わったか、spun＝回した角度
+  swung:false, induced:false, spun:0, stepping:false, back:null, mission:null, chal:false };   // swung/induced＝磁石を動かし終わったか、spun＝回した角度
 let auto = null;                       // { T, t }
 let play = null;                       // 問題の答えの動き { from, to, t }
 let prevY = S.y, e = 0, shownDeg = 0, hi = 0, lo = 0, dragging = null, last = null, clock = 0;
@@ -30,6 +30,7 @@ function meterSVG(x, y, fs=16) {
     <g transform="translate(0 6)">${ticks}
       <path id="prevR" d="M0 -82L-6 -94L6 -94Z" fill="#C23B77" fill-opacity=".3" stroke="#C23B77" stroke-width="1.5" opacity="0"/><path id="prevL" d="M0 -82L-6 -94L6 -94Z" fill="#C23B77" fill-opacity=".3" stroke="#C23B77" stroke-width="1.5" opacity="0"/>
       <path id="peakR" d="M0 -82L-6 -94L6 -94Z" fill="#C23B77" opacity="0"/><path id="peakL" d="M0 -82L-6 -94L6 -94Z" fill="#C23B77" opacity="0"/>
+      <g id="goal"></g>
       <path id="ghost" d="M-3 0L0 -74L3 0Z" fill="#D8334A" stroke="#D8334A" stroke-width="3" opacity="0"/>
       <path id="needle" d="M-3 0L0 -74L3 0Z" fill="#D8334A" stroke="#D8334A" stroke-width="2"/><circle r="6" fill="${INK}"/>
       <text id="qmark" x="0" y="-32" text-anchor="middle" font-size="34" font-weight="900" fill="${INK}"></text>
@@ -47,9 +48,9 @@ function setNeedle(deg, hidden) {
   const q = S.quiz ? Quiz.LIST[S.q] : null, show = !!q && q.type === 'dir' && !hidden, dir = show ? Quiz.answer(q) : '';
   $('ghost').setAttribute('transform', `rotate(${show ? ((dir === '右' ? 1 : -1)*Math.abs(Quiz.peakDeg(250, 'fast'))).toFixed(1) : 0})`);
   $('ghost').setAttribute('opacity', show ? .38 : 0);
-  $('ghostText').textContent = show ? `${dir}にふれた` : '';
+  $('ghostText').textContent = show ? `${dir}にふれた` : S.chal ? ChalUI.resultText() : '';
   /* うすい▼＝前回のふれ（しらべる画面だけ） */
-  for (const [id, v] of [['prevR', prevHi], ['prevL', prevLo]]) { const el = $(id); el.setAttribute('transform', `rotate(${v.toFixed(1)})`); el.setAttribute('opacity', !S.quiz && S.mission === null && S.mode === 'coil' && Math.abs(v) > 2 ? 1 : 0); }
+  for (const [id, v] of [['prevR', prevHi], ['prevL', prevLo]]) { const el = $(id); el.setAttribute('transform', `rotate(${v.toFixed(1)})`); el.setAttribute('opacity', !S.quiz && !S.chal && S.mission === null && S.mode === 'coil' && Math.abs(v) > 2 ? 1 : 0); }
   for (const [id, v] of [['peakR', hi], ['peakL', lo]]) { const el = $(id); el.setAttribute('transform', `rotate(${v.toFixed(1)})`); el.setAttribute('opacity', !hidden && S.mode === 'coil' && Math.abs(v) > 2 ? 1 : 0); }
 }
 
@@ -101,7 +102,8 @@ function drawCoilStatic() {
   $('desk').setAttribute('viewBox', PHONE.matches ? '-126 -303 486 482' : '-130 -305 495 490');
   $('desk').setAttribute('aria-label', 'コイルと棒磁石と検流計を横から見た図。磁石は指で上下に動かせる');
   $('desk').innerHTML = coilScene();
-  $('desk').classList.toggle('drag', !S.quiz);
+  $('desk').classList.toggle('drag', !S.quiz && !S.chal);
+  if (S.chal) ChalUI.goalMarks();
 }
 
 /* 問題「大きさ」の図：4つの条件を並べる。針は、答えた後に見せる */
@@ -291,7 +293,7 @@ function tick(dt) {
     if (auto.t >= P.autoLength(auto.T)) { auto = null; if (S.swung) S.induced = true; render(); }
   } else if (play) {
     const T = play.T || P.AUTO.fast; play.t += dt; S.y = play.from + (play.to - play.from)*(1 - Math.cos(Math.PI*Math.min(1, play.t/T)))/2;
-    if (play.t >= T) { play = null; if (S.mission !== null) render(); }
+    if (play.t >= T) { play = null; if (S.mission !== null) render(); if (S.chal) ChalUI.moved(); }
   } else if (dragging) S.y = dragging.y;
   e = P.emf(prevY, S.y, dt, S.turns, S.pole); prevY = S.y;
   const target = P.needle(e);
@@ -301,7 +303,7 @@ function tick(dt) {
   const q = S.quiz ? Quiz.LIST[S.q] : null, hidden = !!q && S.picked[S.q] === undefined;
   $('magnet').innerHTML = magnetSVG() + (q ? arrowSVG(q) : '');
   $('poles').innerHTML = poleSVG();
-  if (!q && Math.abs(shownDeg) > 3) S.swung = true;
+  if (!q && !S.chal && Math.abs(shownDeg) > 3) S.swung = true;
   $('flow').innerHTML = hidden ? '' : flowCoil();
   setNeedle(shownDeg, hidden);
   Game.observe(dt);
@@ -314,7 +316,7 @@ function arrowSVG(q) {
 }
 let prevHi = 0, prevLo = 0;
 /* 次に動かす前に、今のふれを「前回」にする */
-function keepPrev() { if (!S.quiz && S.mission === null && (Math.abs(hi) > 2 || Math.abs(lo) > 2)) { prevHi = hi; prevLo = lo; } }
+function keepPrev() { if (!S.quiz && !S.chal && S.mission === null && (Math.abs(hi) > 2 || Math.abs(lo) > 2)) { prevHi = hi; prevLo = lo; } }
 function resetMotion(y) { keepPrev(); auto = play = dragging = null; S.y = prevY = y; e = 0; shownDeg = hi = lo = 0; }
 
 /* ---------- 文とキャラ ---------- */
@@ -327,6 +329,7 @@ function say(who, text) {
   $('chara').innerHTML = `<div class="imgs"><span class="ch"><img class="${f}" src="chara/${f}.webp" alt="${alt}"></span>${extra}</div><p class="say">${text}</p>`;
 }
 function talk() {
+  if (S.chal) return say(...ChalUI.line());
   if (S.mission !== null && Game.done) return say('ok', 'できた！');
   if (S.mission !== null) return say(...[['mage','予想してから、動かそう'], ['fire','針の大きさを見て！'], ['nagira','針と磁石を、よく見て'], ['kouryuu','波の形を見てね']][S.mission]);
   if (S.quiz) return say('nagira', { dir:'極と、動かし方を比べよう', size:'何がちがうか、比べよう', stop:'問いを、よく読もう', wave:'グラフの形を見よう', led:'発光ダイオードの向きを見よう', hz:'思い出して、えらぼう' }[Quiz.LIST[S.q].type]);
@@ -337,7 +340,8 @@ function talk() {
 function note() {
   const type = S.quiz ? Quiz.LIST[S.q].type : null;
   const how = '<br><span class="starhow">★は、磁石を動かすと1つ、発電機1回転で1つ</span>';
-  $('note').innerHTML = type === 'wave' ? '＋と−は、電流の向き'
+  $('note').innerHTML = S.chal ? `<b class="real">${REAL_NOTE}</b>`
+    : type === 'wave' ? '＋と−は、電流の向き'
     : type === 'led' ? '考えるための図。発光ダイオードを、コンセントに直接つながない'
     : type === 'hz' ? 'Hzは、1秒間にくり返す回数'
     : S.mission !== null ? (S.mission === 3 ? `<b>実物の回転は、ずっと速い</b>。うすい線＝ゆっくりの波<br>${REAL_NOTE}` : `<b class="real">${REAL_NOTE}</b>`)
@@ -348,15 +352,18 @@ function note() {
 function render() {
   const q = S.quiz ? Quiz.LIST[S.q] : null, gen = S.mode === 'gen' && !S.quiz, m = S.mission !== null;
   document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', !S.quiz && b.dataset.mode === S.mode));
-  $('modeTabs').hidden = m; $('quizBtn').hidden = m; $('mission').hidden = !m;
+  $('modeTabs').hidden = m || S.chal; $('quizBtn').hidden = m || S.chal; $('mission').hidden = !m; $('chal').hidden = !S.chal;
+  if (!S.chal) ChalUI.stop();
+  $('main').classList.toggle('chal', S.chal);
   $('quizBtn').textContent = S.quiz ? '調べるへ' : '問題へ';
-  $('coilPanel').hidden = S.quiz || gen || m; $('genPanel').hidden = !gen || m; $('quiz').hidden = !S.quiz; $('wavewrap').hidden = !gen;
+  $('coilPanel').hidden = S.quiz || gen || m || S.chal; $('genPanel').hidden = !gen || m; $('quiz').hidden = !S.quiz; $('wavewrap').hidden = !gen;
   document.querySelectorAll('[data-pole]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.pole === S.pole); b.disabled = !!auto; });
   document.querySelectorAll('[data-turns]').forEach(b => { b.setAttribute('aria-pressed', +b.dataset.turns === S.turns); b.disabled = !!auto; });
   document.querySelectorAll('[data-auto]').forEach(b => b.disabled = !!auto);
   document.querySelectorAll('[data-speed]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.speed === S.speed));
   $('stepBtn').disabled = !!S.speed;
-  $('tip').textContent = m ? Missions.LIST[S.mission].goal : q ? q.text : gen ? '磁石を回し続けると、電流はどうなる？ 電池の電流と比べよう'
+  if (S.chal) { $('tip').innerHTML = ChalUI.tip(); ChalUI.renderPanel(); }
+  else $('tip').textContent = m ? Missions.LIST[S.mission].goal : q ? q.text : gen ? '磁石を回し続けると、電流はどうなる？ 電池の電流と比べよう'
     : S.induced ? 'コイルの中の磁界が変化すると電流が流れる。これが「電磁誘導」、流れる電流が「誘導電流」'
     : '棒磁石をコイルに出し入れして、検流計の針を見よう';
   document.querySelector('.side').classList.toggle('answered', !!q && S.picked[S.q] !== undefined);
@@ -402,7 +409,7 @@ function playQuiz() { const [a, b] = Quiz.ends(Quiz.LIST[S.q].motion || 'in'); r
 /* ---------- 磁石を指で動かす ---------- */
 const world = ev => new DOMPoint(ev.clientX, ev.clientY).matrixTransform($('desk').getScreenCTM().inverse());
 $('desk').addEventListener('pointerdown', ev => {
-  if (S.quiz || S.mode !== 'coil' || auto || play || Game.locked()) return;
+  if (S.quiz || S.chal || S.mode !== 'coil' || auto || play || Game.locked()) return;
   const p = world(ev);
   if (Math.abs(p.x) > 110) return;                    // 磁石とコイルのあたりだけ
   /* 磁石をつかんだ時だけ動かす（はなれた所をさわって、磁石がとぶと、にせの大きなふれになる） */
@@ -466,5 +473,6 @@ PHONE.addEventListener('change', () => {
   if (still()) return drawQuizFigure(Quiz.LIST[S.q], S.picked[S.q] !== undefined);
   if (S.mode === 'gen' && !S.quiz) { drawGenStatic(); drawGenMoving(); } else { drawCoilStatic(); tick(0.0001); }
 });
+ChalUI.boot();
 Game.boot();
 requestAnimationFrame(frame);

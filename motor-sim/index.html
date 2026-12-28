@@ -16,6 +16,7 @@
     <button class="card2 c-free" data-go="lab"><span class="ic"><svg viewBox="0 0 160 110" aria-hidden="true"><path d="M8 14H38Q56 55 38 96H8Z" fill="#E5484D" stroke="#14182B" stroke-width="3"/><path d="M152 14H122Q104 55 122 96H152Z" fill="#3D6BE0" stroke="#14182B" stroke-width="3"/><circle cx="80" cy="55" r="24" fill="none" stroke="#F4B35E" stroke-width="10"/><path d="M66 20Q80 9 94 20" fill="none" stroke="#FFD45C" stroke-width="6" stroke-linecap="round"/><path d="M100 27L85 24L95 12Z" fill="#FFD45C"/><circle cx="80" cy="55" r="7" fill="#FFFDF6"/></svg></span><b>しらべる</b><small>動かす・回す・くらべる</small><span class="stars" data-stars="look"></span></button>
     <button class="card2 c-dia" data-go="mission"><span class="ic"><svg viewBox="0 0 160 110" aria-hidden="true"><path d="M48 104V10" stroke="#fff" stroke-width="8" stroke-linecap="round"/><path d="M52 14H128L108 36L128 58H52Z" fill="#FFD45C" stroke="#14182B" stroke-width="4" stroke-linejoin="round"/></svg></span><b>ミッション</b><small>予想してから動かす 4つ</small><span class="stars" data-stars="mission"></span></button>
     <button class="card2 c-real" data-go="quiz"><span class="ic"><svg viewBox="0 0 160 110" aria-hidden="true"><rect x="22" y="8" width="90" height="96" rx="8" fill="#FFFDF6" stroke="#14182B" stroke-width="3"/><path d="M36 34H98M36 54H98M36 74H76" stroke="#B9C0D8" stroke-width="5" stroke-linecap="round"/><g transform="translate(108 58) rotate(40)"><rect x="-10" y="-44" width="20" height="66" fill="#FFD45C" stroke="#14182B" stroke-width="3"/><path d="M-10 22L0 42L10 22Z" fill="#F3D2A2" stroke="#14182B" stroke-width="3" stroke-linejoin="round"/></g></svg></span><b>もんだい</b><small>6問</small><span class="stars" data-stars="quiz"></span></button>
+    <button class="card2 c-dare" data-go="dare"><span class="ic"><svg viewBox="0 0 160 110" aria-hidden="true"><circle cx="80" cy="55" r="30" fill="none" stroke="#F4B35E" stroke-width="12"/><path d="M40 32Q60 4 100 14" fill="none" stroke="#7BF0B0" stroke-width="8" stroke-linecap="round"/><path d="M116 22L94 28L102 2Z" fill="#7BF0B0"/><path d="M88 34L66 60H80L72 84L98 52H82Z" fill="#FFD45C" stroke="#14182B" stroke-width="3" stroke-linejoin="round"/></svg></span><b>挑戦</b><small>整流子になろう</small><span class="record" data-record></span></button>
   </div>
   <div class="party"><img src="chara/clip.webp" alt="なぎらと魔法使いB"></div>
   <a class="pill navi-link" href="../buranko-navi/index.html">実験ナビをひらく ▶</a>
@@ -79,6 +80,15 @@
         <div id="result" aria-live="polite"></div>
       </div>
     </div>
+    <div id="dare" class="card" hidden>
+      <h2>挑戦：整流子になろう</h2>
+      <div class="seg" role="group" aria-label="むずかしさ"><button data-level="0">やさしい</button><button data-level="1">ふつう</button><button data-level="2">むずかしい</button></div>
+      <p class="why" id="dLevelNote"></p>
+      <p class="dstat" id="dStat"></p>
+      <button class="act big" id="dFlip">電流の向きを<br>切りかえる</button>
+      <button class="act" id="dStep">1こま進む</button>
+      <div id="dMsg" aria-live="polite"></div>
+    </div>
     <div class="chara" id="chara" aria-live="polite"></div>
   </aside>
 </main>
@@ -90,6 +100,8 @@
 <script src="js/quiz.js"></script>
 <script src="js/mission.js"></script>
 <script src="js/sound.js"></script>
+<script src="js/dare.js"></script>
 <script src="js/main.js"></script>
+<script src="js/dare-ui.js"></script>
 </body>
 </html>

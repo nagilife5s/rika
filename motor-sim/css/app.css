@@ -238,3 +238,35 @@ body.show-hand .chara{flex:0 0 auto;height:auto;min-height:0;justify-content:cen
 @media (max-width:600px){#note{text-wrap:balance}}
 /* 星を消す：目立つ色は「やめる」（発電ラボと同じ） */
 .win .go.del{background:#E9ECF6;color:#8A1C2B}
+
+/* ---------- 挑戦：整流子になろう ---------- */
+.c-dare{background:linear-gradient(160deg,#7A3FD1,#3A1F6E)}
+.record{font-size:.95rem;font-weight:700;color:var(--gold);min-height:1.6em;line-height:1.6;white-space:nowrap}
+.cards{grid-template-columns:repeat(4,minmax(0,270px));gap:14px}
+@media (orientation:portrait){.cards{grid-template-columns:repeat(2,minmax(0,290px))}}
+@media (max-width:600px){
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 10px}.card2{padding:8px 4px}.card2 b{font-size:1.15rem}
+  .card2 small{font-size:14px!important;text-align:center}.card2 .stars{font-size:.9rem;letter-spacing:0;white-space:normal;text-align:center}.record{font-size:13px;white-space:normal;text-align:center}
+}
+#dare{min-height:0;overflow:auto;text-align:center}
+#dare .why{display:block!important;font-size:max(14px,.85rem)}
+#dare .act.big{min-height:104px;font-size:1.35rem;line-height:1.3;flex:none}
+#dare .seg button{font-size:14px;white-space:nowrap;padding:0}
+#dare>.act{flex:none;min-height:48px}
+.dstat{display:flex;justify-content:center;gap:4px 14px;flex-wrap:wrap;font-weight:700;font-size:14px!important}
+#dare .dstat{display:flex!important}
+.dstat b{font-size:1.25rem;margin-left:4px;color:#B45A00}
+#dMsg{display:flex;flex-direction:column;gap:6px}
+#dMsg .act{min-height:48px;padding:0 8px}
+#dMsg .after{flex-direction:column}#dMsg .after .act{flex:none}
+body.in-dare .side>.chara{flex:1 0 76px;min-height:76px}
+@media (orientation:portrait){body.in-dare .side{max-height:56vh}body.in-dare .side>.chara{flex:none;min-height:0;height:64px}}
+@media (orientation:landscape) and (max-height:760px){body.in-dare .side>.chara{display:none}#dare .act.big{min-height:88px}}
+@media (max-width:600px){
+  body.in-dare .side{max-height:none}body.in-dare .side>.chara{display:none}body.in-dare #soundBtn{margin-left:auto}
+  #dare .act.big{min-height:76px;font-size:1.15rem}#dare>h2{display:none}#dLevelNote{font-size:13px!important}
+  #dMsg .after{flex-direction:row}#dMsg .after .act{flex:1}#dMsg .why{font-size:13px}
+}
+#dare .why{text-wrap:pretty}
+/* 終わった後（動きをへらす設定）は、こま送りを一番下に */
+#dare>#dMsg:has(.after)~*,#dare:has(#dMsg .after)>#dStep{order:2}

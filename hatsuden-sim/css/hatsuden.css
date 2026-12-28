@@ -80,9 +80,44 @@
 .starhow{color:var(--gold)}
 .resetbtn{flex:none;min-height:44px;padding:0 14px;background:rgba(8,14,40,.7);color:#C9D0F0;border:1px solid rgba(255,255,255,.4);border-radius:999px;font-size:14px}
 .ask-reset{max-width:420px}
+.ask-reset p{font-weight:700;margin-bottom:10px;text-wrap:balance}
 .win .go.del{background:#E9ECF6;color:#8A1C2B}
 
 /* 問題の画面は、図が小さくならないように、場所を節約する */
 @media (orientation:portrait){ #qNums{grid-template-columns:repeat(8,minmax(0,1fr));gap:2px} }
 @media (max-width:600px) and (orientation:portrait){ #qNo{display:none} #quiz .card{padding-inline:4px} .side.answered .chara{display:none} }
 @media (max-height:700px) and (orientation:landscape){ #qNo{display:none} .side.answered .chara{display:none} }
+
+/* ---------- 挑戦 ---------- */
+.cards{grid-template-columns:repeat(4,minmax(0,260px))}
+.c-chal{background:linear-gradient(160deg,#8A3FB5,#2A2F92)}
+.hcard .ic img{height:clamp(60px,13vh,104px);width:auto}
+.stars.best{font-size:14px;letter-spacing:0;font-weight:700}
+@media (orientation:portrait){ .cards{grid-template-columns:repeat(2,minmax(0,290px))} }
+@media (max-width:600px){ .cards{grid-template-columns:minmax(0,320px);gap:10px} }
+#deskwrap{position:relative}
+#enemy{position:absolute;top:6px;right:8px;height:30%;max-height:170px;width:auto;pointer-events:none;filter:brightness(.55) saturate(.5)}
+#enemy.lit{filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 16px #FFD45C) drop-shadow(0 0 30px #FFD45C) brightness(1.15);animation:glow .5s 3 alternate}
+@keyframes glow{to{transform:scale(1.12)}}
+@media (prefers-reduced-motion:reduce){ #enemy.lit{animation:none} }
+.side>#chal:not([hidden]){display:flex;flex-direction:column}
+#chal .card{gap:6px}
+#ccard p{display:block!important;font-size:max(14px,.85rem);font-weight:700;margin:0}
+#ccard p.verdict{font-size:1.1rem}
+#ccard p.count{font-size:14px;text-align:center}
+#ccard p.step{font-size:14px;line-height:1.1}
+#ccard .how{font-weight:500}
+.level{display:flex;flex-direction:column;align-items:center;padding:4px;min-height:52px}
+.level b{font-size:1.1rem}.level small{font-size:14px;font-weight:500}
+.act.sub{background:#E7ECFA;color:var(--ink)}
+.act:disabled{opacity:.4}
+.crow button{font-size:max(14px,.9rem)}
+.crow button:disabled{opacity:.35}
+.crow button[aria-pressed="true"]:disabled{opacity:.75}
+#main.chal .tip small{display:block;font-size:14px;font-weight:700;color:#6B2A8F}
+#main.chal .tip small.lock{color:#A3200F}
+@media (orientation:portrait) and (min-width:601px){ #ccard{display:grid;grid-template-columns:1fr 1fr;align-content:start} #ccard>*{grid-column:1/-1} #ccard>.crow{grid-column:auto} #ccard>p.step+.crow{grid-column:1/-1} }
+@media (max-width:600px) and (orientation:portrait){ .side:has(#chal:not([hidden])){max-height:none} #main.chal .chara{display:none} #ccard{gap:4px}
+  #enemy{height:26%} }
+@media (max-height:700px) and (orientation:landscape){ #main.chal .chara{display:none} #ccard{gap:4px} #ccard .how{display:none!important} }
+@media (max-width:600px){ #home{gap:8px} #home .party{height:56px} .hcard{padding:6px} .hcard .stars{line-height:1.3;min-height:1.3em} }

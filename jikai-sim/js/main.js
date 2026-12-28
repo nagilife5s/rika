@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 const R = 26;                                    // 方位磁針の半径
 const START = { magnet:[[-70,-105]], wire:[[125,-55]], coil:[[215,-75]] };
 const copy = o => JSON.parse(JSON.stringify(o));
-const S = { mode:'magnet', dir:1, amp:1, lines:false, hand:false, touched:false, quiz:false, q:0, picked:{}, comps:copy(START), home:true, mis:null, turns:1, core:1 };
+const S = { mode:'magnet', dir:1, amp:1, lines:false, hand:false, touched:false, quiz:false, q:0, picked:{}, comps:copy(START), home:true, mis:null, ch:null, turns:1, core:1 };
 /* 星の記録（この端末の中だけ）。explored:しらべた画面、mission:できた・予想の当たり、quiz:正解した問題 */
 const store = (() => {
   const d = { explored:{}, mission:[{},{},{},{}], quiz:[] };
@@ -13,11 +13,11 @@ const store = (() => {
 })();
 let view = [-360,-240,720,480];
 
-const mode = () => S.quiz ? Quiz.LIST[S.q].mode : S.mis ? Missions.LIST[S.mis.id].mode : S.mode;
+const mode = () => S.ch ? S.ch.p.mode : S.quiz ? Quiz.LIST[S.q].mode : S.mis ? Missions.LIST[S.mis.id].mode : S.mode;
 const now = () => S.mis || S;                    // 電流の向きと大きさ。ミッションは、しらべると別に持つ
-const cur = () => S.quiz ? Quiz.LIST[S.q].cur : mode() === 'magnet' ? 0 : now().dir*now().amp;
-const comps = () => S.mis ? S.mis.comps : S.comps[S.mode];
-const exploring = () => !S.quiz && !S.mis;
+const cur = () => S.ch ? S.ch.p.cur : S.quiz ? Quiz.LIST[S.q].cur : mode() === 'magnet' ? 0 : now().dir*now().amp;
+const comps = () => S.ch ? S.ch.comps : S.mis ? S.mis.comps : S.comps[S.mode];
+const exploring = () => !S.quiz && !S.mis && !S.ch;
 const boost = () => exploring() && mode() === 'coil' ? Field.boost(S.turns, S.core) : 1;   // 巻数・鉄しんは、しらべるのコイルだけ
 const box = () => [view[0]-20, view[1]-20, view[0]+view[2]+20, view[1]+view[3]+20];
 const t = (x, y, s, size=20, fill='#fff', extra='') => `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="${size}" font-weight="700" fill="${fill}" ${extra}>${s}</text>`;
@@ -29,7 +29,7 @@ const fs = size => { const w = $('desk').getBoundingClientRect().width; return w
 function fit() {
   const r = $('desk').getBoundingClientRect(); if (!r.width || !r.height) return;
   const a = r.width/r.height, tall = a < 1.1;
-  const w = Math.max(tall ? (mode() === 'coil' ? 520 : 440) : 640, (tall ? 400 : 420)*a), h = w/a;
+  const w = Math.max(tall ? (mode() === 'coil' ? 520 : mode() === 'free' ? 500 : 440) : 640, (tall ? 400 : 420)*a), h = w/a;
   view = [-w/2, -h/2, w, h];
   $('desk').setAttribute('viewBox', view.join(' '));
 }
@@ -43,7 +43,7 @@ function linesSVG() {
     const seen = [];
     for (let i = 0; i < p.length-1; i++) if (Math.abs(p[i][0]) < view[2]/2-12 && Math.abs(p[i][1]) < view[3]/2-12) seen.push(i);
     let head = '';
-    if (seen.length > 8) { const i = seen[Math.floor(seen.length*(mode() === 'wire' ? .12 : .5))];
+    if (seen.length > 8) { const i = seen[Math.floor(seen.length*(mode() === 'wire' || mode() === 'free' ? .12 : .5))];
       head = arrowHead(p[i][0], p[i][1], Math.atan2(p[i+1][1]-p[i][1], p[i+1][0]-p[i][0]), '#FFE9A8'); }
     return `<path d="${d}" fill="none" stroke="#FFE9A8" stroke-width="2.4" opacity=".85"/>${head}`;
   }).join('');
@@ -65,7 +65,7 @@ function wireSVG(unknown) {
   const i = unknown ? null : cur(), name = i === null ? '電流の向きは？' : !i ? '電流 0' : i > 0 ? '● 電流は手前に来る' : '× 電流は奥へ行く';
   return cut(0, 0, i, 22) + t(0, 26+fs(17), '導線', fs(17), '#fff', halo) + t(0, view[1]+2+fs(20), name, fs(20), '#FFE08A', halo);
 }
-function coilSVG(unknown) {
+function coilSVG(unknown, noAsk) {
   const c = unknown ? 0 : cur(), R0 = Field.COIL.R, many = exploring() && S.turns === 2, core = exploring() && S.core === 2;
   const w = many ? drawnWires(c, Field.TURNS[2]) : Field.wires('coil', c), r = many ? 11 : 13;
   const top = w.filter((_,k) => k%2 === 0), bot = w.filter((_,k) => k%2 === 1);
@@ -80,7 +80,7 @@ function coilSVG(unknown) {
     return arrowHead(a.x+(bot[k].x-a.x)*f, -R0+2*R0*f, Math.atan2(to.y-from.y, to.x-from.x), '#fff', (Math.abs(c) > 1 ? 15 : 12) - (many ? 4 : 0)); }).join('');
   h += w.map(p => cut(p.x, p.y, p.i, r)).join('');
   if (exploring()) h += powerSVG();
-  return h + (unknown ? t(0, view[1]+2+fs(20), '手前の導線（実線）の電流の向きは？', fs(20), '#FFE08A', halo) : '');
+  return h + (unknown && !noAsk ? t(0, view[1]+2+fs(20), '手前の導線（実線）の電流の向きは？', fs(20), '#FFE08A', halo) : '');
 }
 /* 図にかくだけの導線（はばはそのままで、巻数をふやす） */
 function drawnWires(i, turns) {
@@ -144,7 +144,7 @@ function compassSVG(id) {
     <g class="needle"><path class="n" d="M${R-4} 0L0 -7L0 7Z" fill="#E5484D"/><path d="M${-R+4} 0L0 -7L0 7Z" fill="#aab3c9" stroke="#4C5578" stroke-width="1"/></g><circle r="3.5" fill="#101733"/></g>`;
 }
 
-const linesOn = () => S.quiz ? S.picked[S.q] !== undefined && S.lines : S.mis ? S.mis.done && S.mis.id !== 3 : S.lines;
+const linesOn = () => S.ch ? S.ch.done : S.quiz ? S.picked[S.q] !== undefined && S.lines : S.mis ? S.mis.done && S.mis.id !== 3 : S.lines;
 
 /* ---------- 盤を描く ---------- */
 function setNeedle(el, a) {
@@ -156,7 +156,7 @@ function setNeedle(el, a) {
   el.querySelector('.face').setAttribute('stroke-dasharray', zero ? '5 5' : '');
 }
 /* 「磁界の強さ」の棒。導線・コイルで、磁力線をかくしている時だけ */
-const showPower = () => !S.quiz && (S.mis ? S.mis.id === 3 : S.mode !== 'magnet' && !S.lines);
+const showPower = () => !S.quiz && !S.ch && (S.mis ? S.mis.id === 3 : S.mode !== 'magnet' && !S.lines);
 function setPower(el, [x, y]) {
   const g = el.querySelector('.power'), on = showPower();
   g.setAttribute('display', on ? 'inline' : 'none');
@@ -182,11 +182,12 @@ function draw() {
   const m = mode(), q = S.quiz ? Quiz.LIST[S.q] : null, done = !!q && S.picked[S.q] !== undefined;
   const unknown = !!q && q.type === 'current' && !done;
   const showLines = linesOn();
-  const key = q ? 'q'+S.q : S.mis ? 'm'+S.mis.id : m;
-  if (drawnKey !== key) { fit(); $('desk').innerHTML = '<g id="lines" pointer-events="none"></g><g id="body" pointer-events="none"></g><g id="hand" pointer-events="none"></g><g id="cmps"></g>'; drawnKey = key; }
+  const key = S.ch ? 'c'+S.ch.n : q ? 'q'+S.q : S.mis ? 'm'+S.mis.id : m;
+  if (drawnKey !== key) { fit(); $('desk').innerHTML = '<g id="lines" pointer-events="none"></g><g id="body" pointer-events="none"></g><g id="hand" pointer-events="none"></g><g id="cmps"></g><g id="over" pointer-events="none"></g>'; drawnKey = key; }
   $('lines').innerHTML = showLines ? linesSVG() : '';
-  $('body').innerHTML = m === 'magnet' ? magnetSVG() : m === 'wire' ? wireSVG(unknown) : coilSVG(unknown) + (showLines ? polesSVG() : '');
-  $('hand').innerHTML = handOn() ? handSVG() : '';
+  $('body').innerHTML = S.ch ? hiddenSVG() : m === 'magnet' ? magnetSVG() : m === 'wire' ? wireSVG(unknown) : coilSVG(unknown) + (showLines ? polesSVG() : '');
+  $('hand').innerHTML = handOn() || (S.ch && S.ch.done && S.ch.p.kind === 'coil') ? handSVG() : '';
+  $('over').innerHTML = S.ch && S.ch.done ? revealSVG() : '';
   if (!q) return placeComps();
   const [x, y] = q.at, layer = $('cmps');
   if (q.type === 'needle' && !done) { layer.innerHTML = `<g transform="translate(${x} ${y})"><circle r="${R}" fill="#FFD45C" stroke="#fff" stroke-width="4"/>${t(0,2,'？',30,'#101733')}</g>`; return; }
@@ -215,6 +216,9 @@ function say(who, text) {
   $('chara').innerHTML = `<div class="imgs">${who.map(w => { const [f, alt] = CHARA[w]; return `<span class="ch"><img class="${f}" src="chara/${f}.webp" alt="${alt}"></span>`; }).join('')}</div><p class="say">${text}</p>`;
 }
 function talk() {
+  if (S.ch) { const c = S.ch;
+    if (c.done) return c.ok ? say(['ok'], 'よく見ぬいたね') : say(['jishakun'], 'オレンジの矢印と、くらべてみな');
+    return say(['jishakun'], c.comps.length ? '針は正直だからなあ…' : '電流の向き、わかるかな？'); }
   if (S.mis) return S.mis.done ? say(['ok'], 'できた！') : S.mis.pred === null ? say(['mage'], 'どうなると思う？') : say(['fire'], '針の向きを見て！');
   if (S.quiz) return Quiz.LIST[S.q].mode !== 'magnet' ? say(['point'], '右手を当ててみよう') : say(['point'], '磁石のN極とS極を見て');
   if (S.lines && S.mode !== 'wire' && (S.mode === 'magnet' || S.amp)) return say(['jishakun'], S.mode === 'coil' ? '外はNからSへ。中はSからNへ、ぐるっと1周' : 'N極から出て、S極に入るよ');
@@ -234,6 +238,7 @@ const HAND = {
 function note() {
   const m = mode(), showLines = linesOn(), coil = m === 'coil', free = exploring();
   const h = [];
+  if (S.ch) { $('note').innerHTML = (S.ch.done ? '<b>磁力線は目に見えない、考えるための線</b>' : '赤い側が針のN極') + '　地球の磁界は入れていない'; return; }
   if (!S.quiz && m !== 'magnet' && !now().amp) h.push('<b>電流0：磁界はない</b>（実物の針は地球の磁界で北をさす。この画面では省いている）');
   else if (showLines || !(free && coil)) h.push('<b>磁力線は目に見えない、考えるための線</b>　地球の磁界は入れていない');
   if (showLines && (m === 'magnet' || cur() !== 0)) h.push('線の間がせまい所ほど、磁界が強い');
@@ -249,8 +254,8 @@ function render() {
   const q = S.quiz ? Quiz.LIST[S.q] : null;
   document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', !S.quiz && b.dataset.mode === S.mode));
   $('quizBtn').textContent = S.quiz ? '調べるへ' : '問題へ';
-  $('lab').hidden = S.quiz || !!S.mis; $('quiz').hidden = !S.quiz; $('mission').hidden = !S.mis; document.querySelector('.tools').hidden = S.quiz || !!S.mis;
-  document.querySelector('.tabs').style.visibility = $('quizBtn').style.visibility = S.mis ? 'hidden' : '';
+  $('lab').hidden = S.quiz || !!S.mis || !!S.ch; $('challenge').hidden = !S.ch; $('quiz').hidden = !S.quiz; $('mission').hidden = !S.mis; document.querySelector('.tools').hidden = S.quiz || !!S.mis || !!S.ch;
+  document.querySelector('.tabs').style.visibility = $('quizBtn').style.visibility = S.mis || S.ch ? 'hidden' : '';
   $('curCard').hidden = S.mode === 'magnet'; $('coilCard').hidden = S.mode !== 'coil';
   document.querySelectorAll('[data-turns]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.turns === S.turns));
   document.querySelectorAll('[data-core]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.core === S.core));
@@ -258,11 +263,12 @@ function render() {
   $('flipBtn').disabled = !S.amp;
   $('linesBtn').setAttribute('aria-pressed', S.lines); $('linesBtn').textContent = S.lines ? '磁力線をかくす' : '磁力線を見る';
   $('handBtn').hidden = S.mode === 'magnet'; $('handBtn').setAttribute('aria-pressed', S.hand);
-  $('tip').textContent = q ? q.text : S.mis ? 'めあて：' + Missions.LIST[S.mis.id].goal : S.hand && S.mode !== 'magnet' ? HAND[S.mode] : TIP[S.mode];
+  $('tip').textContent = S.ch ? chTip() : q ? q.text : S.mis ? 'めあて：' + Missions.LIST[S.mis.id].goal : S.hand && S.mode !== 'magnet' ? HAND[S.mode] : TIP[S.mode];
   if (q) renderQuiz(q);
-  document.body.classList.toggle('mission', !!S.mis);
+  document.body.classList.toggle('mission', !!S.mis || !!S.ch);
+  if (S.ch) renderChallenge();
   if (S.mis) renderMission(); else document.body.classList.remove('cleared');
-  document.body.classList.toggle('answered', !!q && S.picked[S.q] !== undefined);
+  document.body.classList.toggle('answered', (!!q && S.picked[S.q] !== undefined) || !!(S.ch && S.ch.done));
   note(); talk(); draw();
 }
 function renderQuiz(q) {
@@ -290,15 +296,15 @@ function allowed([x, y]) {
     const d = Math.hypot(x-px, y), min = 19 + R;
     if (d < min) { const a = d ? Math.atan2(y, x-px) : -Math.PI/2; x = px+Math.cos(a)*min; y = Math.sin(a)*min; }
   }
-  const top = mode() === 'wire' ? { y:view[1]+6+fs(20)*1.5, half:fs(20)*6 }          // 「電流は手前に来る」の字
+  const top = mode() === 'wire' || mode() === 'free' ? { y:view[1]+6+fs(20)*1.5, half:fs(20)*6 }          // 「電流は手前に来る」の字
     : mode() === 'coil' && exploring() ? { y:view[1]+30, half:METER/2+fs(17)*3 } : null;   // 中の強さの棒
   if (top && Math.abs(x) < top.half+R && y-R < top.y) y = top.y+R;
-  if (handOn()) for (const l of handLabels()) {                // 右手の説明の字は、横へよける
+  if (handOn() || (S.ch && mode() === 'coil')) for (const l of handLabels()) {                // 右手の説明の字は、横へよける
     const half = fs(18)*l.s.length/2;
     if (Math.abs(x) < half+R && Math.abs(y-l.y) < fs(18)/2+R) x = (x < 0 ? -1 : 1)*(half+R);
   }
-  for (const w of Field.wires(mode(), 1)) {                   // 導線の上には置かない
-    const d = Math.hypot(x-w.x, y-w.y), min = (mode() === 'wire' ? 22 : 13) + R;
+  for (const w of Field.wires(mode(), mode() === 'free' ? cur() : 1)) {                   // 導線の上には置かない
+    const d = Math.hypot(x-w.x, y-w.y), min = (mode() === 'coil' ? 13 : 22) + R;
     if (d < min) { const a = d ? Math.atan2(y-w.y, x-w.x) : -Math.PI/2; x = w.x+Math.cos(a)*min; y = w.y+Math.sin(a)*min; }
   }
   return [Math.round(x), Math.round(y)];
@@ -312,6 +318,7 @@ function full() {
   fullTimer = setTimeout(notFull, 2000);
 }
 function add(p) {
+  if (S.ch) return chPlace(p);
   const list = comps(); if (list.length >= 30) return full();
   list.push(allowed(p)); touch(); Sound.play('place'); talk(); placeComps(); judge();
 }
@@ -320,10 +327,10 @@ function touch() {
   S.touched = true;
   if (exploring() && !S.home && !store.d.explored[S.mode]) gain(() => { store.d.explored[S.mode] = true; });
 }
-const locked = () => S.quiz || S.home || (!!S.mis && S.mis.pred === null);   // ミッションは、予想してから動かす
+const locked = () => S.quiz || S.home || (!!S.ch && S.ch.done) || (!!S.mis && S.mis.pred === null);   // ミッションは、予想してから動かす
 $('desk').addEventListener('pointerdown', e => {
   if (locked()) return;
-  const el = e.target.closest('.cmp');
+  const el = !S.ch && e.target.closest('.cmp');           // 挑戦の針は、置いたら動かさない（使った数を数える）
   if (el) { drag = +el.dataset.i; $('desk').setPointerCapture(e.pointerId); e.preventDefault(); }
   else down = [e.clientX, e.clientY];
 });
@@ -380,14 +387,16 @@ const quizStars = () => Quiz.LIST.filter((_, i) => store.d.quiz[i]).length;
 const TOTAL = () => ({ free:3, mission:Missions.LIST.length*2, quiz:Quiz.LIST.length });
 function renderHome() {
   const c = count();
+  $('chBest').textContent = bestText();
   Object.entries(TOTAL()).forEach(([k, n]) => document.querySelector(`[data-stars="${k}"]`).innerHTML = Array.from({length:n}, (_, i) => i < c[k] ? '★' : '<i>☆</i>').join(''));
 }
-function goHome() { closeOverlay(); askWipe(false); notFull(); S.home = true; S.quiz = false; S.mis = null; S.lines = false; drawnKey = ''; render(); }
+function goHome() { closeOverlay(); askWipe(false); notFull(); S.home = true; S.quiz = false; S.mis = null; S.ch = null; S.lines = false; drawnKey = ''; render(); }
 function openFrom(k) {
   cancelClear(); askWipe(false);
   S.home = false; S.quiz = k === 'quiz'; S.lines = false; S.touched = false; drawnKey = '';
   S.mis = k === 'mission' ? Missions.start(Math.max(0, store.d.mission.findIndex(m => !m.done))) : null;
   if (k === 'quiz') toNoStar();
+  S.ch = null; if (k === 'challenge') return newRound();
   render();
 }
 
@@ -403,6 +412,7 @@ $('wipeBtn').addEventListener('click', () => { Sound.play('tap'); askWipe(true);
 $('wipeNo').addEventListener('click', () => { Sound.play('tap'); askWipe(false); });
 $('wipeYes').addEventListener('click', () => {
   cancelClear(); Object.assign(store.d, { explored:{}, mission:[{},{},{},{}], quiz:[] }); store.save();
+  chStore.rec = Challenge.blank(); chStore.save();          // 挑戦の記録（いちばんよい記録と、進んだむずかしさ）も消す
   S.picked = {}; S.q = 0; Sound.play('undo'); askWipe(false); renderHome();
 });
 
@@ -456,6 +466,97 @@ $('mission').addEventListener('click', e => {
   else if (b.id === 'mClear') { M.comps = []; Sound.play('undo'); placeComps(); }
   else if (b.id === 'mRetry') { Sound.play('undo'); startMission(M.id); }
   else if (b.id === 'mNext') { Sound.play('tap'); if (M.id < Missions.LIST.length-1) startMission(M.id+1); else goHome(); }
+});
+
+/* ---------- 挑戦：かくされた電流を見ぬけ ---------- */
+const chStore = (() => {
+  let text = null; try { text = localStorage.getItem('jikai.challenge.v1'); } catch (e) {}
+  const s = { rec:Challenge.load(text), save() { try { localStorage.setItem('jikai.challenge.v1', JSON.stringify(s.rec)); } catch (e) {} } };
+  return s;
+})();
+const bestText = () => { const b = chStore.rec.best, i = [2,1,0].find(i => b[i] !== null); return i === undefined ? 'まだ記録なし' : `${Challenge.LEVELS[i]}：針${b[i]}個で正解`; };
+let rounds = 0, lastPuzzle = null;
+function newRound() {
+  const p = lastPuzzle = Challenge.next(chStore.rec.level, lastPuzzle);
+  S.ch = { p, level:chStore.rec.level, n:++rounds, comps:[], used:0, ans:p.kind === 'pair' ? [null,null] : [null], done:false, ok:false, up:false, record:false };
+  drawnKey = ''; render(); $('challenge').scrollTop = 0;
+}
+/* 針を置く。残りがない時は、いちばん古い針を置き直す（これも使った数に入る） */
+function chPlace(p) {
+  const c = S.ch, q = allowed(p);
+  if (c.done || c.comps.some(o => Math.hypot(o[0]-q[0], o[1]-q[1]) < R*1.6)) return;
+  if (c.comps.length >= c.p.max) c.comps.shift();
+  c.comps.push(q); c.used++; c.ans = c.ans.map(() => null); Sound.play('place'); render();
+}
+const chDecided = () => Challenge.decided(S.ch.p, S.ch.comps.map(allowed));
+const chTip = () => S.ch.done ? '答え合わせ。電流と磁力線が見えた！'
+  : S.ch.p.kind === 'coil' ? '電流の向きがかくされた！ 針を置いて、コイルの左はしがNかSかを見ぬこう'
+  : S.ch.p.kind === 'pair' ? '電流の向きがかくされた！ 針を置いて、2本の導線それぞれを見ぬこう'
+  : '電流の向きがかくされた！ 針を置いて、手前か奥かを見ぬこう';
+const NAMES = ['ア', 'イ'];
+const ansName = (p, v) => p.kind === 'coil' ? `左はしが${v}極` : v === '手前' ? '● 手前に来る' : '× 奥へ行く';
+function chAnswer() {
+  const c = S.ch; if (c.done || !chDecided() || c.ans.includes(null)) return;
+  c.done = true; c.ok = Challenge.correct(c.p, c.ans);
+  const r = Challenge.score(chStore.rec, c.level, c.ok, c.used);
+  chStore.rec = r.rec; chStore.save(); c.up = r.up; c.record = r.record;
+  Sound.play(c.ok ? 'ok' : 'ng'); if (c.ok) confetti();
+  render(); $('challenge').scrollTop = 0;
+}
+function renderChallenge() {
+  const c = S.ch, p = c.p, ready = !c.done && chDecided();
+  $('cLv').innerHTML = Challenge.LEVELS.map((s, i) => `<button data-lv="${i}" aria-pressed="${i === c.level}">${s}</button>`).join('');
+  $('cStock').innerHTML = c.done ? `使った針 <b>${c.used}個</b>` : `方位磁針 残り <b>${p.max - c.comps.length}個</b>${c.used ? `（使った数 ${c.used}）` : ''}`;
+  const msg = c.done ? '' : !c.comps.length ? '図をタッチして、針を置こう'
+    : ready ? '決められる！ 電流の向きを答えよう'
+    : 'ここでは決められない。別の所に置いてみよう' + (c.comps.length >= p.max ? '（タッチで古い針を置き直す）' : '');
+  $('cMsg').textContent = msg; $('cMsg').hidden = !msg;
+  const opts = p.kind === 'coil' ? ['N','S'] : ['手前','奥'];
+  $('cAns').innerHTML = c.done ? '' : c.ans.map((a, k) => `<div class="ansrow">${p.kind === 'pair' ? `<b>${NAMES[k]}</b>` : ''}${opts.map(v => `<button data-ans="${v}" data-k="${k}" aria-pressed="${a === v}" ${ready ? '' : 'disabled'}>${ansName(p, v)}</button>`).join('')}</div>`).join('')
+    + (p.kind === 'pair' ? `<button class="act" id="cGo" ${ready && !c.ans.includes(null) ? '' : 'disabled'}>これで答える</button>` : '');
+  const truth = Challenge.truth(p).map((v, k) => (p.kind === 'pair' ? NAMES[k]+'：' : '') + ansName(p, v)).join('　');
+  $('cResult').innerHTML = !c.done ? '' : `<p class="verdict">${c.ok ? '⭕ 正解！ よく考えたね' : '✕ おしい。<br>オレンジの矢印とくらべよう'}</p>
+    <p class="truth">答え　${truth}</p><p>${Challenge.reason(p)}</p>
+    ${c.ok && c.record ? `<p class="rec">いちばんよい記録：針${c.used}個</p>` : ''}${c.up ? `<p class="rec">次は「${Challenge.LEVELS[chStore.rec.level]}」へ！</p>` : ''}
+    <button class="act" id="cNext">もう1回 ▶</button>`;
+}
+/* かくした図。答えの後は、電流を見せる */
+function hiddenSVG() {
+  const c = S.ch, p = c.p, ask = c.done ? '' : t(0, view[1]+2+fs(20), '電流の向きは？', fs(20), '#FFE08A', halo);
+  if (p.kind === 'coil') return coilSVG(!c.done, true) + (c.done ? polesSVG() : ask);
+  return p.cur.map((w, k) => cut(w.x, w.y, c.done ? w.i : null, 22) + t(w.x, w.y+26+fs(17), p.cur.length > 1 ? `導線${NAMES[k]}` : '導線', fs(17), '#fff', halo)).join('') + ask;
+}
+/* 答え合わせの重ね書き：導線の右手の矢印と、まちがえた時の「あなたの答えなら」の針 */
+function revealSVG() {
+  const c = S.ch, p = c.p, f = fs(18), at = c.comps.map(allowed);
+  let s = '';
+  if (p.kind !== 'coil') p.cur.forEach((w, k) => {
+    const turn = Math.sign(Field.field('free', p.cur, w.x+8, w.y)[1]), r = p.cur.length > 1 ? 68 : 80;
+    for (let n = 0; n < 4; n++) {
+      const mid = Math.PI/4 + n*Math.PI/2, a0 = mid - turn*.5, a1 = mid + turn*.45, P = a => [w.x+r*Math.cos(a), w.y+r*Math.sin(a)], [x0, y0] = P(a0), [x1, y1] = P(a1);
+      s += `<g class="finger" data-turn="${turn}">` + thick(`M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 0 ${turn > 0 ? 1 : 0} ${x1.toFixed(1)} ${y1.toFixed(1)}`, 6) + bigHead(x1, y1, a1 + turn*Math.PI/2, 10) + '</g>';
+    }
+    /* 「親指」の字は、輪の下か上の、針が少ないほう */
+    const label = `親指＝${turn < 0 ? '手前' : '奥'}`, half = f*label.length/2;
+    const busy = y => at.filter(q => Math.abs(q[0]-w.x) < half+R && Math.abs(q[1]-y) < f/2+R).length;
+    const below = w.y+r+12+f/2, above = w.y-r-12-f/2;
+    const y = below+f/2 <= view[1]+view[3]-2 && busy(below) <= busy(above) ? below : above;
+    s += t(w.x, y, label, f, HANDC, `class="hand-label" ${halo}`);
+  });
+  if (!c.ok) {
+    const mine = Challenge.curFor(p, c.ans);
+    s += at.map(q => { const a = Challenge.reading(p, mine, q); return a === null ? '' : `<g class="ghost" transform="translate(${q[0]} ${q[1]}) rotate(${(a*180/Math.PI).toFixed(1)})"><path d="M0 0L${R+10} 0" stroke="#FF9D3C" stroke-width="5" stroke-dasharray="6 4"/><path d="M${R+32} 0L${R+9} -13L${R+9} 13Z" fill="#FF9D3C" stroke="#101733" stroke-width="2"/></g>`; }).join('');
+    s += t(0, view[1]+2+f, 'オレンジの矢印は、あなたの答えの時の針', f, '#FFB45C', `class="ghost-label" ${halo}`);
+  }
+  return s;
+}
+$('challenge').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset, c = S.ch;
+  if (d.lv !== undefined) { chStore.rec = { ...chStore.rec, level:+d.lv, streak:0 }; chStore.save(); Sound.play('tap'); newRound(); }
+  else if (d.ans) { c.ans[+d.k] = d.ans; Sound.play('snap'); if (c.p.kind === 'pair') render(); else chAnswer(); }
+  else if (b.id === 'cGo') chAnswer();
+  else if (b.id === 'cNext') { Sound.play('tap'); newRound(); }
 });
 
 /* ---------- クリアの画面と紙ふぶき（オームラボと同じ見せ方） ---------- */

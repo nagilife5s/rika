@@ -58,6 +58,6 @@ const Force = (() => {
   /* 半回転する：回る向きの、次に横向きになる角度（辺Aが左か右） */
   const halfTarget = (phi, cur, mag) => (cur*mag > 0 ? Math.floor(phi/Math.PI + 1e-6) + 1 : Math.ceil(phi/Math.PI - 1e-6) - 1)*Math.PI;
 
-  return { settled, nudge, halfTarget, force, swing, swingSide, swingAngle, GAP, sideCurrent, motor, advance, step };
+  return { stable, settled, nudge, halfTarget, force, swing, swingSide, swingAngle, GAP, sideCurrent, motor, advance, step };
 })();
 if (typeof module !== 'undefined') module.exports = Force;

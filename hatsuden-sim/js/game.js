@@ -28,10 +28,11 @@ const Game = (() => {
     for (const el of [document.querySelector('header.top'), $('main')]) el.inert = on;
   }
   function goHome() {
-    closeOverlay(); cancelClear(); S.quiz = false; S.mission = null; S.speed = 0; S.stepping = false; scene(); setHome(true); paintHome();
+    closeOverlay(); cancelClear(); ChalUI.stop(); ChalUI.paintBest(); S.chal = false; S.quiz = false; S.mission = null; S.speed = 0; S.stepping = false; scene(); setHome(true); paintHome();
   }
   function open(kind) {
-    setHome(false); S.speed = 0; S.stepping = false; S.mission = null; S.quiz = false;
+    setHome(false); S.speed = 0; S.stepping = false; S.mission = null; S.quiz = false; S.chal = false;
+    if (kind === 'chal') { S.mode = 'coil'; S.chal = true; return ChalUI.enter(); }
     if (kind === 'mission') return start(Math.max(0, d.done.findIndex(x => !x)));
     if (kind === 'quiz') { S.back = { mode:'coil', pole:'N', turns:250 }; S.quiz = true; freshQuiz(); }
     S.mode = 'coil'; if (kind === 'explore') { S.pole = 'N'; S.turns = 250; }
@@ -76,7 +77,7 @@ const Game = (() => {
 
   /* 毎コマ。ミッションの判定と、しらべるの星 */
   function observe(dt) {
-    if (S.quiz) return;
+    if (S.quiz || S.chal) return;
     if (S.mission === null) {
       const got = [S.swung, S.spun >= ONE_TURN];
       if (got.some((x, i) => x && !d.explore[i])) { got.forEach((x, i) => { if (x) d.explore[i] = 1; }); save(); if (allStars()) clearSoon('all'); }
@@ -107,14 +108,14 @@ const Game = (() => {
   }
   /* 星を消す：聞いてから消す。1回おしただけでは消えない */
   function askReset() {
-    $('overlay').innerHTML = `<div class="win ask-reset" role="dialog" aria-modal="true"><h2>星を全部消す？</h2>
+    $('overlay').innerHTML = `<div class="win ask-reset" role="dialog" aria-modal="true"><h2>星を全部消す？</h2><p>この端末の、発電ラボの星と、挑戦の記録が消えます。</p>
       <button class="go del" data-reset>消す</button><button class="go" data-close="">やめる</button></div>`;
     $('overlay').hidden = false;
   }
   function reset() {
     Object.assign(d, blank()); save();
     S.picked = {}; S.q = 0; S.swung = S.induced = S.moved = false; S.spun = 0; prevHi = prevLo = 0;
-    closeOverlay(); paintHome();
+    ChalUI.erase(); closeOverlay(); paintHome();
   }
   function confetti(rounds=1) {
     if (window.matchMedia('(prefers-reduced-motion:reduce)').matches) return;
@@ -159,5 +160,5 @@ const Game = (() => {
   }
   return { boot, observe, renderPanel, quizRight, cancelClear,
     get home() { return home; }, get done() { return S.mission !== null && M.phase === 'done'; }, get quizStars() { return d.quiz; },
-    locked: () => home || (S.mission !== null && M.phase === 'predict') };
+    confetti, locked: () => home || (S.mission !== null && M.phase === 'predict') };
 })();

@@ -147,6 +147,8 @@ function note() {
   $('note').innerHTML = h;
 }
 function render() {
+  document.body.classList.toggle('in-dare', S.view === 'dare'); $('dare').hidden = S.view !== 'dare';
+  if (S.view === 'dare') return DareUI.render();
   const Q = q();
   document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', !S.quiz && b.dataset.mode === S.mode));
   $('quizBtn').textContent = S.quiz ? '調べるへ' : '問題へ';
@@ -246,7 +248,7 @@ const TOTAL = { look:3, mission:Mission.LIST.length*2, quiz:Quiz.LIST.length };
 const count = k => k === 'mission' ? Mission.LIST.reduce((n, x, i) => n + Mission.stars(store.d.m[i]), 0)
   : (k === 'look' ? store.d.look : store.d.q).filter(Boolean).length;
 function goHome() {
-  closeOverlay(); S.view = 'home'; S.quiz = false; S.on = false; S.force = false; reset();
+  closeOverlay(); if (typeof DareUI !== 'undefined') { DareUI.stop(); document.querySelector('[data-record]').textContent = DareUI.homeText(); } S.view = 'home'; S.quiz = false; S.on = false; S.force = false; reset();
   Object.keys(TOTAL).forEach(k => document.querySelector(`[data-stars="${k}"]`).innerHTML = Array.from({ length:TOTAL[k] }, (_, i) => i < count(k) ? '★' : '<i>☆</i>').join(''));
   render();
 }
@@ -260,11 +262,11 @@ function openQuiz() {
 /* 全部の星を消す（共用のiPadで、次のクラスの前に）。1回では消えないように、聞いてから */
 $('eraseBtn').addEventListener('click', () => {
   Sound.play('tap');
-  overlay('<h2>星を全部消す？</h2><p>この端末の、モーターラボの星が消えます。</p><button class="go del" data-close="erase">消す</button><button class="go" data-close="">やめる</button>');
+  overlay('<h2>星を全部消す？</h2><p>この端末の、モーターラボの星と、挑戦の記録が消えます。</p><button class="go del" data-close="erase">消す</button><button class="go" data-close="">やめる</button>');
 });
 document.querySelector('.cards').addEventListener('click', e => {
   const b = e.target.closest('[data-go]'); if (!b) return; Sound.play('tap');
-  if (b.dataset.go === 'lab') openLab(); else if (b.dataset.go === 'quiz') openQuiz();
+  if (b.dataset.go === 'dare') DareUI.open(); else if (b.dataset.go === 'lab') openLab(); else if (b.dataset.go === 'quiz') openQuiz();
   else { const n = Mission.LIST.findIndex((x, i) => !(store.d.m[i] && store.d.m[i].done)); openMission(n < 0 ? 0 : n); }
 });
 
@@ -332,7 +334,7 @@ function showClear(kind) {
 }
 $('overlay').addEventListener('click', e => {
   const b = e.target.closest('[data-close]');
-  if (b) { closeOverlay(); if (b.dataset.close === 'erase') { store.d = { look:[], m:[], q:[] }; store.save(); S.picked = {}; Sound.play('undo'); goHome(); } else if (b.dataset.close === 'home') goHome(); } else if (e.target === $('overlay')) closeOverlay();
+  if (b) { closeOverlay(); if (b.dataset.close === 'erase') { store.d = { look:[], m:[], q:[] }; store.save(); DareUI.clear(); S.picked = {}; Sound.play('undo'); goHome(); } else if (b.dataset.close === 'home') goHome(); } else if (e.target === $('overlay')) closeOverlay();
 });
 function confetti(rounds = 1) {
   if (still) return;

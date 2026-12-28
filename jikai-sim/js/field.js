@@ -12,6 +12,7 @@ const Field = (() => {
   /* 電流が画面に垂直に流れる所。i>0 は手前向き（●）。cur は ±1, ±2, 0 */
   function wires(mode, cur) {
     if (mode === 'wire') return [{ x:0, y:0, i:cur }];
+    if (mode === 'free') return cur;                        // 好きな場所の導線の列 [{x,y,i}]（挑戦）
     if (mode !== 'coil') return [];
     const list = [], { R, turns, pitch } = COIL, x0 = -(turns-1)*pitch/2 - pitch/4;
     for (let k = 0; k < turns; k++) {
@@ -135,6 +136,18 @@ const Field = (() => {
     if (mode === 'wire') {
       const radii = Math.abs(cur) > 1 ? [36,48,64,85,114,152,203,270] : [45,80,142,252];
       return radii.map(r => trace(mode, cur, r, 0, 1, [-999,-999,999,999]));
+    }
+    if (mode === 'free') {                                 // 導線ごとに、まわりを回る線をたどる
+      const radii = cur.length > 1 ? [34,62] : [40,70,110,165], seeds = [];
+      for (const w of cur) for (const r of radii) seeds.push([w.x+r, w.y]);
+      if (cur.length > 1) seeds.push([(cur[0].x+cur[1].x)/2 + 220, (cur[0].y+cur[1].y)/2]);
+      for (const [x, y] of seeds) {
+        const f = trace(mode, cur, x, y, 1, box);
+        if (f.end === 'closed') { out.push(f); continue; }
+        const g = trace(mode, cur, x, y, -1, box);
+        out.push({ pts:g.pts.reverse().concat(f.pts.slice(1)), end:'out' });
+      }
+      return out;
     }
     const s = [];
     for (let y = -COIL.R+24; y <= COIL.R-24; y++)   // 導線のすぐそばは、線がうねるので始点にしない

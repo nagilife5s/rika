@@ -17,6 +17,7 @@
     <button class="hcard c-free" data-go="free"><span class="ic"><svg viewBox="0 0 160 110" aria-hidden="true"><circle cx="80" cy="55" r="46" fill="#FFFDF6" stroke="#8A93B5" stroke-width="8"/><path d="M118 55L80 42V68Z" fill="#E5484D"/><path d="M42 55L80 42V68Z" fill="#aab3c9" stroke="#4C5578" stroke-width="2"/><circle cx="80" cy="55" r="6" fill="#101733"/></svg></span><b>しらべる</b><small>磁石・導線・コイル</small><span class="stars" data-stars="free"></span></button>
     <button class="hcard c-dia" data-go="mission"><span class="ic"><svg viewBox="0 0 160 110" aria-hidden="true"><path d="M48 104V10" stroke="#fff" stroke-width="8" stroke-linecap="round"/><path d="M52 14H128L108 36L128 58H52Z" fill="#FFD45C" stroke="#14182B" stroke-width="4" stroke-linejoin="round"/></svg></span><b>ミッション</b><small>4つ</small><span class="stars" data-stars="mission"></span></button>
     <button class="hcard c-real" data-go="quiz"><span class="ic"><svg viewBox="0 0 160 110" aria-hidden="true"><rect x="22" y="8" width="90" height="96" rx="8" fill="#FFFDF6" stroke="#14182B" stroke-width="3"/><path d="M36 34H98M36 54H98M36 74H76" stroke="#B9C0D8" stroke-width="5" stroke-linecap="round"/><g transform="translate(108 58) rotate(40)"><rect x="-10" y="-44" width="20" height="66" fill="#FFD45C" stroke="#14182B" stroke-width="3"/><path d="M-10 22L0 42L10 22Z" fill="#F3D2A2" stroke="#14182B" stroke-width="3" stroke-linejoin="round"/></g></svg></span><b>もんだい</b><small>10問</small><span class="stars" data-stars="quiz"></span></button>
+    <button class="hcard c-ch" data-go="challenge"><span class="ic"><svg viewBox="0 0 160 110" aria-hidden="true"><circle cx="80" cy="55" r="46" fill="#FFFDF6" stroke="#8A93B5" stroke-width="8"/><text x="80" y="58" text-anchor="middle" dominant-baseline="central" font-size="66" font-weight="900" fill="#5B2A8A">？</text></svg></span><b>挑戦</b><small>かくれた電流を見ぬけ</small><span class="best" id="chBest"></span></button>
   </div>
   <div class="party"><img src="chara/nagira-setsumei.webp" alt="なぎら"><img src="chara/mage-b.webp" alt="魔法使いB"></div>
   <div class="navis">
@@ -25,7 +26,7 @@
   </div>
   <div class="wipe">
     <button id="wipeBtn">星を消す</button>
-    <div id="wipeAsk" hidden><p>星を全部消す？</p><div><button class="pill" id="wipeYes">消す</button><button class="pill" id="wipeNo">やめる</button></div></div>
+    <div id="wipeAsk" hidden><p>星を全部消す？</p><p class="wipe-what">この端末の、磁界ラボの星と、挑戦の記録が消えます。</p><div><button class="pill" id="wipeYes">消す</button><button class="pill" id="wipeNo">やめる</button></div></div>
   </div>
 </div>
 
@@ -86,6 +87,15 @@
         </div>
       </div>
     </div>
+    <div id="challenge" hidden>
+      <div class="card">
+        <div class="lv" id="cLv" role="group" aria-label="むずかしさ"></div>
+        <p id="cStock"></p>
+        <p id="cMsg" aria-live="polite"></p>
+        <div id="cAns"></div>
+        <div id="cResult" aria-live="polite"></div>
+      </div>
+    </div>
     <div id="quiz" hidden>
       <div class="card">
         <div class="nums" id="qNums"></div>
@@ -102,6 +112,7 @@
 <script src="js/field.js"></script>
 <script src="js/quiz.js"></script>
 <script src="js/mission.js"></script>
+<script src="js/challenge.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/main.js"></script>
 </body>

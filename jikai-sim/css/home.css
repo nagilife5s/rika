@@ -86,6 +86,7 @@ body.home>.top,body.home>main{visibility:hidden}
 .wipe{flex:none;text-align:center}
 #wipeBtn{min-height:44px;min-width:110px;font-size:14px;color:#B7C0EA;text-decoration:underline}
 #wipeAsk p{font-weight:700;margin-bottom:6px}
+#wipeAsk p.wipe-what{font-size:14px;font-weight:400;padding:0 12px}
 #wipeAsk div{display:flex;gap:48px;justify-content:center}
 #wipeAsk .pill{min-width:96px;justify-content:center}
 .pair{display:grid;grid-template-columns:3.4em 1fr 1fr;gap:5px;align-items:center}
@@ -110,3 +111,32 @@ body.home>.top,body.home>main{visibility:hidden}
 }
 .pairkey{display:inline-flex;gap:4px;align-items:center;white-space:nowrap}
 @media (max-width:600px){#curCard .key{flex-wrap:wrap;row-gap:2px}}
+
+/* ---- 挑戦：かくされた電流を見ぬけ ---- */
+.cards{grid-template-columns:repeat(4,minmax(0,250px));gap:16px}
+.c-ch{background:linear-gradient(160deg,#7B3FC4,#2C1A66)}
+.best{font-size:14px;color:var(--gold);min-height:1.6em;display:flex;align-items:center;font-weight:700;white-space:nowrap}
+.side>#challenge{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto;flex:0 1 auto}
+#challenge .card{flex:none}
+#challenge .card p{display:block!important;font-size:14px;font-weight:700}
+#challenge .card p[hidden]{display:none!important}
+#challenge .card p.verdict{font-size:1.1rem!important}
+.lv{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.lv button{min-height:44px;border-radius:10px;background:#E7ECFA;border:3px solid transparent;font-weight:700;font-size:14px;white-space:nowrap;padding:0}
+.lv button[aria-pressed="true"]{border-color:var(--blue);background:#fff}
+#cAns,#cResult{display:flex;flex-direction:column;gap:6px}
+.ansrow{display:flex;gap:6px;align-items:center}
+.ansrow button{flex:1;min-width:0;min-height:52px;border-radius:12px;background:#E7ECFA;border:4px solid transparent;font-weight:900;font-size:15px;padding:0 2px;white-space:nowrap}
+.ansrow button[aria-pressed="true"]{border-color:var(--blue);background:#fff}
+.rec{color:#8A4B00}
+#cGo,#cNext{flex:none}
+@media (orientation:portrait){
+  .cards{grid-template-columns:repeat(2,minmax(0,290px))}
+}
+@media (max-width:600px){
+  .cards{grid-template-columns:repeat(2,minmax(0,185px));gap:8px;padding:0 8px}
+  .hcard{padding:6px 2px}.hcard b{font-size:1.15rem}.hcard small{font-size:12px}
+  .stars[data-stars]{font-size:.95rem;letter-spacing:0}.stars[data-stars="quiz"]{font-size:.8rem}.best{font-size:12px}
+  body.answered #challenge .lv{display:none}
+  .ansrow button{min-height:46px;font-size:14px}
+}

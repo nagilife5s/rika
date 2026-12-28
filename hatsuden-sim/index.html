@@ -16,6 +16,7 @@
     <button class="hcard c-free" data-go="explore"><span class="ic"><svg viewBox="0 0 120 80" aria-hidden="true"><rect x="48" y="2" width="24" height="22" fill="#3D6BE0"/><rect x="48" y="24" width="24" height="22" fill="#E5484D"/><g stroke="#F4B35E" stroke-width="5" fill="none"><path d="M30 46Q60 60 90 46M30 56Q60 70 90 56M30 66Q60 80 90 66"/></g></svg></span><b>しらべる</b><small>磁石とコイル・発電機</small><span class="stars" data-stars="explore"></span></button>
     <button class="hcard c-dia" data-go="mission"><span class="ic"><svg viewBox="0 0 120 80" aria-hidden="true"><circle cx="60" cy="40" r="34" fill="none" stroke="#fff" stroke-width="6"/><circle cx="60" cy="40" r="18" fill="none" stroke="#fff" stroke-width="6"/><circle cx="60" cy="40" r="6" fill="#FFD45C"/></svg></span><b>ミッション</b><small>予想して、やってみる</small><span class="stars" data-stars="mission"></span></button>
     <button class="hcard c-real" data-go="quiz"><span class="ic"><svg viewBox="0 0 120 80" aria-hidden="true"><text x="60" y="62" text-anchor="middle" font-size="64" font-weight="900" fill="#fff">？</text></svg></span><b>もんだい</b><small>8問</small><span class="stars" data-stars="quiz"></span></button>
+    <button class="hcard c-chal" data-go="chal"><span class="ic"><img src="chara/hatsudenki.webp" alt=""></span><b>挑戦</b><small>ハツデンキを光らせろ</small><span class="stars best" id="chalBest"></span></button>
   </div>
   <div class="party"><img src="chara/nagira-yubisashi.webp" alt="なぎら"><img src="chara/mage-b-kangaeru.webp" alt="魔法使いB"></div>
   <a class="pill navi-link" href="../yuudou-navi/index.html">実験ナビをひらく ▶</a>
@@ -34,7 +35,7 @@
 <main id="main">
   <section class="bench">
     <p class="tip" id="tip"></p>
-    <div class="deskwrap" id="deskwrap"><svg id="desk" role="img"></svg></div>
+    <div class="deskwrap" id="deskwrap"><svg id="desk" role="img"></svg><img id="enemy" src="chara/hatsudenki.webp" alt="ハツデンキ" hidden></div>
     <div class="deskwrap wavewrap" id="wavewrap" hidden><svg id="wave" role="img" aria-label="直流と交流の波形と、発光ダイオードの光り方"></svg></div>
     <p class="note" id="note"></p>
   </section>
@@ -73,6 +74,7 @@
       </div>
     </div>
     <div id="mission" class="panel" hidden><div class="card" id="mcard" aria-live="polite"></div></div>
+    <div id="chal" class="panel" hidden><div class="card" id="ccard" aria-live="polite"></div></div>
     <div class="chara" id="chara" aria-live="polite"></div>
   </aside>
 </main>
@@ -82,7 +84,9 @@
 <div id="overlay" class="overlay" hidden></div>
 <canvas id="confetti"></canvas>
 <script src="js/mission.js"></script>
+<script src="js/challenge.js"></script>
 <script src="js/game.js"></script>
+<script src="js/chalui.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
