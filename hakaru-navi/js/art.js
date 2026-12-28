@@ -44,7 +44,7 @@ const Art = (() => {
       ${label(0,14,rot,p.on?'入':'切',14,p.on?'#0E7A45':INK)}`;
     return `${shadow(92,40)}${slab(92,40,'url(#gBase)')}${rail(-60,-28)}${rail(28,60)}
       <rect x="-29" y="-13" width="58" height="26" rx="12" fill="url(#gCeramic)" stroke="${INK}" stroke-width="2.5"/>
-      ${[[-16,'#8A4B1F'],[-5,'#1D2233'],[6,'#D2343A'],[17,'#C9A227']].map(([x,c])=>`<rect x="${x}" y="-11.5" width="5" height="23" fill="${c}"/>`).join('')}
+      ${[[-16,'#8A4B1F'],[-5,'#1D2233'],[6,'#1D2233'],[17,'#C9A227']].map(([x,c])=>`<rect x="${x}" y="-11.5" width="5" height="23" fill="${c}"/>`).join('')}
       <rect x="-24" y="-10" width="48" height="5" rx="2.5" fill="#fff" opacity=".4"/>`;
   }
   /* 電気用図記号（教科書） */

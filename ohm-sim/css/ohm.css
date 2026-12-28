@@ -1,0 +1,188 @@
+/* オームラボだけの配置（共通の見た目は app.css＝回路ラボと同じ） */
+main[hidden],[hidden]{display:none!important}
+#lab{display:grid;gap:10px;padding:10px;min-height:0;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);grid-template-rows:minmax(0,1fr)}
+.left{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0}
+.left .deskwrap{flex:1 1 0;min-height:150px;display:flex}
+#desk{width:100%;height:100%;display:block}
+.plabel{fill:#fff;paint-order:stroke;stroke:#14413B;stroke-width:5px}
+.flow{fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-dasharray:1 17;animation:flow 1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-18}}
+.jam{animation:jam 1.8s ease-in-out infinite}
+@keyframes jam{50%{translate:0 -4px}}
+.meters{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:none}
+.mcard{position:relative;background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:4px 8px;display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:8px}
+.mcard b{grid-column:1/-1;font-size:.85rem;line-height:1.2}
+.mcard .face{grid-row:2/4;width:100%;height:auto;max-height:14vh}
+.mcard .val{font-size:1.45rem;font-weight:900;color:var(--gold);white-space:nowrap;text-align:right}
+.mcard small{font-size:.72rem;color:var(--muted);white-space:nowrap;text-align:right}
+.ctrl{display:flex;flex-direction:column;gap:6px;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:4px 10px 8px;font-weight:700;flex:none}
+.volt{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.volt b{font-size:1.4rem;color:var(--gold);min-width:2.4em}
+.volt input{flex:1;min-width:0;height:44px;accent-color:var(--orange)}
+.volt input:disabled{opacity:.35}
+.pick,.pairs{display:flex;gap:6px;align-items:center}
+.pick button,.pairs button{flex:1;min-height:46px;border-radius:12px;background:#0C1234;border:3px solid var(--c,var(--line));font-weight:700;font-size:1.05rem}
+.pick button[aria-pressed="true"]{background:var(--c);border-color:#fff}
+.pairs button[aria-pressed="true"]{background:var(--blue);border-color:#fff}
+.charaRow{flex:none;height:clamp(76px,13vh,150px);display:flex}
+.charaRow .chara,#qSlot .chara{flex-direction:row;gap:8px;align-items:center;width:100%;height:100%}
+.chara .imgs{height:100%;flex:none;display:flex;align-items:flex-end}
+.chara .imgs img{height:100%;width:auto;max-width:130px;object-fit:contain}
+.charaRow .say,#qSlot .say{flex:1;width:auto}
+.badge{display:inline-block;background:var(--orange);color:#2A1400;border-radius:999px;padding:0 10px;font-size:.8em;font-weight:900;margin-right:6px;vertical-align:.1em}
+
+/* ---- グラフ ---- */
+.gcard,.tcard{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0;background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:10px}
+.gwrap{flex:1 1 0;min-height:200px;display:flex}
+#graph{width:100%;height:100%;display:block}
+#graph.drawing{touch-action:none;cursor:crosshair;filter:drop-shadow(0 0 7px var(--gold))}
+.gtools{display:flex;gap:8px;flex:none}
+.gtools button{flex:1;min-height:50px;border-radius:14px;background:#0C1234;border:2px solid var(--line);font-weight:700;font-size:1.05rem;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.gtools button:active:not(:disabled){transform:translateY(3px);box-shadow:none}
+.gtools button:disabled{opacity:.35}
+.gtools .main{background:linear-gradient(180deg,#FFB04D,#F27A1A);color:#2A1400;border-color:#fff}
+.gtools .main.next{animation:nudge 1.6s ease-in-out infinite}
+@keyframes nudge{50%{box-shadow:0 4px 0 rgba(0,0,0,.35),0 0 0 4px var(--gold)}}
+#drawBtn[aria-pressed="true"]{background:var(--blue);border-color:#fff}
+#eraseBtn{flex:.7;font-size:.8rem}
+.learn{flex:none;min-height:62px;max-height:38%;overflow:auto;display:flex;flex-direction:column;gap:4px;justify-content:center;text-align:center;font-weight:700}
+.msg.ng{color:#FFB3BD}
+.ask div{display:flex;gap:8px;justify-content:center;margin-top:4px;flex-wrap:wrap}
+.ask button,.choices button{min-height:48px;padding:0 18px;border-radius:14px;background:var(--blue);border:2px solid #fff;font-weight:700}
+.law{background:#FFF8DA;color:var(--ink);border-radius:14px;border:3px solid var(--gold);padding:4px 10px;animation:winIn .35s ease-out}
+.law strong{color:#B33A00}
+.eq{font-size:1.3rem;font-weight:900}
+
+/* ---- 直列・並列 ---- */
+.tcard{overflow:auto;text-align:center;font-weight:700;justify-content:safe center}
+.tcard h2{font-size:1.4rem}
+.tcard h2 em{font-style:normal;color:var(--gold);font-size:1.4em}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.choices button{min-height:96px;font-size:1.35rem;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.choices small{font-size:.6em;font-weight:400}
+.out,#qOut{display:flex;justify-content:flex-end;align-items:center;gap:10px;background:#FFFDF6;color:var(--ink);border-radius:16px;border:4px solid var(--blue);padding:2px 18px;font-size:2rem;font-weight:900;min-height:62px;flex:none}
+.out.ng,#qOut.ng{border-color:var(--red)}
+#qOut.ok{border-color:var(--gold);background:#FFF3CC}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex:none}
+.keys button{min-height:clamp(44px,7.4vh,76px);border-radius:14px;background:#0C1234;border:2px solid var(--line);font-size:1.45rem;font-weight:700;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.keys button:active{transform:translateY(3px);box-shadow:none}
+.keys button.main{grid-column:1/-1;background:linear-gradient(180deg,#FFB04D,#F27A1A);color:#2A1400;border-color:#fff;font-size:1.2rem}
+.keys.locked{opacity:.4}
+.calc{font-size:1.15rem}
+.cmp{margin:0 auto;border-collapse:collapse;background:#FFFDF6;color:var(--ink);border-radius:10px;overflow:hidden}
+.cmp th,.cmp td{border:2px solid #B9C0D8;padding:4px 14px}
+.cmp th{background:#E5E9F6}
+.q strong{color:var(--gold);font-size:1.15em}
+.hit.ok{color:var(--gold)}
+.tcard .go{align-self:center;min-height:52px;padding:0 28px;border-radius:999px;background:linear-gradient(180deg,#FFB04D,#F27A1A);color:#2A1400;border:2px solid #fff;font-weight:700;font-size:1.1rem}
+
+/* ---- 問題 ---- */
+#quiz{display:grid;gap:10px;padding:10px;min-height:0;grid-template-columns:minmax(0,1.3fr) minmax(280px,.8fr);grid-template-rows:minmax(0,1fr)}
+.rcard{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0;background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:10px;overflow:auto;text-align:center}
+.qnums{display:grid;grid-template-columns:repeat(15,1fr);gap:4px;flex:none}
+.qnums button{min-height:40px;border-radius:10px;background:#0C1234;border:2px solid var(--line);font-weight:700}
+.qnums button.g-comp{border-style:dashed}
+.qnums button.done{background:#8A6A12;border-color:var(--gold)}
+.qnums button[aria-pressed="true"]{background:var(--blue);border-color:#fff}
+.qtext{font-size:clamp(1.15rem,3vh,1.8rem);font-weight:700;line-height:1.6}
+.qtext small{font-size:.65em;color:var(--gold)}
+.formulas{display:flex;flex-direction:column;gap:6px;align-items:center;font-weight:700}
+.formulas button{min-height:52px;width:min(100%,360px);border-radius:14px;background:#0C1234;border:3px solid var(--line);font-size:1.3rem;font-weight:700}
+.formulas button[aria-pressed="true"]{background:var(--blue);border-color:var(--gold)}
+.formulas button.ng{border-color:var(--red)}
+.formulas button:disabled{opacity:.3}
+.formulas.look{animation:shake .3s linear 2}
+@keyframes shake{25%{translate:-7px 0}75%{translate:7px 0}}
+#circBtn{align-self:center;flex:none}
+.circ{display:flex;flex-direction:column;align-items:center;font-weight:700}
+.circ svg{width:clamp(150px,26vh,230px);height:auto}
+.circ g[role=button]{cursor:pointer}
+.pad{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0}
+#qOut small{margin-right:auto;font-size:.85rem;font-weight:700;color:#59607A}
+#qSlot{flex:1;min-height:80px;display:flex;align-items:flex-end}
+#qSlot .chara{height:clamp(80px,15vh,170px)}
+
+.card .ic svg{height:clamp(70px,14vh,120px);width:100%;max-width:220px}
+#home .stars{font-size:1.2rem}
+#home [data-stars="quiz"]{font-size:.85rem;letter-spacing:0}
+
+@media (max-height:700px) and (orientation:landscape){
+  .mcard .face{max-height:11vh}.mcard .val{font-size:1.1rem}.mcard small{display:none}
+  .volt input{height:30px}.pick button{min-height:38px}.ctrl{gap:4px;padding-bottom:4px}
+  .charaRow{height:66px}.gtools button{min-height:42px}
+  .keys button{min-height:44px}.tcard h2{font-size:1.15rem}.tcard{gap:5px}.choices button{min-height:72px}
+  .formulas button{min-height:40px;font-size:1.1rem}.qnums button{min-height:34px}
+}
+@media (orientation:portrait), (max-width:859px){
+  #lab{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .left .deskwrap{flex:none;height:24vh}
+  .charaRow{height:72px}
+  .mcard .face{max-height:9vh}
+  .gwrap{min-height:180px}
+  #quiz{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  .qnums{grid-template-columns:repeat(8,1fr)}
+  #quiz .keys{grid-template-columns:repeat(6,1fr)}#quiz .keys button{min-height:50px}
+  #qSlot{min-height:72px}#qSlot .chara{height:72px}
+  .tcard .keys{grid-template-columns:repeat(6,1fr)}
+  .tabs button{font-size:.85rem;padding:0 12px}
+}
+@media (max-width:600px){.tabs button{padding:0 8px}.gtools button{font-size:.8rem}}
+@media (min-width:1600px) and (min-height:850px){
+  .mcard .val{font-size:2.2rem}.mcard b{font-size:1.2rem}.mcard small{font-size:1rem}.mcard .face{max-height:16vh}
+  .ctrl{font-size:1.35rem}.pick button,.pairs button{min-height:64px;font-size:1.5rem}
+  .gtools button{min-height:70px;font-size:1.6rem}.learn{font-size:1.5rem}.eq{font-size:2rem}
+  .ask button{min-height:64px;font-size:1.4rem}
+  .tcard{font-size:1.5rem}.tcard h2{font-size:2.2rem}.choices button{min-height:160px;font-size:2rem}
+  .keys button{font-size:2.2rem}.out,#qOut{font-size:3rem}
+  .qtext{font-size:2.4rem}.formulas button{width:min(100%,520px);min-height:70px;font-size:2rem}
+  .say{font-size:1.4rem}.charaRow{height:170px}
+  #home .cards{grid-template-columns:repeat(3,minmax(0,440px))}#home .card .ic svg{height:200px;max-width:380px}#home .party{height:190px}
+}
+@media (prefers-reduced-motion:reduce){.flow,.jam,.gtools .main.next,.law{animation:none}}
+.charaRow .chara .imgs,#qSlot .chara .imgs{width:auto;max-width:42%}
+.charaRow .chara .say,#qSlot .chara .say{flex:1 1 0;width:auto;min-width:0}
+.charaRow .say br{display:inline}
+/* 縦画面：回路と計器を横に並べて、グラフ（やカード）を大きくする */
+@media (orientation:portrait), (max-width:859px){
+  .left{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:6px}
+  .left .deskwrap{height:auto;min-height:0;aspect-ratio:420/270;align-self:center}
+  .left .meters{grid-template-columns:1fr;align-content:center;gap:4px}
+  .mcard .face{max-height:8vh}
+  .left .ctrl,.left .charaRow{grid-column:1/-1}
+  .ctrl{gap:4px}.volt input{height:34px}.pick button{min-height:42px}
+  .charaRow{height:60px}
+  .circ svg{width:150px}.formulas button{min-height:44px}
+}
+/* ---- レビューを受けた直し ---- */
+.gwrap{position:relative}
+.gwrap .banner{font-size:1.8rem;top:30%}
+.ping{animation:ping .8s ease-out 2 forwards;transform-box:fill-box;transform-origin:center}
+@keyframes ping{from{opacity:1}to{opacity:0;transform:scale(3.2)}}
+#eraseBtn.armed{background:var(--red);color:#2A0008;border-color:#fff}
+.q,.law,.eq,.tcard,.calc,.msg,.ask{line-height:1.45}
+.tcard h2{font-size:clamp(1.3rem,3.6vh,2rem)}
+.tcard{font-size:clamp(1rem,2.3vh,1.4rem);gap:clamp(8px,1.8vh,18px)}
+.choices button{min-height:clamp(96px,18vh,180px);font-size:clamp(1.35rem,3.4vh,2rem)}
+.nexts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.tcard .go.alt{background:var(--blue);color:#fff}
+@media (orientation:landscape) and (min-width:860px){.formulas button{min-height:clamp(52px,7.5vh,76px)}}
+#qSlot .chara{height:clamp(96px,20vh,200px)}
+@media (orientation:portrait), (max-width:859px){
+  #quiz .keys,.tcard .keys{grid-template-columns:repeat(3,1fr)}
+  .keys button,#quiz .keys button{min-height:44px}
+  .choices button{min-height:110px}
+  #qSlot .chara{height:72px}
+}
+@media (max-height:700px) and (orientation:landscape){.tcard{gap:5px;font-size:.95rem}.formulas button{min-height:40px}#qSlot .chara{height:90px}.choices button{min-height:80px}}
+@media (min-width:1600px) and (min-height:850px){.calc,.cmp,.q,.hit,.tcard .calc{font-size:1.7rem}.formulas span,.qtext small{font-size:1.5rem}#qOut small{font-size:1.2rem}}
+@media (min-width:1600px) and (min-height:850px){#quiz .keys button{min-height:84px;font-size:2rem}#quiz .circ svg{width:340px}#quiz .circ,#quiz .circ *,#circBtn{font-size:1.4rem}}
+@media (orientation:portrait){.tcard{gap:8px}.tcard h2{line-height:1.2}}
+/* ワークシートと同じ書き方（分数は上下、R1・R2は下付き） */
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.1;margin:0 .1em}
+.frac>span:first-child{border-bottom:.09em solid currentColor;padding:0 .25em}
+.frac>span:last-child{padding:0 .15em}
+sub{font-size:.65em;line-height:0;vertical-align:-.25em}
+.choices{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.choices button{font-size:clamp(1.05rem,2.6vh,1.6rem);padding:0 6px;line-height:1.35}
+.nw{white-space:nowrap}
+.qtext,.q,.say{text-wrap:balance}

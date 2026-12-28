@@ -1,0 +1,107 @@
+/* はかる実験ナビだけの部品 */
+.meterfig{background:var(--paper);border-radius:18px;padding:10px;box-shadow:0 8px 20px rgba(0,0,0,.35);color:var(--ink);text-align:center;font-weight:700}
+.meterfig svg{display:block;width:100%;height:auto;max-height:36vh}
+.pick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.pick button{min-height:52px;border-radius:12px;background:#20242F;color:#fff;border:3px solid #59607A;font-weight:700;font-size:1.05rem}
+.pick button[aria-pressed="true"]{background:var(--blue);border-color:var(--gold)}
+.order{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-weight:700;margin-top:4px}
+.order span{background:#20242F;color:#fff;border-radius:10px;padding:2px 14px}
+@media (max-height:700px){.meterfig{padding:4px 8px}.meterfig svg{max-height:26vh}.pick button{min-height:42px}}
+.sketch{max-height:13vh!important;margin-top:4px}
+.strip{display:flex;justify-content:center;gap:10px}
+.strip figure{text-align:center;font-weight:700;color:#fff;font-size:.95rem}
+.strip svg{display:block;width:clamp(100px,17vw,220px);height:clamp(64px,13vh,140px);background:radial-gradient(circle,#3D8F84,#2F7C72);border-radius:14px}
+.tools{grid-template-columns:repeat(6,minmax(0,1fr))}
+.chara{height:96px}.chara img{max-width:120px}
+.chk.look{border-color:var(--red,#D8334A);animation:look .5s ease-in-out 4 alternate}
+@keyframes look{to{background:#FFE9EC}}
+@media (max-width:860px){.tools{grid-template-columns:repeat(3,minmax(0,1fr))}.meterfig svg{max-height:17vh}.sketch{max-height:10vh!important}}
+@media (max-height:700px){.meterfig svg{max-height:22vh}.meterfig svg{max-height:17vh}.meterfig svg.sketch{max-height:9vh!important}.chara{height:66px}.strip svg{height:60px}}
+@media (min-width:1600px) and (min-height:850px){.page h2{font-size:2.2rem}.chara{height:180px}.chara img{max-width:200px}.say{font-size:1.4rem}.top h1{font-size:1.6em}}
+/* Chromebook の高さ（768）で、スクロールなしに収める */
+@media (max-height:820px) and (min-width:861px){
+  .meterfig svg{max-height:21vh}.meterfig svg.sketch{max-height:10vh!important}
+  .strip svg{height:72px}
+  .chk{margin-block:0;padding-block:5px;min-height:40px}
+  .chara{height:80px}
+}
+/* つなぐページの絵は、高さを決めて画面に収める（後の指定が勝つ） */
+.meterfig.conn svg.mbody{max-height:24vh}
+.meterfig.conn svg.sketch{max-height:11vh!important}
+@media (max-height:820px){.meterfig.conn svg.mbody{max-height:20vh}.meterfig.conn svg.sketch{max-height:10vh!important}}
+@media (max-height:700px){.meterfig.conn svg.mbody{max-height:17vh}.meterfig.conn svg.sketch{max-height:9vh!important}}
+@media (orientation:portrait){
+  .meterfig.conn{display:grid;grid-template-columns:1fr 1fr;align-items:center;column-gap:8px}
+  .meterfig.conn figcaption,.meterfig.conn .order{grid-column:1/-1}
+  .meterfig.conn svg.mbody,.meterfig.conn svg.sketch{max-height:15vh!important}
+}
+@media (min-width:1600px) and (min-height:850px){.tools{font-size:1.1rem}.strip figure{font-size:1.4rem}.strip svg{height:180px}
+  .top button,.top a,.steps button{font-size:1.25rem;min-height:60px}}
+@media (orientation:portrait){
+  .chk{padding-block:5px}.chara{height:80px}
+}
+@media (min-width:1600px) and (min-height:850px){.rail button{font-size:1.25rem;min-height:60px}}
+
+/* ---- オームの法則の実験ナビ ---- */
+.res{display:flex;gap:8px;justify-content:center}
+.res button{flex:1;min-height:52px;border-radius:12px;background:#20242F;color:#fff;border:3px solid #59607A;font-weight:700;font-size:1.2rem}
+.res button[aria-pressed="true"]{background:var(--blue);border-color:var(--gold)}
+.res.look{animation:look .5s ease-in-out 4 alternate}
+.cap{font-weight:700;text-align:center;margin:4px 0;color:var(--ink)}
+.center{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.diagram{width:100%;max-height:34vh;background:#fff;border-radius:12px}
+.data{width:100%;border-collapse:collapse;color:var(--ink);font-weight:700;font-size:.95rem}
+.data th,.data td{border:2px solid #B9C0D8;padding:2px 4px;text-align:center}
+.data thead th{background:#E5E9F6}
+.data input{width:100%;min-height:38px;border:0;background:#FFF8DA;border-radius:6px;font:inherit;font-size:1.2rem;text-align:center;color:var(--ink)}
+.unit{display:flex;gap:6px;align-items:center;justify-content:flex-end;font-weight:700;color:var(--ink);margin-bottom:4px}
+.unit button{min-height:36px;min-width:56px;border-radius:10px;border:2px solid #59607A;background:#fff;color:var(--ink);font-weight:700}
+.unit button[aria-pressed="true"]{background:var(--blue);color:#fff}
+.keep{display:block;text-align:center;color:#59607A;margin-top:4px}
+.timer{display:flex;gap:10px;align-items:center;justify-content:center;background:var(--panel);border:3px solid var(--line);border-radius:16px;padding:6px 10px;margin-top:8px}
+.timer button{min-height:54px;padding:0 18px;border-radius:999px;background:linear-gradient(180deg,#FFB04D,#F27A1A);color:#2A1400;border:2px solid #fff;font-weight:700;font-size:1.05rem}
+.timer b{font-size:2.2rem;color:var(--gold);min-width:2em;text-align:center}
+.timer.ring{border-color:var(--red);background:#8C0F22;animation:look2 .4s ease-in-out infinite alternate}
+.timer.ring b{color:#fff;font-size:1.3rem}
+@keyframes look2{to{box-shadow:0 0 0 8px rgba(255,90,110,.6)}}
+.heat{animation:heat 1.2s ease-in-out infinite alternate}
+@keyframes heat{to{opacity:.3;translate:0 -6px}}
+.go2{display:block;margin:10px auto;text-align:center;text-decoration:none;max-width:320px}
+.ask{font-size:1.15rem}
+@media (max-height:820px) and (min-width:861px){.data input{min-height:30px;font-size:1.05rem}.data{font-size:.85rem}.meterfig svg.mbody{max-height:15vh!important}.meterfig{padding:4px}.timer button{min-height:42px}.timer{margin-top:4px}.diagram{max-height:30vh}}
+@media (prefers-reduced-motion:reduce){.heat,.timer.ring{animation:none}}
+.data+.ask{font-weight:700;color:var(--ink);background:#FFF3CC;border-radius:10px;padding:4px 8px;text-align:center;margin-top:6px;font-size:1.05rem}
+@media (max-height:820px) and (min-width:861px){.do button{min-height:40px;padding-block:3px}.ws{padding-block:4px}.data+.ask{font-size:.95rem;margin-top:3px}.data input{min-height:28px}}
+/* ---- レビューを受けた直し ---- */
+ol.do button[aria-pressed="true"]{color:var(--ink)}
+@media (orientation:portrait){.cols .meterfig + .meterfig{margin-top:6px}.meterpair{display:grid;grid-template-columns:1fr 1fr;gap:6px}.meterpair .ws{grid-column:1/-1}.do{gap:3px}.do button{min-height:38px}}
+@media (max-height:700px) and (min-width:861px){.do button{min-height:30px;padding-block:1px;font-size:.9rem}.do{gap:1px}.timer{padding:2px}.timer button{min-height:36px}.data input{min-height:24px}.key{padding:2px 10px}.ws{padding:2px 10px;font-size:.85rem}}
+@media (min-width:1600px) and (min-height:850px){.data{font-size:1.2rem}.data input{min-height:46px;font-size:1.6rem}.fig figcaption,.keep{font-size:1.2rem}}
+@media (max-height:820px) and (min-width:861px){
+  .page{gap:6px}.page h2{font-size:1.25rem}.do{gap:1px}.do button{min-height:32px;padding-block:1px;font-size:.92rem;line-height:1.3}
+  .key{padding:4px 10px}.ws{padding:2px 12px;font-size:.88rem}.timer{margin-top:2px;padding:2px 8px}.timer button{min-height:36px}.timer b{font-size:1.7rem}
+  .data input{min-height:25px}.data td,.data th{padding:1px 4px}.unit button{min-height:28px}.keep{margin-top:0;font-size:.75rem}.meterfig svg.mbody{max-height:13vh!important}.card{padding:8px 12px}
+}
+@media (orientation:portrait){
+  .page{gap:6px}.fig svg{max-height:22vh}.do button{min-height:32px;padding-block:1px;font-size:.92rem;line-height:1.3}.do{gap:1px}
+  .meterfig svg.mbody{max-height:13vh!important}.data input{min-height:26px}.data td,.data th{padding:1px 4px}.timer{margin-top:2px;padding:2px 8px}.timer button{min-height:38px}.timer b{font-size:1.7rem}.ws{padding:2px 12px;font-size:.88rem}.key{padding:4px 10px}.card{padding:8px 12px}.data+.ask{font-size:.95rem;margin-top:3px}.keep{font-size:.75rem;margin-top:0}
+}
+@media (min-width:1600px) and (min-height:850px){
+  .meterpair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.meterpair .ws{grid-column:1/-1}.meterfig svg.mbody{max-height:22vh!important}.do button{min-height:44px}.data input{min-height:40px}
+}
+
+/* 班で机に置いて読む手順と注意は、小さくしない */
+#stopBtn{flex:none;align-self:center;min-height:52px;padding:0 16px;border-radius:999px;background:linear-gradient(180deg,#FFB04D,#F27A1A);color:#2A1400;border:2px solid #fff;font-weight:700}
+@media (min-height:701px) and (max-height:820px) and (min-width:861px), (orientation:portrait){.do button{font-size:1.1rem;line-height:1.25;padding-block:0}.ws{font-size:1.07rem;line-height:1.35}}
+/* 2つ目の画面がはみ出さないように、余白だけ詰める（字は小さくしない） */
+@media (orientation:portrait){.do button{min-height:30px}.do li{margin:0}.do{gap:0}.page{gap:3px}.timer{margin-top:0;padding-block:1px}.timer button{min-height:36px}.data input{min-height:24px}.data+.ask{margin-top:0;padding-block:1px;line-height:1.3}.keep{line-height:1.2}.card{padding-block:4px}.unit button{min-height:28px}}
+@media (min-width:1600px) and (min-height:850px){.timer{margin-top:2px;padding-block:2px}.page{gap:4px}}
+@media (orientation:portrait){.cols{gap:4px}}
+/* 片づけの絵の列が、ほかの画面より広がらないように */
+.page{grid-template-columns:minmax(0,1fr)}
+.strip figure{flex:1 1 0;min-width:0;max-width:220px}
+.strip svg{width:100%}
+/* 1〜2文字だけ次の行に落ちないように */
+.do span,.chk span,.ws,.key,.warn,.cap,.say,.ask,.fig figcaption,.keep,.order{text-wrap:balance}
+.nw{display:inline-block;white-space:nowrap}
+@media (min-width:1600px) and (min-height:850px){.do button{min-height:36px;line-height:1.3;padding-block:0}.page .ws{padding-block:2px;line-height:1.35}.do{gap:0}}
