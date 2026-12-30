@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>柱状図ラボ｜1年 大地の変化</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top">
+  <h1>柱状図ラボ<small>1年　大地の変化</small></h1>
+  <div class="seg mount" role="group" aria-label="山をえらぶ">
+    <button data-mountain="m1" aria-pressed="true">１の山</button>
+    <button data-mountain="m2" aria-pressed="false">２の山</button>
+  </div>
+  <button class="ghost" id="quizBtn" aria-pressed="false">もんだい</button>
+  <button class="ghost" id="resetBtn">はじめから</button>
+</header>
+<main>
+  <section id="stage" aria-label="山の立体図">
+    <div id="labels"></div>
+    <canvas id="board" hidden aria-label="柱状図"></canvas>
+    <div class="seg viewsw" id="viewSw" role="group" aria-label="見る向き">
+      <button data-view="oblique" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 9 7l4 6 3-4 6 10Z"/></svg>ななめ</button>
+      <button data-view="top" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="10" ry="8"/><ellipse cx="11" cy="11.5" rx="6" ry="4.6"/><ellipse cx="10.4" cy="11" rx="2.2" ry="1.7"/></svg>真上</button>
+    </div>
+    <div id="compass" aria-hidden="true"><svg viewBox="-30 -30 60 60"><circle r="27" class="c0"/><g id="needle"><path d="M0-20 7 3H-7Z" class="c1"/><path d="M0 20 7 3H-7Z" class="c2"/><text y="-7">北</text></g></svg></div>
+    <div id="scalebar" hidden><i></i><span>100m</span></div>
+    <p id="vnote">高さは、横より大きくかいています</p>
+    <div id="depth" hidden></div>
+    <button id="skipBtn" hidden>とばす<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5l8 7-8 7ZM13 5l8 7-8 7Z"/></svg></button>
+    <p id="toast" role="status" hidden></p>
+    <div id="fade"></div>
+  </section>
+  <aside id="side">
+    <div id="panel"></div>
+    <div id="chara" aria-live="polite" hidden><img alt=""><p></p></div>
+  </aside>
+</main>
+<nav class="steps" aria-label="すすめ方">
+  <button data-mode="view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 9 7l4 6 3-4 6 10Z"/></svg><span>山を見る</span></button>
+  <button data-mode="cut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 8 8l3 5v6Z"/><path d="M15 9l3 4 4 6h-7Z"/><path class="ln" d="M13 3v18"/></svg><span>切る</span></button>
+  <button data-mode="dig"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ln" d="M7 17 12 3l5 14M9 11h6M12 9v12"/><path d="M3 17h18v2H3Z"/></svg><span>ほる</span></button>
+  <button data-mode="align"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h4v13H4ZM10 8h4v13h-4ZM16 3h4v13h-4Z"/></svg><span>そろえる</span></button>
+  <button data-mode="under"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ln" d="M3 9 12 5l9 4v7l-9 4-9-4Z"/><path d="M3 13 12 10l9 3-9 4Z"/></svg><span>地中を見る</span></button>
+</nav>
+<div id="nogl" hidden><p>この端末のブラウザでは、立体の図（WebGL）が使えません。<br>別のブラウザか、別の端末で開いてください。</p></div>
+<script src="js/three.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/tex.js"></script>
+<script src="js/world.js"></script>
+<script src="js/board.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
