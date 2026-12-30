@@ -19,10 +19,25 @@
 <main>
   <section id="stage" aria-label="山の立体図">
     <div id="labels"></div>
+    <canvas id="section" hidden aria-label="山の断面。押すと、そこから真下へほります"></canvas>
     <canvas id="board" hidden aria-label="柱状図"></canvas>
+    <div id="tools">
+    <div class="seg viewsw" id="digSw" role="group" aria-label="ほり方" hidden>
+      <button data-dig="plane" aria-pressed="true">平面</button>
+      <button data-dig="solid" aria-pressed="false">立体</button>
+    </div>
+    <div class="seg viewsw" id="axisSw" role="group" aria-label="断面の向き" hidden>
+      <button data-axis="ew" aria-pressed="true">東西</button>
+      <button data-axis="ns" aria-pressed="false">南北</button>
+    </div>
     <div class="seg viewsw" id="viewSw" role="group" aria-label="見る向き">
       <button data-view="oblique" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 9 7l4 6 3-4 6 10Z"/></svg>ななめ</button>
       <button data-view="top" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="10" ry="8"/><ellipse cx="11" cy="11.5" rx="6" ry="4.6"/><ellipse cx="10.4" cy="11" rx="2.2" ry="1.7"/></svg>真上</button>
+    </div>
+    </div>
+    <div class="seg viewsw" id="shapeSw" role="group" aria-label="柱状図の形" hidden>
+      <button data-shape="rect" aria-pressed="true">長方形</button>
+      <button data-shape="tube" aria-pressed="false">筒</button>
     </div>
     <div id="compass" aria-hidden="true"><svg viewBox="-30 -30 60 60"><circle r="27" class="c0"/><g id="needle"><path d="M0-20 7 3H-7Z" class="c1"/><path d="M0 20 7 3H-7Z" class="c2"/><text y="-7">北</text></g></svg></div>
     <div id="scalebar" hidden><i></i><span>100m</span></div>
@@ -50,6 +65,7 @@
 <script src="js/tex.js"></script>
 <script src="js/world.js"></script>
 <script src="js/board.js"></script>
+<script src="js/section.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

@@ -11,8 +11,9 @@
     mizu: ['chara/mizu.webp', '水の精霊'], mahou: ['chara/mahou-b.webp', '魔法使いB'],
     kangaeru: ['chara/nagira-kangaeru.webp', 'なぎら'], hakushu: ['chara/nagira-hakushu.webp', 'なぎら'], uun: ['chara/nagira-uun.webp', 'なぎら'],
   };
-  const fresh = () => ({ holes: [], answer: null, align: 'ground', merged: false, compared: false, band: false, seenEW: false });
-  const state = { mountain: 'm1', mode: 'view', m: { m1: fresh(), m2: fresh() }, quiz: null };
+  const fresh = () => ({ holes: [], answer: null, align: 'elev', merged: false, compared: false, band: false, seenEW: false,
+    sec: { axis: 'ew', ew: 0, ns: 0 }, sawSlope: false }); // sec＝平面でほる断面。「切る」で選んだ所を引きつぐ
+  const state = { mountain: 'm1', mode: 'view', m: { m1: fresh(), m2: fresh() }, quiz: null, digView: 'plane', shape: 'rect' }; // shape＝柱状図の形（画面や山を変えても続く）
   const QUIZ = G.quiz();
   const S = () => state.m[state.mountain];
   const M = () => G.MOUNTAINS[state.mountain];
@@ -44,7 +45,11 @@
     });
   }
 
-  let world, board, swapTimer, quizRun = 0;
+  const planeOn = () => state.mode === 'dig' && state.digView === 'plane';
+  const section = () => { const c = S().sec; return { axis: c.axis, pos: c[c.axis] }; };
+  const marks = () => state.mountain === 'm2' ? G.MARKS : [];
+
+  let world, board, plane, swapTimer, quizRun = 0, autoCut = false;
   const stage = $('#stage'), panel = $('#panel');
 
   /* ---------- 小道具 ---------- */
@@ -98,12 +103,67 @@
     if (state.mode === 'dig') S().band = false;
     clearFlyers();
     state.mode = mode;
+    plane.hover = null;
     world.setMode(mode);
     world.setHoles(S().holes, world.drillJob && world.drillJob.name);
-    if (mode === 'align') { $('#board').hidden = false; board.set(boardHoles(), S(), state.mountain === 'm2' ? '西 ← → 東' : ''); }
+    if (mode === 'align') openBoard();
     else board.cancel();
     if (mode === 'under') enterUnder();
     render();
+  }
+  /* 「そろえる」：筒が断面の本当の場所と標高に立った所から、横へ動いてならぶ */
+  function openBoard() {
+    const s = S();
+    $('#board').hidden = false;
+    if (!s.merged) s.align = 'elev';
+    board.set(boardHoles(), s, state.mountain === 'm2' ? '西 ← → 東' : '', { m: M(), sec: section() });
+    if (!s.merged) board.intro();
+  }
+  function setDigView(v) {
+    if (state.digView === v) return;
+    world.finishDrill(); clearFlyers();
+    state.digView = v; plane.hover = null;
+    render();
+  }
+  function setAxis(axis) {
+    if (S().sec.axis === axis) return;
+    world.finishDrill(); clearFlyers();
+    S().sec.axis = axis; plane.hover = null;
+    render();
+  }
+  /* 図にかいた1本の呼び名。長方形で見ているときは「柱状図」 */
+  const colName = () => state.shape === 'rect' ? '柱状図' : '地層の筒';
+  /* 長方形⇔筒。高さと位置はそのままで、形だけを変える（動いている途中なら、次のこまから） */
+  function setShape(v) {
+    if (state.shape === v) return;
+    state.shape = window.Board.shape = v;
+    render();
+    if (state.mode === 'align') board.draw();
+  }
+  /* 「切る」で選んだ向きと場所を、おぼえておく */
+  function keepCut() {
+    if (autoCut || state.mode !== 'cut') return;
+    const c = world.cutState, sec = S().sec;
+    sec.axis = c.axis; sec[c.axis] = c.pos;
+  }
+  /* 3本が一直線のとき：もう1つの向きの断面へ */
+  function otherAxis(holes) {
+    const same = k => holes.length && holes.every(o => Math.abs(o[k] - holes[0][k]) < 6);
+    return same('y') ? 'ns' : same('x') ? 'ew' : S().sec.axis === 'ew' ? 'ns' : 'ew';
+  }
+  function goDig(view, axis) {
+    if (axis) S().sec.axis = axis;
+    state.digView = view;
+    if (state.mode === 'under' && state.mountain === 'm1') S().band = true;
+    if (state.mode === 'dig') render(); else setMode('dig');
+  }
+  /* 3本以上ほったのに、同じ断面の一直線にならんでいるか */
+  const inLine = holes => holes.length >= 3 && ['x', 'y'].some(k => holes.every(o => Math.abs(o[k] - holes[0][k]) < 6));
+  function nextSteps(main) {
+    const axis = otherAxis(S().holes);
+    return h('div', { class: 'row' },
+      button((axis === 'ns' ? '南北' : '東西') + 'の断面でほる', main ? 'main' : '', () => goDig('plane', axis)),
+      button('立体でほる', '', () => goDig('solid')));
   }
   const pressMountain = () => $$('[data-mountain]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mountain === state.mountain));
   /* 立体の入れかえは、うすい幕の下で行う */
@@ -159,9 +219,10 @@
   function digAt(x, y) {
     const s = S();
     if (world.drillJob) return toast('今ほっているよ（「とばす」で早送り）');
-    if (state.mountain === 'm2') for (const mk of G.MARKS) if (Math.hypot(x - mk.x, y - mk.y) < 11) { x = mk.x; y = mk.y; }
+    // 平面では、目じるしへの寄せは断面の上だけ（plane 側で行う）
+    if (!planeOn()) for (const mk of marks()) if (Math.hypot(x - mk.x, y - mk.y) < 11) { x = mk.x; y = mk.y; }
     const near = s.holes.find(o => Math.hypot(o.x - x, o.y - y) < 12);
-    if (near) return toast(near.name + '地点のすぐ近くです。少しはなれた所にしよう');
+    if (near) return toast(near.name + '地点' + (planeOn() && !window.Section.onSection(near, section()) ? '（別の断面の穴）' : '') + 'のすぐ近くです。少しはなれた所にしよう');
     if (s.holes.length >= 5) return toast('5本までです。どれか1本を消そう');
     const name = NAMES.find(n => !s.holes.some(o => o.name === n));
     const hole = { name, x, y, core: G.core(M(), x, y) };
@@ -170,7 +231,7 @@
     s.merged = false; s.compared = false;
     world.setHoles(s.holes, name);
     $('#toast').hidden = true;
-    world.drill(hole, hole.core, {
+    const cb = {
       depth: showDepth,
       done: rect => {
         $('#skipBtn').hidden = true;
@@ -178,14 +239,22 @@
         if (state.mode === 'dig' && S() === s) { render(); fly(hole, rect); }
         else { render(); }
       },
-    });
+    };
+    if (planeOn() && window.Section.onSection(hole, section())) {
+      // 立体と同じ「ほり中」の印を使う（とばす・画面の移動がそのまま働く）
+      const job = world.drillJob = { name };
+      job.skip = plane.drill(hole, {
+        depth: (d, pos) => showDepth(d, pos, true),
+        done: rect => { if (world.drillJob === job) world.drillJob = null; cb.done(rect); },
+      });
+    } else world.drill(hole, hole.core, cb);
     $('#skipBtn').hidden = false;
     render();
   }
-  function showDepth(d, pos) {
+  function showDepth(d, pos, flat) {
     const el = $('#depth'), skip = $('#skipBtn');
     if (d === null) { el.hidden = true; if (!world.drillJob) skip.hidden = true; return; }
-    const r = stage.getBoundingClientRect(), p = world.screenOf(pos);
+    const r = stage.getBoundingClientRect(), p = flat ? { x: r.left + pos.x, y: r.top + pos.y } : world.screenOf(pos);
     el.hidden = false; el.textContent = d + 'm';
     el.style.transform = `translate(${Math.round(Math.min(r.width - 40, Math.max(40, p.x - r.left)))}px,${Math.round(Math.max(30, p.y - r.top))}px) translate(-50%,-50%)`;
   }
@@ -226,7 +295,7 @@
     clearFlyers();
     s.holes = s.holes.filter(o => o.name !== name);
     s.merged = false; s.compared = false;
-    if (!s.holes.length) s.align = 'ground';
+    if (!s.holes.length) s.align = 'elev';
     world.setHoles(s.holes, world.drillJob && world.drillJob.name);
     render();
   }
@@ -242,9 +311,19 @@
     const mode = state.mode, s = S();
     const keepScroll = panel.scrollTop;
     panel.replaceChildren();
+    const flat = planeOn();
     $('#board').hidden = mode !== 'align';
-    $('#viewSw').hidden = !(mode === 'view' || mode === 'dig' || mode === 'quiz');
-    $('#compass').hidden = mode === 'align';
+    $('#section').hidden = !flat;
+    $('#labels').hidden = flat;
+    $('#digSw').hidden = mode !== 'dig';
+    $('#shapeSw').hidden = mode !== 'align';
+    $$('#shapeSw button').forEach(b => b.setAttribute('aria-pressed', b.dataset.shape === state.shape));
+    $('#axisSw').hidden = !flat;
+    $('#viewSw').hidden = flat || !(mode === 'view' || mode === 'dig' || mode === 'quiz');
+    $('#compass').hidden = mode === 'align' || flat;
+    $$('#digSw button').forEach(b => b.setAttribute('aria-pressed', b.dataset.dig === state.digView));
+    $$('#axisSw button').forEach(b => b.setAttribute('aria-pressed', b.dataset.axis === s.sec.axis));
+    if (flat) { $('#scalebar').hidden = true; if (state.mountain === 'm2' && s.sec.axis === 'ew') s.sawSlope = true; }
     $('#vnote').hidden = false;
     if (mode !== 'dig' && mode !== 'quiz') { $('#depth').hidden = true; $('#skipBtn').hidden = true; }
     $('#resetBtn').hidden = mode === 'quiz';
@@ -271,6 +350,7 @@
     const q = state.quiz;
     if (mode === 'quiz') world.setFlags(q && !q.locked && q.phase === 'ask' ? [QUIZ[q.i].target] : []);
     else world.setMarks(state.mountain === 'm2' && mode === 'dig');
+    if (flat) plane.resize();
   }
 
   function panelView() {
@@ -286,14 +366,15 @@
     const cs = world.cutState, ew = cs.axis === 'ew';
     panel.append(heading('山を切る', cs.done ? '断面' : '場所をきめる'));
     const axis = h('div', { class: 'row' },
-      button('東西に切る', '', () => { world.setCutAxis('ew'); render(); }, { 'aria-pressed': String(ew) }),
-      button('南北に切る', '', () => { world.setCutAxis('ns'); render(); }, { 'aria-pressed': String(!ew) }));
+      button('東西に切る', '', () => { world.setCutAxis('ew'); keepCut(); render(); }, { 'aria-pressed': String(ew) }),
+      button('南北に切る', '', () => { world.setCutAxis('ns'); keepCut(); render(); }, { 'aria-pressed': String(!ew) }));
     const range = h('input', { type: 'range', min: -90, max: 90, step: 1, value: cs.pos, 'aria-label': '切る場所', oninput: e => { s.compared = false; world.clearCompare(); world.setCutPos(+e.target.value); } });
     const pos = h('div', { class: 'cutpos' }, h('label', {}, h('span', {}, ew ? '← 南' : '← 西'), h('span', {}, '切る場所'), h('span', {}, ew ? '北 →' : '東 →')), range);
     const go = cs.done
       // もどし終わってから欄をかき直す
       ? button('もどす', '', () => { s.compared = false; world.uncut(() => { if (state.mode === 'cut') render(); }); render(); })
       : button('ここで切る', 'go', () => {
+        keepCut();
         world.cut(() => {
           if (state.mode !== 'cut') return;
           if (state.mountain === 'm2' && world.cutState.axis === 'ew') state.m.m2.seenEW = true;
@@ -331,8 +412,11 @@
       const [lo, hi] = G.HINT[state.mountain];
       panel.append(h('div', { class: 'hintbox', role: 'status' },
         h('b', {}, short === 'line' ? '3本が一直線にならんでいるよ。' : 'くらべる手がかりが、まだ足りないよ。'),
-        h('span', {}, `この高さをほってみよう：黄色い帯（地表${lo}〜${hi}m）`),
+        h('span', {}, short === 'line' || inLine(s.holes)
+          ? `もう1つの向きの断面か立体で、黄色い帯（地表${lo}〜${hi}m）をほってみよう。`
+          : `この高さをほってみよう：黄色い帯（地表${lo}〜${hi}m）`),
         n >= 5 ? h('span', {}, state.mountain === 'm1' ? 'もっとほるときは、×で1本消せるよ。' : '×で1本消すと、ほり直せるよ。') : null));
+      if (short === 'line' || inLine(s.holes)) panel.append(nextSteps(false));
     } else if (more) {
       panel.append(h('div', { class: 'hintbox soft', role: 'status' },
         h('b', {}, 'ちがう高さもほってみよう。'),
@@ -340,8 +424,8 @@
         n >= 5 && more.spans.length > 1 ? h('span', {}, '×で1本消すと、もう1回ほれるよ。') : null));
     } else {
       if (!n) panel.append(h('p', {}, 'ここでは、ボーリング試料（地層を、筒の形にとり出した物）を調べます。'));
-      if (state.mountain === 'm2' && !world.drillJob && n < 3) panel.append(h('p', {}, '西・北・東の目じるしは、同じ90mの高さです。'));
-      else if (!n) panel.append(h('p', {}, '山でも地図でも、好きな所を押すと15mほります。'));
+      if (state.mountain === 'm2' && !world.drillJob && n < 3) panel.append(h('p', {}, state.digView === 'plane' ? '目じるしは同じ90mの高さ。北は「南北」に。' : '西・北・東の目じるしは、同じ90mの高さです。'));
+      else if (!n) panel.append(h('p', {}, state.digView === 'plane' ? '断面を押すと、そこから真下へ15mほります。' : '山でも地図でも、好きな所を押すと15mほります。'));
     }
     const slots = h('div', { class: 'slots' });
     for (const name of NAMES) {
@@ -350,14 +434,15 @@
         slots.append(h('div', { class: 'slot empty' }, name, o ? h('small', {}, 'ほり中') : null));
         continue;
       }
-      const del = h('button', { class: 'del', type: 'button', 'aria-label': name + 'の地層の筒を消す', onclick: () => removeHole(name) });
+      const del = h('button', { class: 'del', type: 'button', 'aria-label': name + 'の' + colName() + 'を消す', onclick: () => removeHole(name) });
       del.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="ln" d="M6 6l12 12M18 6 6 18"/></svg>';
       const col = h('span', { class: 'col' }, window.coreCanvas(o.core, Math.min(big() ? 76 : 48, slotWidth()), coreHeight(), big() ? 20 : slotWidth() >= 34 ? 10 : 0));
       slots.append(h('div', { class: 'slot', 'data-name': name }, h('b', {}, name), h('small', {}, o.core.ground + 'm'), col, del));
     }
     panel.append(slots);
     if (n && !short) panel.append(help('上が地表、下が地表から15m。名前の下は地表の標高。'));
-    if (n) panel.append(legend());
+    // 案内が出ているときは、色の説明を省いて、ボタンが全部見えるようにする（平面は図の中に名前がある）
+    if (n && !(short && state.digView === 'plane')) panel.append(legend());
     if (n >= 2) panel.append(button('そろえて、くらべる', 'main', () => setMode('align')));
     if (world.drillJob) say('mizu', 'ほっているよ。何が出るかな？');
     else if (short) say('mizu', '黄色い帯の高さを、ほってみよう');
@@ -371,15 +456,20 @@
     const s = S();
     if (s.align === a && !s.merged) return;
     s.align = a; s.merged = false;
-    board.animate({ e: a === 'elev' ? 1 : 0, r: a === 'elev' ? 1 : 0, m: 0 }, 1500);
+    board.align(a === 'elev');
     render();
   }
   function setMerged(on) {
     const s = S();
     s.merged = on;
-    if (on) { s.align = 'elev'; board.animate({ e: 1, r: 1, m: 1 }, 1700); }
-    else board.animate({ m: 0, e: 1, r: 1 }, 1300);
+    if (on) { s.align = 'elev'; board.stack(sayFound); }
+    else board.unstack();
     render();
+  }
+  /* 重ね終わって、１の山が分かったら */
+  function sayFound() {
+    const s = S();
+    if (state.mode === 'align' && state.mountain === 'm1' && s.merged && !board.busy && coverage(s.holes.map(x => x.core)).done) say('mahou', '山を切らずに分かった！');
   }
   function panelAlign(s) {
     const n = s.holes.length, cores = s.holes.map(x => x.core);
@@ -387,7 +477,9 @@
       h('div', { class: 'row' },
         button('地表でそろえる', '', () => setAlign('ground'), { 'aria-pressed': String(s.align === 'ground') }),
         button('標高でそろえる', s.align === 'ground' ? 'go' : '', () => setAlign('elev'), { 'aria-pressed': String(s.align === 'elev') })),
-      button(s.merged ? '1本ずつにもどす' : '重ねる', s.merged ? '' : 'main', () => setMerged(!s.merged), { disabled: n < 2 }),
+      s.merged
+        ? h('div', { class: 'row tight' }, button('1本ずつにもどす', '', () => setMerged(false)), button('もう1回見る', '', () => setMerged(true)))
+        : button('重ねる', 'main', () => setMerged(true), { disabled: n < 2 }),
       legend());
     say(null);
     if (n < 2) { panel.append(h('p', {}, 'もう1本ほると、くらべられます。'), button('ほりに行く', 'main', () => setMode('dig'))); return; }
@@ -395,14 +487,14 @@
     if (state.mountain === 'm1') {
       if (!s.merged) {
         if (s.align === 'ground') panel.append(h('p', {}, '上をそろえると、深さでくらべられます。'));
-        else if (window.Board.linked(cores)) panel.append(h('p', {}, '光る帯は、同じ層です。'));
+        else if (window.Board.linked(cores)) panel.append(h('p', {}, '帯でつながった所は、同じ層です。'));
         else panel.append(h('p', {}, 'つながる層が、まだ見えない。間の高さもほってみよう。'), toDig());
         return;
       }
       const c = coverage(cores);
       panel.append(button('断面とくらべる', 'go', compare));
       if (!c.done) panel.append(h('p', {}, `分かったのは${rangeText(c)}だけ。ほかの高さもほってみよう。`), toDig());
-      else setTimeout(() => { if (state.mode === 'align' && S() === s && s.merged && coverage(s.holes.map(x => x.core)).done) say('mahou', '山を切らずに分かった！'); }, 1500);
+      else sayFound(); // 重ね終わってから
       return;
     }
     // ２の山：火山灰の上の面が見える筒が3本あり、地図で一直線でないときだけ、向きを選べる
@@ -415,20 +507,25 @@
       const box = h('div', { class: 'choices', role: 'group', 'aria-label': '地層の向きの予想' });
       ANSWERS.forEach(([k, t]) => box.append(button(t, '', () => { s.answer = k; render(); toast('予想できた。山を切れるようになったよ'); })));
       panel.append(box);
-      say('kashige', '地層は、どうなっている？');
+      // 平面の断面で傾きを見たあとは、柱状図とのつながりを聞く
+      say('kashige', s.sawSlope ? '断面で見えた傾きが、柱状図ではどう見える？' : '地層は、どうなっている？');
     } else if (s.align === 'ground') panel.append(h('p', {}, '上をそろえると、深さでくらべられます。標高でもそろえてみよう。'));
     else {
       const k = res.pts.length;
-      panel.append(h('p', {}, k >= 3 ? '3本が一直線にならんでいると、向きは決まらない。ずらした所もほってみよう。'
-        : k === 2 ? '2本では向きが決まらない。もう1か所ほってみよう。'
-          : '向きを決めるには、火山灰の上の面が見える地層の筒が3本いるよ。ほかの場所もほってみよう。'), toDig());
+      const line = inLine(s.holes);
+      panel.append(h('p', {}, line ? '3本が一直線にならんでいると、向きは決まらない。もう1つの向きの断面か、立体でもほってみよう。'
+        : k >= 3 ? '3本が一直線にならんでいると、向きは決まらない。ずらした所もほってみよう。'
+          : k === 2 ? '2本では向きが決まらない。もう1か所ほってみよう。'
+            : '向きを決めるには、火山灰の上の面が見える' + colName() + 'が3本いるよ。ほかの場所もほってみよう。'), line || k >= 3 ? nextSteps(true) : toDig());
     }
   }
   function compare() {
     const s = S(), col = G.merge(s.holes.map(x => x.core));
     setMode('cut');
+    autoCut = true;
     world.setCutAxis('ew');
     world.setCutPos(0);
+    autoCut = false;
     world.cut(() => {
       if (state.mode !== 'cut') return;
       s.compared = true; world.showCompare(col); render();
@@ -447,8 +544,9 @@
     else {
       say(null);
       if (s.underNote === 'few') panel.append(h('p', {}, '火山灰の上の面が見える地層の筒が3本あると、面でつなげます。'));
-      if (s.underNote === 'line') panel.append(h('p', {}, '3本が一直線にならぶと、面が決まりません。'));
-      if (s.underNote === 'few' || s.underNote === 'line') panel.append(button('ほりに行く', 'main', () => { if (state.mountain === 'm1') s.band = true; setMode('dig'); }));
+      if (s.underNote === 'line') panel.append(h('p', {}, '3本が一直線にならぶと、面が決まりません。もう1つの向きの断面か、立体でもほってみよう。'), nextSteps(true));
+      if (s.underNote === 'few' && inLine(s.holes)) panel.append(h('p', {}, 'もう1つの向きの断面か、立体でもほってみよう。'), nextSteps(true));
+      else if (s.underNote === 'few') panel.append(button('ほりに行く', 'main', () => { if (state.mountain === 'm1') s.band = true; setMode('dig'); }));
       if (s.underNote === 'hidden') panel.append(h('p', {}, '地層の向きを予想すると、面でつなげます。'), button('そろえて予想する', 'main', () => setMode('align')));
     }
   }
@@ -511,11 +609,11 @@
   function quizReason(i) {
     const q = QUIZ[i], t = q.target, answer = G.quizAnswer(q), top = t.ground - answer;
     const clue = q.clues.map(c => ({ c, depth: G.ashDepth(G.core(G.MOUNTAINS[q.mountain], c.x, c.y)), top: ashTop(q.mountain, c) }));
-    const from = k => `${clue[k].c.name}の地層の筒：${clue[k].c.ground}−${clue[k].depth}＝${clue[k].top}m`;
+    const from = k => `${clue[k].c.name}の${colName()}：${clue[k].c.ground}−${clue[k].depth}＝${clue[k].top}m`;
     const formula = `地表${t.ground}m − 火山灰の上の面${top}m ＝ ${answer}m`;
-    if (q.mountain === 'm1') return { look: '手がかりの地層の筒で、火山灰の上の面の標高を出そう。', lines: [from(0), '１の山の火山灰は、どこでも同じ高さ。', formula] };
+    if (q.mountain === 'm1') return { look: `手がかりの${colName()}で、火山灰の上の面の標高を出そう。`, lines: [from(0), '１の山の火山灰は、どこでも同じ高さ。', formula] };
     if (t.x !== 0) return { look: '西と北で、火山灰の上の面の標高をくらべよう。', lines: [from(0), from(1), `東へ同じだけ進むと、また${clue[0].top - clue[1].top}m低くなる。`, formula] };
-    return { look: '「ここ」は北の地層の筒のまっすぐ南。東西の位置が同じ筒を見よう。', lines: [from(1), '南北に動いても、火山灰の高さは同じ。', formula] };
+    return { look: `「ここ」は北の${colName()}のまっすぐ南。東西の位置が同じ${state.shape === 'rect' ? '柱状図' : '筒'}を見よう。`, lines: [from(1), '南北に動いても、火山灰の高さは同じ。', formula] };
   }
   function panelQuiz() {
     const z = state.quiz;
@@ -534,7 +632,7 @@
       return;
     }
     panel.append(h('p', { class: 'premise' }, q.mountain === 'm1' ? '１の山の地層は水平です。' : '２の山の地層は東へ低くなっています。南北では同じ高さです。'));
-    if (z.i === 0 && z.phase === 'ask') panel.append(help('地層の筒は、ボーリング試料（地層を、筒の形にとり出した物）です。'));
+    if (z.i === 0 && z.phase === 'ask') panel.append(help(state.shape === 'rect' ? '柱状図は、ボーリング試料（地層を、筒の形にとり出した物）のようすをかいた図です。' : '地層の筒は、ボーリング試料（地層を、筒の形にとり出した物）です。'));
     const done = z.phase === 'result', ch = low() ? 56 : window.innerWidth > window.innerHeight && window.innerHeight <= 840 ? 76 : Math.round(Math.max(56, Math.min(190, window.innerHeight * (window.innerHeight >= window.innerWidth ? 0.07 : window.innerHeight < 900 ? 0.115 : 0.17))));
     const col = (p, hidden, here) => {
       const core = G.core(G.MOUNTAINS[q.mountain], p.x, p.y), depth = G.ashDepth(core);
@@ -552,7 +650,7 @@
       const pad = h('div', { class: 'pad', role: 'group', 'aria-label': '答え（m）' });
       for (let n = 0; n <= G.DEPTH; n++) pad.append(button(n + 'm', '', () => answerQuiz(n)));
       panel.append(pad, help('数字を押すと、ほって確かめます。'));
-      say(z.i % 2 ? 'kashige' : 'kangaeru', z.i < 2 ? '手がかりの地層の筒から、考えてみよう。' : '2本の地層の筒を、くらべてみよう。');
+      say(z.i % 2 ? 'kashige' : 'kangaeru', z.i < 2 ? `手がかりの${colName()}から、考えてみよう。` : `2本の${colName()}を、くらべてみよう。`);
       return;
     }
     if (z.phase === 'drill') {
@@ -627,7 +725,7 @@
   function onRender() {
     const c = world.cam;
     $('#needle').setAttribute('transform', `rotate(${c.theta * 180 / Math.PI})`);
-    const bar = $('#scalebar'), show = world.uniforms.uMap.value > 0.9 && (state.mode === 'view' || state.mode === 'dig' || state.mode === 'quiz');
+    const bar = $('#scalebar'), show = !planeOn() && world.uniforms.uMap.value > 0.9 && (state.mode === 'view' || state.mode === 'dig' || state.mode === 'quiz');
     bar.hidden = !show;
     if (show) {
       const a = world.screenOf(new THREE.Vector3(-5, 4, 0)), b = world.screenOf(new THREE.Vector3(5, 4, 0));
@@ -645,9 +743,18 @@
       world = new window.World(stage, $('#labels'));
     } catch (e) { console.warn(e); return fail(); }
     board = new window.Board($('#board'));
+    plane = new window.Section($('#section'), () => ({
+      m: M(), sec: section(), holes: S().holes, marks: marks(),
+      drilling: world.drillJob && world.drillJob.name,
+      hint: world.hint ? G.HINT[state.mountain] : null,
+    }));
+    plane.onDig = p => digAt(p.x, p.y);
     world.onTap = onTap;
     world.onRender = onRender;
-    world.onCutChange = () => { if (state.mode === 'cut') labels(); };
+    world.onCutChange = () => { if (state.mode === 'cut') { keepCut(); labels(); } };
+    $$('#digSw button').forEach(b => b.onclick = () => setDigView(b.dataset.dig));
+    $$('#axisSw button').forEach(b => b.onclick = () => setAxis(b.dataset.axis));
+    $$('#shapeSw button').forEach(b => b.onclick = () => setShape(b.dataset.shape));
     world.resize();
     world.setMountain('m1');
     Object.assign(world.cam, { theta: -1.35, phi: 0.8, zoom: 1.25 });
@@ -667,9 +774,11 @@
     };
     $('#resetBtn').onclick = () => {
       const s = S();
-      if ((s.holes.length || s.answer) && !window.confirm(M().name + 'の、ほった地層の筒と予想を消します。よいですか？')) return;
+      if ((s.holes.length || s.answer) && !window.confirm(M().name + 'の、ほった' + colName() + 'と予想を消します。よいですか？')) return;
       world.finishDrill(); clearFlyers();
       state.m[state.mountain] = fresh();
+      state.digView = 'plane'; board.cancel();
+      state.shape = window.Board.shape = 'rect';
       world.setTopView(false);
       state.mode = 'x'; setMode('view');
       world.setHoles([]);
@@ -677,11 +786,11 @@
       render();
     };
     let raf = 0;
-    const onResize = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { clearFlyers(); world.resize(); if (state.mode === 'align') board.resize(); render(); }); };
+    const onResize = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { clearFlyers(); world.resize(); if (state.mode === 'align') board.resize(); if (planeOn()) plane.resize(); render(); }); };
     new ResizeObserver(onResize).observe(stage);
     render();
     // 画面の確認のための入口
-    window.__app = { state, world, board, digAt, setMode, setMountain, render, openQuiz, answerQuiz };
+    window.__app = { state, world, board, plane, digAt, setMode, setMountain, setDigView, setAxis, setShape, render, openQuiz, answerQuiz };
   }
   init();
 })();

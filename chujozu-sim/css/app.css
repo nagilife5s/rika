@@ -41,9 +41,12 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(264px,27vw,440px);mi
 .tag3d.hole.clue{padding:.15em .7em}
 .tag3d.tick{background:rgba(30,59,64,.82);color:#f6f0df;font-size:.72em;border-radius:5px;padding:0 .4em}
 
-#board{position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(24,48,52,.55);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);animation:fadein .4s}
+#board{position:absolute;top:0;left:0;width:100%;height:100%;background:#e9e1cc;touch-action:none;cursor:pointer}
+#section{position:absolute;top:0;left:0;width:100%;height:100%;touch-action:none;cursor:crosshair;background:#d8e7e9}
 @keyframes fadein{from{opacity:0}}
-.viewsw{position:absolute;left:10px;top:10px;background:rgba(30,59,64,.86)}
+#tools{position:absolute;left:10px;top:10px;right:76px;display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px;pointer-events:none}
+.viewsw{background:rgba(30,59,64,.86);pointer-events:auto}
+#shapeSw{position:absolute;right:16px;top:12px}
 #compass{position:absolute;right:10px;top:10px;width:58px;height:58px;pointer-events:none}
 #compass svg{width:100%;height:100%}
 #compass .c0{fill:rgba(251,247,236,.9);stroke:var(--brass);stroke-width:2.5}
@@ -71,6 +74,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(264px,27vw,440px);mi
 .btn[aria-pressed="true"]{background:var(--deep2);border-color:var(--deep);color:#fff}
 .btn:disabled{opacity:.45;cursor:default}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.row.tight .btn{padding:.3em .1em;font-size:.86em;white-space:nowrap}
 .cutpos label{display:flex;justify-content:space-between;font-size:.85em;font-weight:700}
 .cutpos input{width:100%;height:44px;background:transparent;-webkit-appearance:none;appearance:none}
 .cutpos input::-webkit-slider-runnable-track{height:10px;border-radius:999px;background:linear-gradient(90deg,#b9ad8c,#d9cdae);border:1px solid #9c8c66}
@@ -153,7 +157,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(264px,27vw,440px);mi
   .pad{grid-template-columns:repeat(8,minmax(0,1fr));gap:2px}
   .result{line-height:1.35}
   main.quizzing #side{height:clamp(320px,57vh,640px);height:clamp(320px,57dvh,640px)}
-  main.hinting #side{height:clamp(320px,50vh,580px);height:clamp(320px,50dvh,580px)}
+  main.hinting #side{height:clamp(320px,52vh,600px);height:clamp(320px,52dvh,600px)}
   .qcol{padding:2px 0;gap:1px}
   .result{font-size:.82em;gap:1px;padding:.3em .6em}
   .qtabs .btn{min-height:44px}
